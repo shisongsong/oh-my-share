@@ -65,6 +65,12 @@ import { resolveLang } from './i18n.js';
 import { runDailyMonitor } from './handlers/monitor.js';
 import { recordPageView } from './handlers/traffic.js';
 
+const LEGACY_REDIRECTS = {
+  '/share-ai-generated-html': '/guides/share-ai-generated-html',
+  '/publish': '/ai-html-publish',
+  '/research': '/guides',
+};
+
 const ICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
 <rect width="64" height="64" rx="14" fill="#a34d2c"/>
 <path d="M20 15h20l9 9v25H20z" fill="none" stroke="#fbf7ee" stroke-width="3.5" stroke-linejoin="round"/>
@@ -105,7 +111,19 @@ export default {
     }
 
     try {
-      if (url.pathname === '/.well-known/api-catalog') {
+      const legacyTarget =
+        request.method === 'GET' && Object.prototype.hasOwnProperty.call(LEGACY_REDIRECTS, url.pathname)
+          ? LEGACY_REDIRECTS[url.pathname]
+          : null;
+      if (legacyTarget) {
+        response = new Response(null, {
+          status: 301,
+          headers: {
+            Location: `${legacyTarget}${url.search}`,
+            'Cache-Control': 'public, max-age=86400',
+          },
+        });
+      } else if (url.pathname === '/.well-known/api-catalog') {
         response = handleApiCatalog(request);
       } else if (url.pathname === '/.well-known/oauth-protected-resource') {
         response = handleOAuthProtectedResource(request);

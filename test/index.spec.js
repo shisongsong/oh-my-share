@@ -1513,6 +1513,24 @@ describe("CORS proxy", () => {
 		expect(missing.status).toBe(404);
 	});
 
+	it("redirects legacy 404 URLs to their current pages", async () => {
+		for (const [from, to] of [
+			["/share-ai-generated-html", "/guides/share-ai-generated-html"],
+			["/publish", "/ai-html-publish"],
+			["/research", "/guides"],
+		]) {
+			const response = await fetchWorker(new Request(`http://example.com${from}`));
+			expect(response.status).toBe(301);
+			expect(response.headers.get("location")).toBe(to);
+		}
+
+		const withQuery = await fetchWorker(
+			new Request("http://example.com/share-ai-generated-html?lang=zh")
+		);
+		expect(withQuery.status).toBe(301);
+		expect(withQuery.headers.get("location")).toBe("/guides/share-ai-generated-html?lang=zh");
+	});
+
 	it("serves bilingual how-to guides with FAQ schema and sitemap entries", async () => {
 		const index = await fetchWorker(new Request("http://example.com/guides"));
 		expect(index.status).toBe(200);
@@ -1541,6 +1559,8 @@ describe("CORS proxy", () => {
 		const zhHtml = await zh.text();
 		expect(zhHtml).toContain('rel="canonical" href="https://openanthropic.com/guides/how-to-share-html-file-online?lang=zh"');
 		expect(zhHtml).toContain("在线分享 HTML 文件");
+		expect(zhHtml).toContain('href="/guides/share-ai-generated-html"');
+		expect(zhHtml).not.toContain('href="/share-ai-generated-html"');
 
 		// unknown guide 404s
 		const missing = await fetchWorker(new Request("http://example.com/guides/nope"));

@@ -97,7 +97,7 @@ const GUIDES = {
         ['能拿到 HTML 源码吗？', '普通分享没有公开的源码接口，但可以用 MCP 的 view 工具按 id 读取；加密内容可通过 /api/content/<id> 拿到密文。'],
       ],
       related: [
-        { href: '/share-ai-generated-html', label: '发布 AI 生成的 HTML' },
+        { href: '/guides/share-ai-generated-html', label: '发布 AI 生成的 HTML' },
         { href: '/code-share', label: '分享代码片段' },
         { href: '/mcp-guide', label: 'MCP 接入指南' },
       ],
@@ -657,11 +657,14 @@ export async function handleGuidesIndex(request, env) {
 
   const html = renderDocument({
     lang,
-    title: `${lang === 'zh' ? '使用指南' : 'Guides'} - Oh My Share`,
+    title:
+      lang === 'zh'
+        ? 'HTML 与代码分享指南 - 在线分享 HTML 文件 | Oh My Share'
+        : 'HTML & Code Sharing Guides - How to Share HTML Online | Oh My Share',
     description:
       lang === 'zh'
-        ? '如何在线分享 HTML 文件、发布 AI 生成的代码、分享报告与作品集：实用指南与常见问题。'
-        : 'How to share HTML files online, publish AI-generated pages, and send reports and portfolios as links: practical guides and FAQs.',
+        ? '如何在线分享 HTML 文件、发布 AI 生成的代码、分享报告与作品集：分步指南与常见问题，免费免注册。'
+        : 'Step-by-step guides for sharing HTML files online, publishing AI-generated pages, and sending reports and portfolios as links. Free, no signup.',
     robots: 'index, follow',
     canonical: `${BASE_URL}/guides`,
     hreflangPath: '/guides',
@@ -670,7 +673,7 @@ export async function handleGuidesIndex(request, env) {
     styles: [GUIDE_CSS],
     nav,
     body: `<main class="guides-main">
-  <h1>${lang === 'zh' ? '使用指南' : 'Guides'}</h1>
+  <h1>${lang === 'zh' ? 'HTML 与代码分享指南' : 'HTML & Code Sharing Guides'}</h1>
   <p class="guides-lead">${lang === 'zh' ? '从零开始把 HTML 页面变成一个能发出去的链接。' : 'From a local HTML file to a link you can send — step by step.'}</p>
   <div class="g-card-list">
 ${cards}

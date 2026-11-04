@@ -546,6 +546,7 @@ export async function handleGalleryItem(request, env, id) {
   const url = new URL(request.url);
   const title = item.title || item.filename || item.id;
   const desc = item.description || '';
+  const metaDescription = desc || `${title} - ${lang === 'zh' ? '在 Oh My Share 作品广场查看这个 HTML 作品的在线预览。' : 'view this HTML creation online on Oh My Share.'}`;
   const tags = splitTags(item.tags).slice(0, 8);
   const date = item.published_at
     ? new Date(item.published_at * 1000).toISOString().slice(0, 10)
@@ -596,7 +597,7 @@ export async function handleGalleryItem(request, env, id) {
   const html = renderDocument({
     lang,
     title: `${title} | Oh My Share`,
-    description: desc || undefined,
+    description: metaDescription,
     robots: 'index, follow',
     canonical,
     hreflangPath: `/gallery/${encodeURIComponent(id)}`,

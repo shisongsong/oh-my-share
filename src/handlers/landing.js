@@ -157,10 +157,10 @@ a.lang-switch {
 const LANDING_PAGES = {
   'html-viewer': {
     en: {
-      title: 'Online HTML Viewer - Preview & Test HTML Instantly | Oh My Share',
+      title: 'HTML Online Viewer - Preview & Test HTML Instantly | Oh My Share',
       description: 'Free online HTML viewer and preview tool. Paste HTML code and see the result instantly.',
       keywords: 'html viewer, html preview, online html editor, html tester',
-      h1: 'Online HTML Viewer',
+      h1: 'HTML Online Viewer',
       subtitle: 'Paste HTML code and see the rendered result instantly. Free, no signup.',
       content: `
       <h2>How to Use</h2>
@@ -179,14 +179,15 @@ const LANDING_PAGES = {
         <li>No registration required</li>
         <li>Free to use; sign in to upload without a watermark</li>
       </ul>
+      <p>Need to send the result to someone? <a href="/guides/how-to-share-html-file-online">How to share an HTML file online</a>.</p>
       <a href="/" class="btn landing-cta">Try It Free <span aria-hidden="true">→</span></a>
       `,
     },
     zh: {
-      title: '在线 HTML 查看器 - 即时预览与测试 | Oh My Share',
-      description: '免费在线 HTML 查看器和预览工具，粘贴 HTML 代码即时查看渲染结果，无需注册。',
+      title: 'HTML 在线预览 - 在线查看器与测试工具 | Oh My Share',
+      description: '免费 HTML 在线预览与查看工具，粘贴 HTML 代码即时查看渲染结果，无需注册。',
       keywords: 'HTML 查看器, HTML 预览, 在线 HTML 编辑器, HTML 测试工具',
-      h1: '在线 HTML 查看器',
+      h1: 'HTML 在线预览与查看器',
       subtitle: '粘贴 HTML 代码，立即查看渲染效果。免费，无需注册。',
       content: `
       <h2>使用方法</h2>
@@ -205,6 +206,7 @@ const LANDING_PAGES = {
         <li>无需注册即可使用</li>
         <li>完全免费，登录后上传可去水印</li>
       </ul>
+      <p>需要把预览结果发给别人？看<a href="/guides/how-to-share-html-file-online?lang=zh">如何在线分享 HTML 文件</a>。</p>
       <a href="/?lang=zh" class="btn landing-cta">免费试用 <span aria-hidden="true">→</span></a>
       `,
     },
