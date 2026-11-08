@@ -218,6 +218,12 @@ export const GALLERY_CSS = `
 .g-btn.primary { color: #fff; background: var(--gradient-primary); border-color: transparent; }
 .g-btn.danger { color: var(--color-accent-strong); }
 .g-detail-note { font-size: 12.5px; color: var(--color-text-tertiary); margin-bottom: 32px; }
+.g-detail-about, .g-detail-related { margin: 0 0 32px; padding-top: 24px; border-top: 1px solid var(--color-border); }
+.g-detail-about h2, .g-detail-related h2 { font-size: 16px; font-weight: 700; margin: 0 0 12px; }
+.g-detail-about p { font-size: 14.5px; line-height: 1.75; color: var(--color-text-secondary); margin: 0; }
+.g-detail-related ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 18px; }
+.g-detail-related a { font-size: 14px; color: var(--color-accent-strong); text-decoration: none; }
+.g-detail-related a:hover { text-decoration: underline; }
 .g-card { display: block; position: relative; }
 .g-card-title { display: block; }
 .g-card-title::after { content: ''; position: absolute; inset: 0; }
@@ -527,6 +533,91 @@ async function getPublishedItem(database, id, now) {
     .first();
 }
 
+
+// Gallery detail pages were near-empty: title, counters, an iframe. Search
+// engines saw ~85 words of boilerplate repeated across every work. These
+// helpers give each page its own text (an excerpt of the work itself) and a
+// unique set of internal links (related works), which is what makes the page
+// worth indexing at all.
+function decodeEntities(text) {
+  return text
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'");
+}
+
+async function extractExcerpt(env, id, limit = 600) {
+  try {
+    const bucket = getBucket(env);
+    if (!bucket) return '';
+    const object = await bucket.get(id);
+    if (!object) return '';
+    const html = await object.text();
+    const text = decodeEntities(
+      html
+        .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+        .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+        .replace(/<[^>]+>/g, ' ')
+    )
+      .replace(/\s+/g, ' ')
+      .trim();
+    return text.slice(0, limit);
+  } catch {
+    return '';
+  }
+}
+
+async function fetchRelatedWorks(database, item, tags, now, limit = 6) {
+  try {
+    // Same tag first, then anything else by the same author, then newest.
+    if (tags.length) {
+      const { results } = await database
+        .prepare(
+          `SELECT f.id, f.title, f.filename FROM files f
+           WHERE f.id != ? AND f.published_at > 0 AND f.encrypted = 0
+             AND (f.password_hash IS NULL OR f.password_hash = '')
+             AND (f.expires_at IS NULL OR f.expires_at = 0 OR f.expires_at > ?)
+             AND f.reported_at IS NULL AND f.tags LIKE ?
+           ORDER BY f.published_at DESC LIMIT ?`
+        )
+        .bind(item.id, now, `%${tags[0]}%`, limit)
+        .all();
+      if (results?.length) return results;
+    }
+    if (item.owner_id) {
+      const { results } = await database
+        .prepare(
+          `SELECT f.id, f.title, f.filename FROM files f
+           WHERE f.id != ? AND f.owner_id = ? AND f.published_at > 0 AND f.encrypted = 0
+             AND (f.password_hash IS NULL OR f.password_hash = '')
+             AND (f.expires_at IS NULL OR f.expires_at = 0 OR f.expires_at > ?)
+             AND f.reported_at IS NULL
+           ORDER BY f.published_at DESC LIMIT ?`
+        )
+        .bind(item.id, item.owner_id, now, limit)
+        .all();
+      if (results?.length) return results;
+    }
+    const { results } = await database
+      .prepare(
+        `SELECT f.id, f.title, f.filename FROM files f
+         WHERE f.id != ? AND f.published_at > 0 AND f.encrypted = 0
+           AND (f.password_hash IS NULL OR f.password_hash = '')
+           AND (f.expires_at IS NULL OR f.expires_at = 0 OR f.expires_at > ?)
+           AND f.reported_at IS NULL
+         ORDER BY f.published_at DESC LIMIT ?`
+      )
+      .bind(item.id, now, limit)
+      .all();
+    return results || [];
+  } catch {
+    return [];
+  }
+}
+
 const DETAIL_CSS_EXTRA = '';
 
 export async function handleGalleryItem(request, env, id) {
@@ -546,8 +637,15 @@ export async function handleGalleryItem(request, env, id) {
   const url = new URL(request.url);
   const title = item.title || item.filename || item.id;
   const desc = item.description || '';
-  const metaDescription = desc || `${title} - ${lang === 'zh' ? '在 Oh My Share 作品广场查看这个 HTML 作品的在线预览。' : 'view this HTML creation online on Oh My Share.'}`;
   const tags = splitTags(item.tags).slice(0, 8);
+  const excerpt = await extractExcerpt(env, item.id);
+  const related = await fetchRelatedWorks(database, item, tags, now);
+  // Fall back to the work's own text before the generic boilerplate, so the
+  // description differs per page instead of repeating one sentence 20 times.
+  const metaDescription =
+    desc ||
+    (excerpt ? excerpt.slice(0, 78) : '') ||
+    `${title} - ${lang === 'zh' ? '在 Oh My Share 作品广场查看这个 HTML 作品的在线预览。' : 'view this HTML creation online on Oh My Share.'}`;
   const date = item.published_at
     ? new Date(item.published_at * 1000).toISOString().slice(0, 10)
     : '';
@@ -591,8 +689,42 @@ export async function handleGalleryItem(request, env, id) {
     ...(desc ? { description: desc } : {}),
     url: canonical,
     ...(date ? { datePublished: date } : {}),
+    inLanguage: lang === 'zh' ? 'zh-CN' : 'en',
     isAccessibleForFree: true,
+    ...(item.nickname ? { author: { '@type': 'Person', name: item.nickname } } : {}),
+    keywords: tags.join(', ') || undefined,
+    interactionStatistic: [
+      {
+        '@type': 'InteractionCounter',
+        interactionType: 'https://schema.org/LikeAction',
+        userInteractionCount: Number(item.likes) || 0,
+      },
+      {
+        '@type': 'InteractionCounter',
+        interactionType: 'https://schema.org/ViewAction',
+        userInteractionCount: Number(item.views) || 0,
+      },
+    ],
   };
+
+  const excerptHtml = excerpt
+    ? `<section class="g-detail-about">
+    <h2>${lang === 'zh' ? '作品内容' : 'About this work'}</h2>
+    <p>${escapeHtml(excerpt)}</p>
+  </section>`
+    : '';
+
+  const relatedHtml = related.length
+    ? `<section class="g-detail-related">
+    <h2>${lang === 'zh' ? '相关作品' : 'Related works'}</h2>
+    <ul>${related
+      .map((row) => {
+        const label = row.title || row.filename || row.id;
+        return `<li><a href="/gallery/${encodeURIComponent(row.id)}">${escapeHtml(label)}</a></li>`;
+      })
+      .join('')}</ul>
+  </section>`
+    : '';
 
   const html = renderDocument({
     lang,
@@ -625,6 +757,8 @@ export async function handleGalleryItem(request, env, id) {
   ${desc ? `<p class="g-detail-desc">${escapeHtml(desc)}</p>` : ''}
   <iframe class="g-detail-frame" src="/view/${encodeURIComponent(id)}" sandbox="allow-scripts allow-forms allow-popups allow-modals" loading="lazy" title="${escTitle}"></iframe>
   <p class="g-detail-note">${escapeHtml(t.galleryPreviewNote)}</p>
+  ${excerptHtml}
+  ${relatedHtml}
   <div class="g-detail-actions">
     <a class="g-btn primary" href="/view/${encodeURIComponent(id)}" target="_blank" rel="noopener">${escapeHtml(t.galleryOpen)} ↗</a>
     <a class="g-btn" href="/remix/${encodeURIComponent(id)}">${escapeHtml(t.galleryRemix)}</a>
