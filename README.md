@@ -1,7 +1,7 @@
 # Oh My Share
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![MCP Registry](https://img.shields.io/badge/MCP-Registry%20v2.2.0-8A2BE2)](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.shisongsong%2Foh-my-share/versions)
+[![MCP Registry](https://img.shields.io/badge/MCP-Registry%20v2.3.0-8A2BE2)](https://registry.modelcontextprotocol.io/v0/servers/com.openanthropic%2Foh-my-share/versions/latest)
 [![Live](https://img.shields.io/badge/live-openanthropic.com-brightgreen)](https://openanthropic.com)
 
 Free, no-signup HTML & code sharing — for humans **and** AI agents.
@@ -37,7 +37,7 @@ Three equivalent interfaces — no API key needed for the basic flows.
 ### 1. MCP server (streamable HTTP)
 
 Endpoint: **`https://openanthropic.com/mcp`**
-Listed in the official MCP Registry as [`io.github.shisongsong/oh-my-share`](https://registry.modelcontextprotocol.io/v0.1/servers/io.github.shisongsong%2Foh-my-share/versions) (v2.2.0). No API key required — anonymous clients can call every tool (OAuth metadata is also advertised for clients that prefer it); requests are rate-limited per IP.
+Listed in the official MCP Registry as [`com.openanthropic/oh-my-share`](https://registry.modelcontextprotocol.io/v0/servers/com.openanthropic%2Foh-my-share/versions/latest) (v2.3.0, domain-verified). No API key required — anonymous clients can call every tool (OAuth metadata is also advertised for clients that prefer it); requests are rate-limited per IP.
 
 **Claude Code:**
 

@@ -254,9 +254,12 @@ export async function handleSitemap(env) {
     console.error('Sitemap DB error:', e);
   }
 
+  // lastmod used to be "today" for every static URL on every request, which
+  // teaches crawlers to ignore the field entirely. Emit it only when we know
+  // the real change date: gallery/post rows carry their own created_at, static
+  // pages simply omit it.
   const urlEntries = urls.map(url => `  <url>
-    <loc>${url.loc}</loc>
-    <lastmod>${url.lastmod || new Date().toISOString().split('T')[0]}</lastmod>
+    <loc>${url.loc}</loc>${url.lastmod ? `\n    <lastmod>${url.lastmod}</lastmod>` : ''}
     <changefreq>${url.changefreq}</changefreq>
     <priority>${url.priority}</priority>${alternateLinks(url.loc)}
   </url>`).join('\n');
