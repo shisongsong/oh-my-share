@@ -3,7 +3,7 @@
 
 import { purgeExpiredFiles } from './purge.js';
 
-export async function runDailyMonitor(env) {
+export async function runDailyMonitor(env, options = {}) {
   const today = new Date().toISOString().split('T')[0];
   console.log(`[Monitor] Running daily monitor for ${today}`);
 
@@ -31,10 +31,12 @@ export async function runDailyMonitor(env) {
     console.error(`[Monitor] seo snapshot failed: ${error.message}`);
   }
 
-  try {
-    await submitIndexNow(env);
-  } catch (error) {
-    console.error(`[Monitor] indexnow failed: ${error.message}`);
+  if (!options.skipIndexNow) {
+    try {
+      await submitIndexNow(env);
+    } catch (error) {
+      console.error(`[Monitor] indexnow failed: ${error.message}`);
+    }
   }
 
   console.log(`[Monitor] Done: ${JSON.stringify(results)}`);
@@ -194,6 +196,29 @@ function bucketReferer(host) {
 // scan, and so the trend survives site_visits growing large.
 async function saveSeoSnapshot(env, today) {
   const db = env.DB;
+
+  // Same defensive creation as daily_stats: analytics tables must not depend on
+  // a migration having been applied by hand.
+  await db
+    .prepare(`
+      CREATE TABLE IF NOT EXISTS seo_daily (
+        day TEXT PRIMARY KEY,
+        views INTEGER NOT NULL DEFAULT 0,
+        direct_views INTEGER NOT NULL DEFAULT 0,
+        search_views INTEGER NOT NULL DEFAULT 0,
+        social_views INTEGER NOT NULL DEFAULT 0,
+        ai_views INTEGER NOT NULL DEFAULT 0,
+        other_views INTEGER NOT NULL DEFAULT 0,
+        top_paths TEXT,
+        top_referers TEXT,
+        shares INTEGER NOT NULL DEFAULT 0,
+        new_users INTEGER NOT NULL DEFAULT 0,
+        mcp_calls INTEGER NOT NULL DEFAULT 0,
+        created_at INTEGER NOT NULL
+      )
+    `)
+    .run();
+
   const yesterday = new Date(new Date(`${today}T00:00:00Z`).getTime() - 86400000)
     .toISOString()
     .slice(0, 10);

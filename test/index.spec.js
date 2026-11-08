@@ -2956,3 +2956,43 @@ describe("Community", () => {
 	});
 
 });
+
+describe("Daily monitor", () => {
+	it("writes the daily and SEO snapshots without relying on db.exec()", async () => {
+		const { runDailyMonitor } = await import("../src/handlers/monitor.js");
+
+		const day = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+		await env.DB.prepare(
+			"INSERT OR REPLACE INTO site_visits (day, path, referer, count) VALUES (?, ?, ?, ?)"
+		)
+			.bind(day, "/", "", 12)
+			.run();
+		await env.DB.prepare(
+			"INSERT OR REPLACE INTO site_visits (day, path, referer, count) VALUES (?, ?, ?, ?)"
+		)
+			.bind(day, "/guides/share-claude-artifacts", "www.google.com", 3)
+			.run();
+
+		// The old implementation created daily_stats with db.exec(); when that
+		// failed the cron swallowed the error and no snapshot was ever stored.
+		await env.DB.prepare("DROP TABLE IF EXISTS daily_stats").run();
+		await env.DB.prepare("DROP TABLE IF EXISTS seo_daily").run();
+
+		await runDailyMonitor(env, { skipIndexNow: true });
+
+		const daily = await env.DB.prepare(
+			"SELECT total_shares FROM daily_stats ORDER BY date DESC LIMIT 1"
+		).first();
+		expect(daily).toBeTruthy();
+
+		const seo = await env.DB.prepare(
+			"SELECT views, search_views, top_paths FROM seo_daily WHERE day = ?"
+		)
+			.bind(day)
+			.first();
+		expect(seo).toBeTruthy();
+		expect(seo.views).toBe(15);
+		expect(seo.search_views).toBe(3);
+		expect(JSON.parse(seo.top_paths)[0][0]).toBe("/");
+	});
+});
