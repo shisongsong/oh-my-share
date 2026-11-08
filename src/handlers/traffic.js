@@ -69,6 +69,17 @@ function refererHost(request) {
   }
 }
 
+// Same-site navigation arrives with no Referer, so the "Made with Oh My Share"
+// badge on shared pages used to be indistinguishable from the owner visiting
+// their own site. utm_source is the only signal that separates them.
+const UTM_VALUE = /^[a-z0-9_-]{1,32}$/i;
+
+function refererKey(request, url) {
+  const utm = url.searchParams.get('utm_source');
+  if (utm && UTM_VALUE.test(utm)) return `utm:${utm.toLowerCase()}`;
+  return refererHost(request);
+}
+
 export function recordPageView(request, env, response) {
   if (request.method !== 'GET') return null;
   if (!response || response.status !== 200) return null;
@@ -83,7 +94,7 @@ export function recordPageView(request, env, response) {
   const now = new Date();
   const day = now.toISOString().slice(0, 10);
   const path = normalizePath(url.pathname);
-  const referer = refererHost(request);
+  const referer = refererKey(request, url);
 
   if (!env.DB) return null;
 

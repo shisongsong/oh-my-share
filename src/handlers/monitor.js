@@ -186,6 +186,9 @@ const SOCIAL_HOSTS = /(twitter\.com|x\.com|t\.co|facebook\.com|linkedin\.com|red
 
 function bucketReferer(host) {
   if (!host) return 'direct';
+  // Badge clicks are same-site navigation: still a direct visit, but they are
+  // the viral loop rather than the owner.
+  if (host.startsWith('utm:')) return 'direct';
   if (SEARCH_HOSTS.test(host)) return 'search';
   if (AI_HOSTS.test(host)) return 'ai';
   if (SOCIAL_HOSTS.test(host)) return 'social';

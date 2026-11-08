@@ -300,9 +300,26 @@ function escMeta(value) {
 // Link previews (Slack/X/Discord/WeChat) read og/twitter tags from the shared
 // page. Most uploaded HTML ships without them, so we inject a block unless the
 // author already defined og:title.
-function buildSocialMeta({ id, title, description, origin }) {
+// Shared links are pasted into chat apps far more than they are crawled, so
+// the preview block matters: without og:description Slack/X/WeChat render a
+// bare title. Fall back to the page's own visible text before giving up.
+function excerptFromHtml(html, limit = 140) {
+  const text = String(html || '')
+    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return text.slice(0, limit);
+}
+
+function buildSocialMeta({ id, title, description, origin, html }) {
   const effectiveTitle = (title || '').trim() || 'Shared on Oh My Share';
-  const effectiveDesc = (description || '').trim();
+  const effectiveDesc = ((description || '').trim() || excerptFromHtml(html)).slice(0, 200);
   const url = `${origin}/view/${id}`;
   const image = `${origin}/og-image.png`;
   const lines = [
@@ -312,7 +329,10 @@ function buildSocialMeta({ id, title, description, origin }) {
     `<meta property="og:title" content="${escMeta(effectiveTitle)}">`,
   ];
   if (effectiveDesc) {
-    lines.push(`<meta property="og:description" content="${escMeta(effectiveDesc)}">`);
+    lines.push(
+      `<meta property="og:description" content="${escMeta(effectiveDesc)}">`,
+      `<meta name="twitter:description" content="${escMeta(effectiveDesc)}">`
+    );
   }
   lines.push(
     `<meta property="og:image" content="${escMeta(image)}">`,
@@ -471,6 +491,7 @@ export async function handleView(request, env) {
     title: record.title || '',
     description: record.description || '',
     origin: url.origin,
+    html: body,
   }));
   if (showBadge) {
     body = injectBadge(body, lang);
