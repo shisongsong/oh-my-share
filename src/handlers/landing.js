@@ -56,6 +56,29 @@ const LANDING_CSS = `
   padding: var(--space-6) var(--space-5) var(--space-8);
 }
 
+.landing-related {
+  margin-top: var(--space-8);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--color-border);
+}
+
+.landing-related h2 {
+  font-size: 16px;
+  margin: 0 0 var(--space-3);
+}
+
+.landing-related a {
+  display: inline-block;
+  margin: 0 var(--space-4) var(--space-2) 0;
+  font-size: 14.5px;
+  color: var(--color-accent-strong);
+  text-decoration: none;
+}
+
+.landing-related a:hover {
+  text-decoration: underline;
+}
+
 .landing-content h2 {
   font-size: clamp(22px, 3vw, 27px);
   font-weight: 700;
@@ -395,6 +418,50 @@ const LANDING_ALIASES = {
   'chatgpt-html-share': 'ai-html-publish',
 };
 
+// Every landing page links to the long-form guides that answer the adjacent
+// question. These were orphans: the guides existed but nothing but the footer
+// pointed at them, so search engines saw no internal signal.
+const RELATED_GUIDES = {
+  'html-viewer': ['how-to-share-html-file-online', 'share-ai-generated-html'],
+  'code-share': ['how-to-share-html-file-online', 'share-html-reports-and-demos'],
+  'codepen-alternative': ['how-to-share-html-file-online', 'share-ai-generated-html'],
+  'ai-html-publish': ['share-ai-generated-html', 'share-claude-artifacts'],
+  'chatgpt-html-share': ['share-ai-generated-html', 'how-to-share-html-file-online'],
+};
+
+const GUIDE_LABELS = {
+  'how-to-share-html-file-online': {
+    en: 'How to share an HTML file online',
+    zh: '如何在线分享 HTML 文件',
+  },
+  'share-ai-generated-html': {
+    en: 'Publish AI-generated HTML as a link',
+    zh: 'AI 生成的 HTML 怎么发布成链接',
+  },
+  'share-claude-artifacts': {
+    en: 'Share Claude artifacts with anyone',
+    zh: 'Claude Artifact 怎么分享给别人',
+  },
+  'share-html-reports-and-demos': {
+    en: 'Share reports, portfolios and demo pages',
+    zh: '分享报告、作品集和演示页面',
+  },
+};
+
+function relatedGuides(slug, lang) {
+  const guides = RELATED_GUIDES[slug];
+  if (!guides) return '';
+  const suffix = lang === 'zh' ? '?lang=zh' : '';
+  const heading = lang === 'zh' ? '相关教程' : 'Related guides';
+  const items = guides
+    .map(
+      (name) =>
+        `<a href="/guides/${name}${suffix}">${GUIDE_LABELS[name]?.[lang] || GUIDE_LABELS[name]?.en || name}</a>`
+    )
+    .join('');
+  return `<section class="landing-related"><h2>${heading}</h2>${items}</section>`;
+}
+
 function renderLandingPage(slug, lang) {
   const page = LANDING_PAGES[slug][lang] || LANDING_PAGES[slug].en;
   const active = `/${slug}`;
@@ -429,7 +496,7 @@ function renderLandingPage(slug, lang) {
     <p>${page.subtitle}</p>
   </div>
 </section>
-<main class="landing-content">${page.content}</main>`,
+<main class="landing-content">${page.content}${relatedGuides(slug, lang)}</main>`,
     footer,
   });
 }

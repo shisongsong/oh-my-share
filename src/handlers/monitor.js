@@ -7,24 +7,37 @@ export async function runDailyMonitor(env) {
   const today = new Date().toISOString().split('T')[0];
   console.log(`[Monitor] Running daily monitor for ${today}`);
 
+  // Each step is isolated: a failure in one must not skip the others (the
+  // snapshot used to be skipped entirely whenever purge threw).
+  const results = {};
+
   try {
-    // Expired shares: actually delete rows + R2 objects (not just block access)
-    await purgeExpiredFiles(env, 500);
+    results.purged = await purgeExpiredFiles(env, 500);
+  } catch (error) {
+    console.error(`[Monitor] purge failed: ${error.message}`);
+  }
 
-    // Collect stats from D1 (upload counts, etc.)
+  try {
     const stats = await collectStats(env, today);
-
-    // Store daily snapshot
     await saveDailySnapshot(env, today, stats);
+    results.stats = stats;
+  } catch (error) {
+    console.error(`[Monitor] daily snapshot failed: ${error.message}`);
+  }
 
-    console.log(`[Monitor] Done: ${JSON.stringify(stats)}`);
+  try {
+    results.seo = await saveSeoSnapshot(env, today);
+  } catch (error) {
+    console.error(`[Monitor] seo snapshot failed: ${error.message}`);
+  }
 
-    // Submit fresh URLs to IndexNow (Bing, Yandex, Naver)
+  try {
     await submitIndexNow(env);
   } catch (error) {
-    console.error(`[Monitor] Error: ${error.message}`);
-    throw error;
+    console.error(`[Monitor] indexnow failed: ${error.message}`);
   }
+
+  console.log(`[Monitor] Done: ${JSON.stringify(results)}`);
 }
 
 const INDEXNOW_KEY = 'dab46c9c750b7c083d5723b8ed9653a5';
@@ -126,17 +139,20 @@ async function collectStats(env, date) {
 async function saveDailySnapshot(env, date, stats) {
   const db = env.DB;
 
-  // Create table if not exists
-  await db.exec(`
-    CREATE TABLE IF NOT EXISTS daily_stats (
-      date TEXT PRIMARY KEY,
-      total_shares INTEGER,
-      shares_today INTEGER,
-      total_users INTEGER,
-      new_users_today INTEGER,
-      created_at INTEGER
-    )
-  `);
+  // Create table if not exists. Previously used db.exec(), which never
+  // created the table in production, so nothing was ever recorded.
+  await db
+    .prepare(`
+      CREATE TABLE IF NOT EXISTS daily_stats (
+        date TEXT PRIMARY KEY,
+        total_shares INTEGER,
+        shares_today INTEGER,
+        total_users INTEGER,
+        new_users_today INTEGER,
+        created_at INTEGER
+      )
+    `)
+    .run();
 
   // Upsert snapshot
   await db
@@ -159,4 +175,95 @@ async function saveDailySnapshot(env, date, stats) {
       Math.floor(Date.now() / 1000)
     )
     .run();
+}
+
+// Referrer buckets used by the weekly SEO review.
+const SEARCH_HOSTS = /(^|\.)(google|bing|yandex|baidu|duckduckgo|yahoo|so\.com|sogou|naver|ecosia|brave|startpage)\./i;
+const AI_HOSTS = /(chatgpt\.com|openai\.com|perplexity\.ai|claude\.ai|anthropic\.com|copilot\.microsoft\.com|gemini\.google\.com|you\.com|phind\.com|poe\.com)/i;
+const SOCIAL_HOSTS = /(twitter\.com|x\.com|t\.co|facebook\.com|linkedin\.com|reddit\.com|news\.ycombinator\.com|instagram\.com|weibo\.com|zhihu\.com|youtube\.com|tiktok\.com|threads\.net|mastodon)/i;
+
+function bucketReferer(host) {
+  if (!host) return 'direct';
+  if (SEARCH_HOSTS.test(host)) return 'search';
+  if (AI_HOSTS.test(host)) return 'ai';
+  if (SOCIAL_HOSTS.test(host)) return 'social';
+  return 'other';
+}
+
+// Snapshot yesterday's traffic so daily comparisons don't need a full table
+// scan, and so the trend survives site_visits growing large.
+async function saveSeoSnapshot(env, today) {
+  const db = env.DB;
+  const yesterday = new Date(new Date(`${today}T00:00:00Z`).getTime() - 86400000)
+    .toISOString()
+    .slice(0, 10);
+
+  const rows = await db
+    .prepare('SELECT path, referer, count FROM site_visits WHERE day = ?')
+    .bind(yesterday)
+    .all();
+  const visits = rows.results || [];
+  if (visits.length === 0) return null;
+
+  const totals = { direct: 0, search: 0, social: 0, ai: 0, other: 0 };
+  const byPath = new Map();
+  const byReferer = new Map();
+
+  for (const row of visits) {
+    const count = row.count || 0;
+    totals[bucketReferer(row.referer)] += count;
+    byPath.set(row.path, (byPath.get(row.path) || 0) + count);
+    if (row.referer) byReferer.set(row.referer, (byReferer.get(row.referer) || 0) + count);
+  }
+
+  const topPaths = [...byPath.entries()].sort((a, b) => b[1] - a[1]).slice(0, 15);
+  const topReferers = [...byReferer.entries()].sort((a, b) => b[1] - a[1]).slice(0, 15);
+
+  const startOfDay = Math.floor(new Date(`${yesterday}T00:00:00Z`).getTime() / 1000);
+  const endOfDay = startOfDay + 86400;
+
+  const shares = await db
+    .prepare('SELECT COUNT(*) AS count FROM files WHERE created_at >= ? AND created_at < ?')
+    .bind(startOfDay, endOfDay)
+    .first();
+  const newUsers = await db
+    .prepare('SELECT COUNT(*) AS count FROM users WHERE created_at >= ? AND created_at < ?')
+    .bind(startOfDay, endOfDay)
+    .first();
+  const mcpCalls = await db
+    .prepare('SELECT COUNT(*) AS count FROM mcp_calls WHERE created_at >= ? AND created_at < ?')
+    .bind(startOfDay, endOfDay)
+    .first();
+
+  await db
+    .prepare(`
+      INSERT INTO seo_daily (day, views, direct_views, search_views, social_views, ai_views,
+        other_views, top_paths, top_referers, shares, new_users, mcp_calls, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(day) DO UPDATE SET
+        views = excluded.views, direct_views = excluded.direct_views,
+        search_views = excluded.search_views, social_views = excluded.social_views,
+        ai_views = excluded.ai_views, other_views = excluded.other_views,
+        top_paths = excluded.top_paths, top_referers = excluded.top_referers,
+        shares = excluded.shares, new_users = excluded.new_users,
+        mcp_calls = excluded.mcp_calls, created_at = excluded.created_at
+    `)
+    .bind(
+      yesterday,
+      totals.direct + totals.search + totals.social + totals.ai + totals.other,
+      totals.direct,
+      totals.search,
+      totals.social,
+      totals.ai,
+      totals.other,
+      JSON.stringify(topPaths),
+      JSON.stringify(topReferers),
+      shares?.count || 0,
+      newUsers?.count || 0,
+      mcpCalls?.count || 0,
+      Math.floor(Date.now() / 1000)
+    )
+    .run();
+
+  return { day: yesterday, views: [...byPath.values()].reduce((a, b) => a + b, 0), ...totals };
 }

@@ -1,0 +1,170 @@
+// Daily SEO/GEO report for openanthropic.com.
+//
+// Reads the traffic tables directly from the remote D1 database and prints a
+// compact report: yesterday vs the 7 days before, which pages earn visits,
+// where visitors come from, and whether search engines actually crawl us.
+//
+// Usage: node scripts/seo-report.js [--days 7]
+
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+
+const run = promisify(execFile);
+const DB = 'oh-my-share-db';
+
+const argDays = Number(process.argv[process.argv.indexOf('--days') + 1]);
+const DAYS = Number.isFinite(argDays) && argDays > 0 ? argDays : 7;
+
+async function query(sql) {
+  try {
+    const { stdout } = await run(
+      'npx',
+      ['wrangler', 'd1', 'execute', DB, '--remote', '--json', '--command', sql],
+      { maxBuffer: 20 * 1024 * 1024 }
+    );
+    const start = stdout.indexOf('[');
+    const parsed = JSON.parse(stdout.slice(start));
+    return parsed[0]?.results || [];
+  } catch (error) {
+    console.error(`query failed: ${error.message.split('\n')[0]}`);
+    return [];
+  }
+}
+
+const num = (value) => Number(value) || 0;
+const pad = (value, width) => String(value).padStart(width);
+
+function bar(value, max, width = 24) {
+  if (!max) return '';
+  const filled = Math.round((value / max) * width);
+  return '█'.repeat(filled);
+}
+
+async function main() {
+  const daily = await query(
+    `SELECT day, SUM(count) AS views FROM site_visits GROUP BY day ORDER BY day DESC LIMIT ${DAYS + 1}`
+  );
+  const paths = await query(
+    `SELECT path, SUM(count) AS views FROM site_visits
+     WHERE day >= date('now', '-${DAYS} day') GROUP BY path ORDER BY views DESC LIMIT 14`
+  );
+  const referers = await query(
+    `SELECT CASE WHEN referer = '' THEN '(direct)' ELSE referer END AS host, SUM(count) AS views
+     FROM site_visits WHERE day >= date('now', '-${DAYS} day')
+     GROUP BY host ORDER BY views DESC LIMIT 12`
+  );
+  const bots = await query(
+    `SELECT bot, SUM(count) AS hits FROM bot_hits
+     WHERE day >= date('now', '-${DAYS} day') GROUP BY bot ORDER BY hits DESC`
+  );
+  const botPaths = await query(
+    `SELECT path, SUM(count) AS hits FROM bot_hits
+     WHERE day >= date('now', '-${DAYS} day') GROUP BY path ORDER BY hits DESC LIMIT 10`
+  );
+  const shares = await query(
+    `SELECT date(created_at, 'unixepoch') AS day, COUNT(*) AS n FROM files
+     WHERE created_at > strftime('%s','now') - ${DAYS} * 86400 GROUP BY day ORDER BY day DESC`
+  );
+  const totals = await query(
+    `SELECT (SELECT COUNT(*) FROM files) AS files, (SELECT COUNT(*) FROM users) AS users,
+            (SELECT COUNT(*) FROM mcp_calls) AS mcp_calls`
+  );
+
+  console.log(`\n=== openanthropic.com — ${DAYS}-day SEO report (${new Date().toISOString().slice(0, 10)}) ===\n`);
+
+  // --- traffic trend -------------------------------------------------------
+  const views = daily.map((row) => ({ day: row.day, views: num(row.views) }));
+  const yesterday = views[0];
+  const baseline = views.slice(1).filter((row) => row.views > 0);
+  const avg = baseline.length ? baseline.reduce((sum, row) => sum + row.views, 0) / baseline.length : 0;
+  const maxDay = Math.max(...views.map((row) => row.views), 1);
+
+  console.log('Daily page views');
+  for (const row of views) {
+    console.log(`  ${row.day}  ${pad(row.views, 5)}  ${bar(row.views, maxDay)}`);
+  }
+  if (yesterday) {
+    const delta = yesterday.views - avg;
+    const pct = avg ? ((delta / avg) * 100).toFixed(0) : 'n/a';
+    console.log(`  → latest ${yesterday.views}, ${DAYS}-day avg ${avg.toFixed(0)}, ${delta >= 0 ? '+' : ''}${pct}%`);
+  }
+
+  // --- where traffic lands -------------------------------------------------
+  console.log(`\nTop pages (${DAYS}d)`);
+  const maxPath = Math.max(...paths.map((row) => num(row.views)), 1);
+  for (const row of paths) {
+    console.log(`  ${pad(row.views, 5)}  ${bar(num(row.views), maxPath)}  ${row.path}`);
+  }
+
+  console.log(`\nReferrers (${DAYS}d)`);
+  const maxRef = Math.max(...referers.map((row) => num(row.views)), 1);
+  for (const row of referers) {
+    console.log(`  ${pad(row.views, 5)}  ${bar(num(row.views), maxRef)}  ${row.host}`);
+  }
+
+  const searchViews = referers
+    .filter((row) => /google|bing|yandex|baidu|duckduckgo|so\.com|sogou|yahoo|naver/i.test(row.host))
+    .reduce((sum, row) => sum + num(row.views), 0);
+  const totalViews = referers.reduce((sum, row) => sum + num(row.views), 0);
+  console.log(
+    `  → search-engine visits: ${searchViews} of ${totalViews} (${totalViews ? ((searchViews / totalViews) * 100).toFixed(1) : 0}%)`
+  );
+
+  // --- crawl coverage ------------------------------------------------------
+  console.log(`\nCrawler hits (${DAYS}d)`);
+  if (!bots.length) {
+    console.log('  none recorded (bot_hits only exists after migration 0017 is deployed)');
+  } else {
+    for (const row of bots) console.log(`  ${pad(row.hits, 5)}  ${row.bot}`);
+    if (botPaths.length) {
+      console.log('  top crawled paths:');
+      for (const row of botPaths) console.log(`    ${pad(row.hits, 4)}  ${row.path}`);
+    }
+  }
+
+  // --- conversion ----------------------------------------------------------
+  const shareTotal = shares.reduce((sum, row) => sum + num(row.n), 0);
+  console.log(`\nShares created (${DAYS}d): ${shareTotal}`);
+  for (const row of shares.slice(0, 7)) console.log(`  ${row.day}  ${pad(row.n, 4)}`);
+  if (totals[0]) {
+    console.log(`\nLifetime: ${totals[0].files} files, ${totals[0].users} users, ${totals[0].mcp_calls} MCP calls`);
+  }
+
+  // --- read on the numbers -------------------------------------------------
+  console.log('\nSignals');
+  const signals = [];
+  if (totalViews === 0) {
+    signals.push('No visit data in the window — tracking may be broken; check that migration 0017 is applied.');
+  } else {
+    const searchShare = (searchViews / totalViews) * 100;
+    if (searchShare < 5) {
+      signals.push(
+        `Search drives ${searchShare.toFixed(1)}% of traffic — pages are indexed but not ranking. Priority: backlinks and long-tail content, not more meta tags.`
+      );
+    } else if (searchShare < 20) {
+      signals.push(`Search share is ${searchShare.toFixed(1)}% and growing — keep publishing long-tail guides.`);
+    }
+    const directShare = (num(referers.find((row) => row.host === '(direct)')?.views) / totalViews) * 100;
+    if (directShare > 70) {
+      signals.push(`${directShare.toFixed(0)}% direct traffic — likely owner/tooling, not new visitors. Treat as noise when judging growth.`);
+    }
+    const otherPath = paths.find((row) => row.path === '/other');
+    if (otherPath && num(otherPath.views) / totalViews > 0.25) {
+      signals.push(
+        `/other still absorbs ${((num(otherPath.views) / totalViews) * 100).toFixed(0)}% of views — path normalisation needs another pass.`
+      );
+    }
+    const guides = paths.filter((row) => row.path.startsWith('/guides'));
+    if (!guides.length) {
+      signals.push('Zero guide traffic: the four long-form guides are not earning any visits yet — they need internal links and external mentions.');
+    }
+  }
+  if (bots.length && !bots.some((row) => row.bot === 'googlebot')) {
+    signals.push('No Googlebot hits recorded — Google is not re-crawling; check that the pages are linked and submitted in Search Console.');
+  }
+  if (!signals.length) signals.push('Metrics look healthy for the window.');
+  for (const signal of signals) console.log(`  - ${signal}`);
+  console.log('');
+}
+
+await main();

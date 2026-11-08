@@ -1,5 +1,19 @@
 const BOT_PATTERN = /bot|crawl|spider|slurp|spider|preview|monitor|scan|check|curl|wget|python-requests|axios|node-fetch|headless|lighthouse|pingdom|uptime|feed|validator/i;
 
+// Search-engine crawlers worth counting separately: their hit rate tells us
+// whether new pages are being discovered at all (GSC has this, we don't).
+const SEARCH_BOTS = [
+  ['googlebot', /googlebot/i],
+  ['bingbot', /bingbot/i],
+  ['gptbot', /gptbot/i],
+  ['claudebot', /claudebot|claude-web|claude-searchbot/i],
+  ['perplexity', /perplexity/i],
+  ['otherbot', BOT_PATTERN],
+];
+
+// Pages whose own traffic tells us something about SEO: which landing page or
+// guide earns visits. Everything else collapses to /other so the table stays
+// small.
 const TRACKED_PATHS = new Set([
   '/',
   '/gallery',
@@ -8,17 +22,39 @@ const TRACKED_PATHS = new Set([
   '/codepen-alternative',
   '/ai-html-publish',
   '/chatgpt-html-share',
+  '/guides',
+  '/demo',
+  '/community',
+  '/mcp-guide',
+  '/corsproxy',
+  '/contact',
+  '/terms',
+  '/privacy',
   '/auth.md',
+  '/llms.txt',
+  '/llms-full.txt',
+  '/robots.txt',
+  '/sitemap.xml',
+  '/feed.xml',
+  '/extension.zip',
   '/report',
   '/abuse',
 ]);
 
+// Guides are a curated, finite set (/guides/<slug>), so the slug is kept.
+// Detail pages (/gallery/<id>, /post/<id>, /view/<id>) are unbounded and are
+// bucketed instead.
+const DETAIL_PREFIXES = ['/gallery/', '/post/', '/view/', '/remix/'];
+
 function normalizePath(pathname) {
   if (TRACKED_PATHS.has(pathname)) return pathname;
-  if (pathname.startsWith('/view/')) return '/view';
-  if (pathname === '/extension.zip') return '/extension.zip';
-  if (pathname === '/sitemap.xml') return '/sitemap.xml';
-  if (pathname === '/robots.txt') return '/robots.txt';
+  if (pathname.startsWith('/guides/')) {
+    const slug = pathname.slice('/guides/'.length);
+    return slug && slug.length <= 80 ? `/guides/${slug}` : '/guides/_other';
+  }
+  for (const prefix of DETAIL_PREFIXES) {
+    if (pathname.startsWith(prefix)) return `${prefix}_detail`;
+  }
   return '/other';
 }
 
@@ -56,6 +92,32 @@ export function recordPageView(request, env, response) {
      ON CONFLICT(day, path, referer) DO UPDATE SET count = count + 1`
   )
     .bind(day, path, referer)
+    .run()
+    .catch(() => null);
+}
+
+// Counts search/answer-engine crawler hits per path, so we can tell "Google
+// never fetched the new guide" apart from "fetched but not indexed".
+export function recordBotHit(request, env, response) {
+  if (request.method !== 'GET') return null;
+  if (!response || response.status !== 200) return null;
+
+  const userAgent = request.headers.get('User-Agent') || '';
+  const match = SEARCH_BOTS.find(([, pattern]) => pattern.test(userAgent));
+  if (!match) return null;
+
+  const [bot] = match;
+  const url = new URL(request.url);
+  const day = new Date().toISOString().slice(0, 10);
+  const path = normalizePath(url.pathname);
+
+  if (!env.DB) return null;
+
+  return env.DB.prepare(
+    `INSERT INTO bot_hits (day, bot, path, count) VALUES (?, ?, ?, 1)
+     ON CONFLICT(day, bot, path) DO UPDATE SET count = count + 1`
+  )
+    .bind(day, bot, path)
     .run()
     .catch(() => null);
 }

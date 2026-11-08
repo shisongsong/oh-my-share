@@ -63,7 +63,7 @@ import { handleLandingPage } from './handlers/landing.js';
 import { applySecurityHeaders, json } from './security.js';
 import { resolveLang } from './i18n.js';
 import { runDailyMonitor } from './handlers/monitor.js';
-import { recordPageView } from './handlers/traffic.js';
+import { recordPageView, recordBotHit } from './handlers/traffic.js';
 
 const LEGACY_REDIRECTS = {
   '/share-ai-generated-html': '/guides/share-ai-generated-html',
@@ -81,7 +81,7 @@ const ICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
 export default {
   // 每日定时任务 - 收集分析数据
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(runDailyMonitor(env));
+    ctx.waitUntil(runDailyMonitor(env).catch((error) => console.error('[Monitor] fatal:', error)));
   },
 
   async fetch(request, env, ctx) {
@@ -394,6 +394,11 @@ export default {
     const tracked = recordPageView(request, env, finalResponse);
     if (tracked && ctx && typeof ctx.waitUntil === 'function') {
       ctx.waitUntil(tracked);
+    }
+
+    const botTracked = recordBotHit(request, env, finalResponse);
+    if (botTracked && ctx && typeof ctx.waitUntil === 'function') {
+      ctx.waitUntil(botTracked);
     }
 
     return finalResponse;
