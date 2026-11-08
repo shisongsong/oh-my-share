@@ -21,12 +21,12 @@ export function renderPage(lang, prefill = null) {
   const remixCode = prefill ? String(prefill.code || '') : '';
 
   const seoMeta = lang === 'zh' ? `
-<meta name="description" content="免费分享 HTML 文件和代码片段，可选端到端加密，无需注册。快速、安全的代码分享工具。">
+<meta name="description" content="免费分享 HTML 文件和代码片段，可选端到端加密，无需注册。粘贴即得链接，支持在线预览、密码保护与有效期设置，也能让 AI 通过 MCP 直接发布。">
 <meta name="keywords" content="代码分享, HTML分享, 在线粘贴, 代码片段, 加密分享, CodePen替代, Pastebin替代">
 <meta property="og:title" content="Oh My Share - 免费安全的 HTML 和代码分享工具">
-<meta property="og:description" content="免费分享 HTML 文件和代码片段，可选端到端加密，无需注册。">
+<meta property="og:description" content="粘贴即得链接，可选端到端加密、密码保护与有效期，也能让 AI 通过 MCP 直接发布。">
 <meta name="twitter:title" content="Oh My Share - 免费安全的 HTML 和代码分享工具">
-<meta name="twitter:description" content="免费分享 HTML 文件和代码片段，可选端到端加密，无需注册。">
+<meta name="twitter:description" content="粘贴即得链接，可选端到端加密、密码保护与有效期，也能让 AI 通过 MCP 直接发布。">
 ` : `
 <meta name="description" content="Share HTML files and code snippets instantly with optional end-to-end encryption. No registration required. Free, fast, and secure code sharing.">
 <meta name="keywords" content="code sharing, html sharing, paste bin, code snippet, encrypted sharing, codepen alternative, pastebin alternative">

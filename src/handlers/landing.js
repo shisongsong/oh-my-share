@@ -208,7 +208,7 @@ const LANDING_PAGES = {
     },
     zh: {
       title: 'HTML 在线预览 - 在线查看器与测试工具 | Oh My Share',
-      description: '免费 HTML 在线预览与查看工具，粘贴 HTML 代码即时查看渲染结果，无需注册。',
+      description: '免费 HTML 在线预览与查看工具：粘贴 HTML/CSS/JS 代码即时看到渲染结果，无需注册即可生成可分享链接，方便测试与发给他人。',
       keywords: 'HTML 查看器, HTML 预览, 在线 HTML 编辑器, HTML 测试工具',
       h1: 'HTML 在线预览与查看器',
       subtitle: '粘贴 HTML 代码，立即查看渲染效果。免费，无需注册。',
@@ -262,7 +262,7 @@ const LANDING_PAGES = {
     },
     zh: {
       title: '在线分享代码片段 - 免费免注册 | Oh My Share',
-      description: '在线即时分享代码片段。免费的代码分享工具，无需注册。',
+      description: '在线即时分享代码片段，支持 HTML、CSS、JS、Python、JSON 等语法高亮。免费、免注册，粘贴即得链接，还能设置密码与过期时间。',
       keywords: '代码分享, 代码片段分享, Pastebin 替代, 在线代码分享工具',
       h1: '在线分享代码片段',
       subtitle: '即刻把代码分享给任何人。无需账号，完全免费。',

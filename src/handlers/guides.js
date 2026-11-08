@@ -644,7 +644,8 @@ export async function handleGuidesIndex(request, env) {
   const viewer = await getCurrentUser(request, env);
   const nav = guideNav(lang, '/guides', other, viewer);
 
-  const cards = listGuides()
+  const guides = listGuides();
+  const cards = guides
     .map((g) => {
       const title = lang === 'zh' ? g.zh : g.en;
       const desc = lang === 'zh' ? g.descriptionZh : g.descriptionEn;
@@ -671,6 +672,24 @@ export async function handleGuidesIndex(request, env) {
     og: true,
     twitter: true,
     styles: [GUIDE_CSS],
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@type': 'CollectionPage',
+      name: lang === 'zh' ? 'HTML 与代码分享指南' : 'HTML & Code Sharing Guides',
+      url: `${BASE_URL}/guides`,
+      inLanguage: lang === 'zh' ? 'zh-CN' : 'en',
+      isPartOf: { '@type': 'WebSite', name: 'Oh My Share', url: BASE_URL },
+      mainEntity: {
+        '@type': 'ItemList',
+        numberOfItems: guides.length,
+        itemListElement: guides.map((guide, index) => ({
+          '@type': 'ListItem',
+          position: index + 1,
+          url: `${BASE_URL}/guides/${guide.slug}`,
+          name: lang === 'zh' ? guide.zh : guide.en,
+        })),
+      },
+    },
     nav,
     body: `<main class="guides-main">
   <h1>${lang === 'zh' ? 'HTML 与代码分享指南' : 'HTML & Code Sharing Guides'}</h1>
