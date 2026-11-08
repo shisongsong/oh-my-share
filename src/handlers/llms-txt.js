@@ -115,7 +115,7 @@ Both return JSON containing the new share link.
 
 ## Reading shared content
 
-GET ${origin}/view/<id> renders the shared page. Shared pages are ordinary web pages and are meant to be indexed.
+GET ${origin}/view/<id> renders the shared page. Shared pages render as ordinary web pages but are served with \`X-Robots-Tag: noindex\`, because the same content becomes the canonical, indexable copy on its gallery page \`${origin}/gallery/<id>\` once the author publishes it.
 
 There is no public raw-source endpoint for ordinary uploads. Agents read content back with the MCP \`view\` tool (anonymous, takes an id). The path \`/api/content/<id>\` exists only to serve the ciphertext of encrypted uploads.
 

@@ -104,6 +104,23 @@ export default {
       return Response.redirect(target.toString(), status);
     }
 
+    // Trailing-slash variants used to fall through to the 404 handler, so
+    // /html-viewer/ and /guides/<slug>/ 404'd while the real page lived one
+    // slash away. Collapse them onto the canonical URL instead. Multi-file site
+    // uploads (/s/<id>/) and the API are intentionally left alone.
+    if (
+      (request.method === 'GET' || request.method === 'HEAD') &&
+      url.pathname.length > 1 &&
+      url.pathname.endsWith('/') &&
+      !url.pathname.startsWith('/s/') &&
+      !url.pathname.startsWith('/api/') &&
+      !url.pathname.startsWith('/.well-known/')
+    ) {
+      const target = new URL(request.url);
+      target.pathname = url.pathname.replace(/\/+$/, '');
+      return Response.redirect(target.toString(), 301);
+    }
+
     // HEAD must behave like GET (same status + headers, no body). Routers
     // gate HTML/API routes on GET, which used to make every HEAD 404.
     const isHead = request.method === 'HEAD';
