@@ -3,6 +3,10 @@ const BOT_PATTERN = /bot|crawl|spider|slurp|spider|preview|monitor|scan|check|cu
 // Search-engine crawlers worth counting separately: their hit rate tells us
 // whether new pages are being discovered at all (GSC has this, we don't).
 const SEARCH_BOTS = [
+  // Our own audit/validation scripts. They must never be counted as page
+  // views: a single audit run fetches all 34 sitemap URLs several times and
+  // inflated 2026-11-08 from ~150 to 911 views.
+  ['selfcheck', /ohmyshareseo(monitor|audit|validate)/i],
   ['googlebot', /googlebot/i],
   ['bingbot', /bingbot/i],
   ['gptbot', /gptbot/i],

@@ -16,7 +16,7 @@ async function get(url, attempts = 3) {
       const response = await fetch(url, {
         signal: controller.signal,
         redirect: 'follow',
-        headers: { 'User-Agent': 'Mozilla/5.0 (compatible; OhMyShareSEOValidate/1.0)' },
+        headers: { 'User-Agent': 'Mozilla/5.0 (compatible; OhMyShareSeoMonitor/1.0)' },
       });
       clearTimeout(timer);
       return { response, html: await response.text() };

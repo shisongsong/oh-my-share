@@ -55,11 +55,13 @@ async function main() {
   );
   const bots = await query(
     `SELECT bot, SUM(count) AS hits FROM bot_hits
-     WHERE day >= date('now', '-${DAYS} day') GROUP BY bot ORDER BY hits DESC`
+     WHERE day >= date('now', '-${DAYS} day') AND bot != 'selfcheck'
+     GROUP BY bot ORDER BY hits DESC`
   );
   const botPaths = await query(
     `SELECT path, SUM(count) AS hits FROM bot_hits
-     WHERE day >= date('now', '-${DAYS} day') GROUP BY path ORDER BY hits DESC LIMIT 10`
+     WHERE day >= date('now', '-${DAYS} day') AND bot != 'selfcheck'
+     GROUP BY path ORDER BY hits DESC LIMIT 10`
   );
   const shares = await query(
     `SELECT date(created_at, 'unixepoch') AS day, COUNT(*) AS n FROM files

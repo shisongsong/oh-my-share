@@ -18,7 +18,7 @@ async function fetchWithRetry(url, attempts = 3) {
       const timer = setTimeout(() => controller.abort(), 25000);
       const response = await fetch(url, {
         signal: controller.signal,
-        headers: { 'User-Agent': 'Mozilla/5.0 (compatible; OhMyShareSEOAudit/1.0)' },
+        headers: { 'User-Agent': 'Mozilla/5.0 (compatible; OhMyShareSeoMonitor/1.0)' },
         redirect: 'follow',
       });
       clearTimeout(timer);
