@@ -67,6 +67,10 @@ async function main() {
     `SELECT date(created_at, 'unixepoch') AS day, COUNT(*) AS n FROM files
      WHERE created_at > strftime('%s','now') - ${DAYS} * 86400 GROUP BY day ORDER BY day DESC`
   );
+  const clients = await query(
+    `SELECT client, SUM(count) AS n FROM client_mix
+     WHERE day >= date('now', '-${DAYS} day') GROUP BY client ORDER BY n DESC`
+  );
   const totals = await query(
     `SELECT (SELECT COUNT(*) FROM files) AS files, (SELECT COUNT(*) FROM users) AS users,
             (SELECT COUNT(*) FROM mcp_calls) AS mcp_calls`
@@ -124,6 +128,16 @@ async function main() {
     }
   }
 
+  // --- who is actually browsing -------------------------------------------
+  if (clients.length) {
+    const clientTotal = clients.reduce((sum, row) => sum + num(row.n), 0);
+    console.log('\nClient mix (real browser vs scripted)');
+    for (const row of clients) {
+      const pct = clientTotal ? ((num(row.n) / clientTotal) * 100).toFixed(0) : '0';
+      console.log(`  ${pad(row.n, 5)}  ${String(pct).padStart(3)}%  ${row.client}`);
+    }
+  }
+
   // --- conversion ----------------------------------------------------------
   const shareTotal = shares.reduce((sum, row) => sum + num(row.n), 0);
   console.log(`\nShares created (${DAYS}d): ${shareTotal}`);
@@ -135,6 +149,14 @@ async function main() {
   // --- read on the numbers -------------------------------------------------
   console.log('\nSignals');
   const signals = [];
+  const browserShare = clients.length
+    ? (num(clients.find((row) => row.client === 'browser')?.n) / clients.reduce((sum, row) => sum + num(row.n), 0)) * 100
+    : null;
+  if (browserShare !== null && browserShare < 50) {
+    signals.push(
+      `Only ${browserShare.toFixed(0)}% of page views carry browser-only headers (Sec-Fetch-Mode + Accept-Language) — most of the "traffic" is scripted fetches, so do not read PV growth as audience growth.`
+    );
+  }
   if (totalViews === 0) {
     signals.push('No visit data in the window — tracking may be broken; check that migration 0017 is applied.');
   } else {

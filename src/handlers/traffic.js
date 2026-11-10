@@ -84,6 +84,18 @@ function refererKey(request, url) {
   return refererHost(request);
 }
 
+// Browsers always send Fetch Metadata and Accept-Language on a navigation.
+// Scrapers that fake a Chrome User-Agent almost never do, so this separates
+// "a person opened a page" from "something fetched a page".
+function clientClass(request) {
+  const mode = request.headers.get('sec-fetch-mode') || '';
+  const lang = request.headers.get('accept-language') || '';
+  const chUa = request.headers.get('sec-ch-ua') || '';
+  if (mode === 'navigate' && lang) return 'browser';
+  if (mode || chUa) return 'browser-partial';
+  return 'unknown';
+}
+
 export function recordPageView(request, env, response) {
   if (request.method !== 'GET') return null;
   if (!response || response.status !== 200) return null;
@@ -102,12 +114,26 @@ export function recordPageView(request, env, response) {
 
   if (!env.DB) return null;
 
-  return env.DB.prepare(
-    `INSERT INTO site_visits (day, path, referer, count) VALUES (?, ?, ?, 1)
-     ON CONFLICT(day, path, referer) DO UPDATE SET count = count + 1`
-  )
-    .bind(day, path, referer)
-    .run()
+  const client = clientClass(request);
+
+  // Both writes ride on the same waitUntil: the caller awaits the returned
+  // promise, so a client_mix failure must not swallow the page-view write.
+  return Promise.all([
+    env.DB.prepare(
+      `INSERT INTO site_visits (day, path, referer, count) VALUES (?, ?, ?, 1)
+       ON CONFLICT(day, path, referer) DO UPDATE SET count = count + 1`
+    )
+      .bind(day, path, referer)
+      .run()
+      .catch(() => null),
+    env.DB.prepare(
+      `INSERT INTO client_mix (day, client, count) VALUES (?, ?, 1)
+       ON CONFLICT(day, client) DO UPDATE SET count = count + 1`
+    )
+      .bind(day, client)
+      .run()
+      .catch(() => null),
+  ]).then(() => null)
     .catch(() => null);
 }
 
