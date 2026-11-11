@@ -44,6 +44,12 @@ async function main() {
   const daily = await query(
     `SELECT day, SUM(count) AS views FROM site_visits GROUP BY day ORDER BY day DESC LIMIT ${DAYS + 1}`
   );
+  const browserDaily = await query(
+    `SELECT day, SUM(CASE WHEN client = 'browser' THEN count ELSE 0 END) AS browser
+     FROM client_mix WHERE day >= date('now', '-${DAYS} day') GROUP BY day`
+  );
+  const browserByDay = new Map(browserDaily.map((row) => [row.day, num(row.browser)]));
+
   const paths = await query(
     `SELECT path, SUM(count) AS views FROM site_visits
      WHERE day >= date('now', '-${DAYS} day') GROUP BY path ORDER BY views DESC LIMIT 14`
@@ -85,14 +91,18 @@ async function main() {
   const avg = baseline.length ? baseline.reduce((sum, row) => sum + row.views, 0) / baseline.length : 0;
   const maxDay = Math.max(...views.map((row) => row.views), 1);
 
-  console.log('Daily page views');
+  console.log('Daily views  (all fetches  | real browser sessions)');
   for (const row of views) {
-    console.log(`  ${row.day}  ${pad(row.views, 5)}  ${bar(row.views, maxDay)}`);
+    const browser = browserByDay.get(row.day);
+    const browserLabel = browser === undefined ? '   -' : pad(browser, 4);
+    console.log(`  ${row.day}  ${pad(row.views, 5)}  ${browserLabel}  ${bar(row.views, maxDay)}`);
   }
   if (yesterday) {
     const delta = yesterday.views - avg;
     const pct = avg ? ((delta / avg) * 100).toFixed(0) : 'n/a';
-    console.log(`  → latest ${yesterday.views}, ${DAYS}-day avg ${avg.toFixed(0)}, ${delta >= 0 ? '+' : ''}${pct}%`);
+    const browser = browserByDay.get(yesterday.day);
+    const browserNote = browser === undefined ? '' : `, of which ${browser} real browser sessions`;
+    console.log(`  → latest ${yesterday.views} fetches${browserNote}, ${DAYS}-day avg ${avg.toFixed(0)}, ${delta >= 0 ? '+' : ''}${pct}%`);
   }
 
   // --- where traffic lands -------------------------------------------------
