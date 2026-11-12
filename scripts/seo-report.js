@@ -50,9 +50,16 @@ async function main() {
   );
   const browserByDay = new Map(browserDaily.map((row) => [row.day, num(row.browser)]));
 
+  // Rank pages by real browser sessions, not by every fetch: one crawler that
+  // fakes a browser UA walks the footer and used to dominate this list.
   const paths = await query(
     `SELECT path, SUM(count) AS views FROM site_visits
-     WHERE day >= date('now', '-${DAYS} day') GROUP BY path ORDER BY views DESC LIMIT 14`
+     WHERE day >= date('now', '-${DAYS} day') AND client = 'browser'
+     GROUP BY path ORDER BY views DESC LIMIT 14`
+  );
+  const fetchPaths = await query(
+    `SELECT path, SUM(count) AS views FROM site_visits
+     WHERE day >= date('now', '-${DAYS} day') GROUP BY path ORDER BY views DESC LIMIT 8`
   );
   const referers = await query(
     `SELECT CASE WHEN referer = '' THEN '(direct)' ELSE referer END AS host, SUM(count) AS views
@@ -106,10 +113,20 @@ async function main() {
   }
 
   // --- where traffic lands -------------------------------------------------
-  console.log(`\nTop pages (${DAYS}d)`);
+  console.log(`\nTop pages opened by real browsers (${DAYS}d)`);
   const maxPath = Math.max(...paths.map((row) => num(row.views)), 1);
   for (const row of paths) {
     console.log(`  ${pad(row.views, 5)}  ${bar(num(row.views), maxPath)}  ${row.path}`);
+  }
+
+  if (fetchPaths.length) {
+    const topFetch = fetchPaths
+      .filter((row) => !paths.some((browserRow) => browserRow.path === row.path))
+      .slice(0, 5);
+    if (topFetch.length) {
+      console.log('  fetched but not opened by browsers:');
+      for (const row of topFetch) console.log(`    ${pad(row.views, 4)}  ${row.path}`);
+    }
   }
 
   console.log(`\nReferrers (${DAYS}d)`);

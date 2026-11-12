@@ -120,10 +120,10 @@ export function recordPageView(request, env, response) {
   // promise, so a client_mix failure must not swallow the page-view write.
   return Promise.all([
     env.DB.prepare(
-      `INSERT INTO site_visits (day, path, referer, count) VALUES (?, ?, ?, 1)
-       ON CONFLICT(day, path, referer) DO UPDATE SET count = count + 1`
+      `INSERT INTO site_visits (day, path, referer, client, count) VALUES (?, ?, ?, ?, 1)
+       ON CONFLICT(day, path, referer, client) DO UPDATE SET count = count + 1`
     )
-      .bind(day, path, referer)
+      .bind(day, path, referer, client)
       .run()
       .catch(() => null),
     env.DB.prepare(
