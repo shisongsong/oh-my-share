@@ -84,6 +84,14 @@ async function main() {
     `SELECT client, SUM(count) AS n FROM client_mix
      WHERE day >= date('now', '-${DAYS} day') GROUP BY client ORDER BY n DESC`
   );
+  const renders = await query(
+    `SELECT path, SUM(count) AS n FROM page_renders
+     WHERE day >= date('now', '-${DAYS} day') GROUP BY path ORDER BY n DESC LIMIT 10`
+  );
+  const renderDaily = await query(
+    `SELECT day, SUM(count) AS n FROM page_renders
+     WHERE day >= date('now', '-${DAYS} day') GROUP BY day`
+  );
   const totals = await query(
     `SELECT (SELECT COUNT(*) FROM files) AS files, (SELECT COUNT(*) FROM users) AS users,
             (SELECT COUNT(*) FROM mcp_calls) AS mcp_calls`
@@ -163,6 +171,19 @@ async function main() {
       const pct = clientTotal ? ((num(row.n) / clientTotal) * 100).toFixed(0) : '0';
       console.log(`  ${pad(row.n, 5)}  ${String(pct).padStart(3)}%  ${row.client}`);
     }
+  }
+
+  // --- actually rendered ---------------------------------------------------
+  console.log(`\nPages actually read (JS ran, tab visible 5s or scrolled, ${DAYS}d)`);
+  if (!renders.length) {
+    console.log('  none yet — the beacon only started collecting recently');
+  } else {
+    const renderTotal = renders.reduce((sum, row) => sum + num(row.n), 0);
+    console.log(`  total: ${renderTotal}`);
+    for (const row of renders.slice(0, 8)) console.log(`  ${pad(row.n, 4)}  ${row.path}`);
+    const byDay = new Map(renderDaily.map((row) => [row.day, num(row.n)]));
+    const trend = [...byDay.entries()].slice(-5).map(([day, n]) => `${day.slice(5)}:${n}`).join('  ');
+    if (trend) console.log(`  by day: ${trend}`);
   }
 
   // --- conversion ----------------------------------------------------------

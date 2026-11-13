@@ -50,7 +50,7 @@ const TRACKED_PATHS = new Set([
 // bucketed instead.
 const DETAIL_PREFIXES = ['/gallery/', '/post/', '/view/', '/remix/'];
 
-function normalizePath(pathname) {
+export function normalizePath(pathname) {
   if (TRACKED_PATHS.has(pathname)) return pathname;
   if (pathname.startsWith('/guides/')) {
     const slug = pathname.slice('/guides/'.length);

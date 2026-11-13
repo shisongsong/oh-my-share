@@ -1,4 +1,5 @@
 import { renderFooter, hreflangLinks, BASE_CSS } from './theme.js';
+import { RENDER_BEACON_SCRIPT } from '../handlers/beacon.js';
 
 function esc(value) {
   return String(value ?? '')
@@ -151,6 +152,7 @@ ${nav}
 ${body}
 ${footerHtml}
 ${scriptHtml}
+${RENDER_BEACON_SCRIPT}
 </body>
 </html>`;
 }
