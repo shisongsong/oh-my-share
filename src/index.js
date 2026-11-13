@@ -57,6 +57,7 @@ import { handleAgentSkillsIndex } from './handlers/agent-skills.js';
 import { handleMcpServerCard } from './handlers/mcp-server-card.js';
 import { handleMcpRegistryAuth } from './handlers/mcp-registry-auth.js';
 import { handleRenderBeacon } from './handlers/beacon.js';
+import { handleSealKeeperClaim } from './handlers/sealkeeper-claim.js';
 import { handleMcp } from './handlers/mcp.js';
 import { handleOAuthToken, handleOAuthAuthorize, handleOAuthLogin, handleOAuthConsent, handleOAuthCallback } from './handlers/oauth-token.js';
 import { handleGoogleAuth, handleGoogleCallback, handleGitHubAuth, handleGitHubCallback } from './handlers/oauth-social.js';
@@ -160,6 +161,8 @@ export default {
         response = handleMcpRegistryAuth();
       } else if (url.pathname === '/api/beacon') {
         response = await handleRenderBeacon(request, env);
+      } else if (url.pathname === '/.well-known/sealkeeper-claim.txt') {
+        response = handleSealKeeperClaim();
       } else if (url.pathname === '/mcp') {
         response = await handleMcp(request, env);
       } else if (url.pathname === '/oauth/token') {
