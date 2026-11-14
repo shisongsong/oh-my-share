@@ -12,6 +12,7 @@ import {
   json,
   validateSlug,
 } from '../security.js';
+import { screenPastedHtml } from '../moderation.js';
 
 function rateLimitResponse(message, retryAfter = 0) {
   return json(
@@ -267,6 +268,21 @@ export async function handleUpload(request, env) {
     }
     console.error('Upload write failed:', error);
     return json({ error: 'Storage write failed' }, 500);
+  }
+
+  // Pasted HTML is the phishing vector: a password field that posts to a
+  // third-party server gets hidden (451) instead of published.
+  const screen = screenPastedHtml(typeof fileContent === 'string' ? fileContent : '');
+  if (screen.suspicious) {
+    try {
+      await getDatabase(env)
+        .prepare("UPDATE files SET reported_at = strftime('%s','now') WHERE id = ?")
+        .bind(id)
+        .run();
+      console.error(`[Moderation] auto-hidden ${id}: ${screen.reason}`);
+    } catch (error) {
+      console.error('[Moderation] failed to hide flagged upload:', error.message);
+    }
   }
 
   const shareUrl = `${new URL(request.url).origin}/view/${id}`;

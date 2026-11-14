@@ -4,6 +4,7 @@ import { validateToken } from './oauth-token.js';
 import { bytesToBase64Url, generateEditToken, hashPagePassword, sha256 } from '../crypto.js';
 import { contentTypeFor, deleteSiteObjects, normalizeSitePath, siteKey } from '../site-storage.js';
 import { queryGallery } from './gallery.js';
+import { screenPastedHtml } from '../moderation.js';
 
 const MCP_VERSION = '2026-07-28';
 const SERVER_VERSION = '2.3.0';
@@ -420,6 +421,20 @@ async function handleToolCall(name, args, env, auth, ip, request, origin) {
         console.error('MCP upload failed:', error);
         await env.MY_BUCKET.delete(id).catch(() => {});
         return errorResult('storage_error', 'Upload failed while storing the asset.');
+      }
+
+      // Same pre-publish screen as the web form: a pasted password form that
+      // posts off-site is phishing, so publish it hidden (451).
+      const screen = screenPastedHtml(content);
+      if (screen.suspicious) {
+        try {
+          await env.DB.prepare("UPDATE files SET reported_at = strftime('%s','now') WHERE id = ?")
+            .bind(id)
+            .run();
+          console.error(`[Moderation] auto-hidden ${id}: ${screen.reason}`);
+        } catch (error) {
+          console.error('[Moderation] failed to hide flagged upload:', error.message);
+        }
       }
 
       return {
