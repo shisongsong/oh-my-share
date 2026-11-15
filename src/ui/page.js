@@ -2,6 +2,7 @@ import { I18N } from '../i18n.js';
 import { CLIENT_SCRIPT } from './client-built.js';
 import { STYLES } from './styles.js';
 import { renderNav, renderFooter, CONTACT_EMAIL } from './theme.js';
+import { RENDER_BEACON_SCRIPT } from '../handlers/beacon.js';
 
 function esc(value) {
   return String(value ?? '')
@@ -460,6 +461,7 @@ ${renderFooter(lang)}
 <script id="i18n-data" type="application/json">${JSON.stringify(I18N)}</script>
 <script>var CURRENT_LANG = '${lang}';</script>
 <script>${CLIENT_SCRIPT}</script>
+${RENDER_BEACON_SCRIPT}
 </body>
 </html>`;
 }
