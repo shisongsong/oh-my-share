@@ -728,7 +728,7 @@ export async function handleGalleryItem(request, env, id) {
 
   const html = renderDocument({
     lang,
-    title: `${title} | Oh My Share`,
+    title: `${title.length > 48 ? `${title.slice(0, 47).trimEnd()}…` : title} | Oh My Share`,
     description: metaDescription,
     robots: 'index, follow',
     canonical,

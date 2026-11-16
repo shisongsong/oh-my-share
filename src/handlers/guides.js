@@ -193,7 +193,7 @@ const GUIDES = {
   'share-ai-generated-html': {
     zh: {
       title: 'AI 生成的 HTML 怎么发布：一键变成可分享链接',
-      metaTitle: 'AI 生成的 HTML 怎么发布 - ChatGPT/Claude/Gemini 作品一键分享 | Oh My Share',
+      metaTitle: 'AI 生成的 HTML 怎么发布成链接 | Oh My Share',
       description:
         'ChatGPT、Claude、Gemini 写出的 HTML 怎么给别人看？粘贴、REST API、MCP 三种发布方式的真实参数对照，附限速与有效期等容易踩的坑。',
       lead: '让 AI 写 HTML 很容易，难的是把对话窗口里的代码变成一个能发出去的链接。复制代码、传文件、再发链接，这套动作每天都在重复。下面三种方式按使用频率选一种，全部使用线上一致的参数。',
@@ -259,7 +259,7 @@ const GUIDES = {
     },
     en: {
       title: 'How to publish AI-generated HTML as a shareable link',
-      metaTitle: 'Publish AI-Generated HTML - Share ChatGPT/Claude/Gemini Output | Oh My Share',
+      metaTitle: 'Publish AI-Generated HTML as a Link | Oh My Share',
       description:
         'HTML from ChatGPT, Claude or Gemini: the real parameters for the paste, REST and MCP publishing routes, plus the limits and expiry defaults that trip people up.',
       lead: 'Getting an AI to write HTML is easy. Turning the code in that chat window into a link someone can open is the tedious part. Pick the route that matches how often you do it — all three use the production parameters.',
@@ -328,7 +328,7 @@ const GUIDES = {
   'share-claude-artifacts': {
     zh: {
       title: 'Claude Artifact 怎么分享给别人：一个链接搞定',
-      metaTitle: '如何分享 Claude Artifact - 导出成链接 | Oh My Share',
+      metaTitle: '如何分享 Claude Artifact 链接 | Oh My Share',
       description:
         'Claude 生成的 Artifact 只能在对话里看？导出成 HTML 上传即可得到公开链接，含真实的上传参数、密码与有效期设置，以及 MCP 自动发布方式。',
       lead: 'Claude 的 Artifact 做得很漂亮，但默认只能在那个对话里打开。想发给同事、客户，或者丢进群里，最直接的办法就是把它变成一个链接。',
@@ -389,7 +389,7 @@ const GUIDES = {
     },
     en: {
       title: 'How to share Claude artifacts with anyone, as a link',
-      metaTitle: 'Share Claude Artifacts - Export an Artifact to a Link | Oh My Share',
+      metaTitle: 'Share Claude Artifacts as a Link | Oh My Share',
       description:
         'Claude artifacts only open inside the chat. Export the generated HTML, upload it and get a public link — with the real upload parameters, password/expiry options and MCP automation.',
       lead: 'Claude artifacts are excellent, but by default they only open inside that one conversation. To send one to a colleague or a client, the shortest path is turning it into a link.',
@@ -660,8 +660,8 @@ export async function handleGuidesIndex(request, env) {
     lang,
     title:
       lang === 'zh'
-        ? 'HTML 与代码分享指南 - 在线分享 HTML 文件 | Oh My Share'
-        : 'HTML & Code Sharing Guides - How to Share HTML Online | Oh My Share',
+        ? 'HTML 与代码分享指南 | Oh My Share'
+        : 'HTML & Code Sharing Guides | Oh My Share',
     description:
       lang === 'zh'
         ? '如何在线分享 HTML 文件、发布 AI 生成的代码、分享报告与作品集：分步指南与常见问题，免费免注册。'

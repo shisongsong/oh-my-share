@@ -424,7 +424,7 @@ const data = await res.json(); // ✅ works from any origin`,
   },
   zh: {
     htmlLang: 'zh-CN',
-    title: '免费 CORS 代理 — 一个 URL 前缀终结跨域报错 | Oh My Share',
+    title: '免费 CORS 代理 — URL 前缀终结跨域报错 | Oh My Share',
     desc: '带 API Key 的免费 CORS 代理：注册账号复制 Key，任意地址加上 openanthropic.com/corsproxy 即可在浏览器里 fetch。每 Key 每小时 100 次。',
     eyebrow: '免费 CORS 代理',
     h1a: '一个 URL 前缀，',

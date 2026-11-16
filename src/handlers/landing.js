@@ -313,7 +313,7 @@ const LANDING_PAGES = {
       `,
     },
     zh: {
-      title: '2026 年最佳 CodePen 替代方案 - 免费 HTML/CSS/JS 演练场',
+      title: '2026 年最佳 CodePen 替代方案 | Oh My Share',
       description: '寻找免费的 CodePen 替代品？Oh My Share 提供无需注册的即时 HTML/CSS/JS 分享。',
       keywords: 'CodePen 替代, JSFiddle 替代, 免费代码沙盒, 在线 HTML 演练场',
       h1: 'CodePen 替代方案',
