@@ -918,7 +918,7 @@ export function renderFooter(lang) {
       <a href="/demo" data-i18n="footerDemo">${t.footerDemo}</a>
       <a href="/extension.zip">Chrome Extension</a>
       <a href="https://github.com/shisongsong/oh-my-share" target="_blank" rel="noopener">GitHub</a>
-      <a href="/abuse" data-i18n="footerAbuse">${t.footerAbuse}</a>
+      <a href="/abuse" rel="nofollow" data-i18n="footerAbuse">${t.footerAbuse}</a>
       <a href="/terms" data-i18n="footerTerms">${t.footerTerms}</a>
       <a href="/privacy" data-i18n="footerPrivacy">${t.footerPrivacy}</a>
       <a href="/feed.xml">RSS</a>

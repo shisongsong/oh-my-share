@@ -761,8 +761,8 @@ export async function handleGalleryItem(request, env, id) {
   ${relatedHtml}
   <div class="g-detail-actions">
     <a class="g-btn primary" href="/view/${encodeURIComponent(id)}" target="_blank" rel="noopener">${escapeHtml(t.galleryOpen)} ↗</a>
-    <a class="g-btn" href="/remix/${encodeURIComponent(id)}">${escapeHtml(t.galleryRemix)}</a>
-    <a class="g-btn danger" href="/abuse?id=${encodeURIComponent(id)}">${escapeHtml(t.galleryReport)}</a>
+    <a class="g-btn" rel="nofollow" href="/remix/${encodeURIComponent(id)}">${escapeHtml(t.galleryRemix)}</a>
+    <a class="g-btn danger" rel="nofollow" href="/abuse?id=${encodeURIComponent(id)}">${escapeHtml(t.galleryReport)}</a>
   </div>
 ${renderCommentsSection(comments, t, { viewerId: viewer ? viewer.id : null, targetType: 'work', targetId: id })}
 </main>`,
