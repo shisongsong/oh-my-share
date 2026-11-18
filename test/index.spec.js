@@ -3040,3 +3040,25 @@ describe("Upload moderation", () => {
 		expect(view.status).toBe(451);
 	});
 });
+
+describe("Path normalisation", () => {
+	it("keeps indexable pages apart and buckets the rest", async () => {
+		const { normalizePath } = await import("../src/handlers/traffic.js");
+
+		expect(normalizePath("/")).toBe("/");
+		expect(normalizePath("/guides")).toBe("/guides");
+		expect(normalizePath("/guides/share-claude-artifacts")).toBe("/guides/share-claude-artifacts");
+		expect(normalizePath("/gallery/abc123")).toBe("/gallery/_detail");
+		expect(normalizePath("/view/abc123")).toBe("/view/_detail");
+
+		// These used to collapse into /other, hiding what crawlers probe.
+		expect(normalizePath("/u/user123")).toBe("/u/_profile");
+		expect(normalizePath("/s/site123/index.html")).toBe("/s/_site");
+		expect(normalizePath("/edit/tok123")).toBe("/edit/_token");
+		expect(normalizePath("/manage/tok123")).toBe("/manage/_token");
+		expect(normalizePath("/api/upload")).toBe("/api/_endpoint");
+		expect(normalizePath("/avatar/user123.svg")).toBe("/avatar/_image");
+		expect(normalizePath("/oauth/authorize")).toBe("/oauth/_flow");
+		expect(normalizePath("/random")).toBe("/other");
+	});
+});

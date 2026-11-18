@@ -50,11 +50,27 @@ const TRACKED_PATHS = new Set([
 // bucketed instead.
 const DETAIL_PREFIXES = ['/gallery/', '/post/', '/view/', '/remix/'];
 
+// Route families that are not indexable but still show up in crawl logs. They
+// were all collapsed into /other (396 crawler hits in one week), so we could
+// not tell an API probe from a site upload from an edit-token guess.
+const ROUTE_BUCKETS = [
+  ['/u/', '/u/_profile'],
+  ['/s/', '/s/_site'],
+  ['/edit/', '/edit/_token'],
+  ['/manage/', '/manage/_token'],
+  ['/api/', '/api/_endpoint'],
+  ['/avatar/', '/avatar/_image'],
+  ['/oauth/', '/oauth/_flow'],
+];
+
 export function normalizePath(pathname) {
   if (TRACKED_PATHS.has(pathname)) return pathname;
   if (pathname.startsWith('/guides/')) {
     const slug = pathname.slice('/guides/'.length);
     return slug && slug.length <= 80 ? `/guides/${slug}` : '/guides/_other';
+  }
+  for (const [prefix, bucket] of ROUTE_BUCKETS) {
+    if (pathname.startsWith(prefix)) return bucket;
   }
   for (const prefix of DETAIL_PREFIXES) {
     if (pathname.startsWith(prefix)) return `${prefix}_detail`;
