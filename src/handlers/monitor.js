@@ -2,6 +2,7 @@
 // Collects analytics data and stores in D1
 
 import { purgeExpiredFiles } from './purge.js';
+import { quarantineIfKit, notifyAdmin } from '../moderation-ops.js';
 
 export async function runDailyMonitor(env, options = {}) {
   const today = new Date().toISOString().split('T')[0];
@@ -294,4 +295,65 @@ async function saveSeoSnapshot(env, today) {
     .run();
 
   return { day: yesterday, views: [...byPath.values()].reduce((a, b) => a + b, 0), ...totals };
+}
+
+// Hourly re-scan of recent uploads.
+//
+// Upload-time screening only knows the patterns we shipped in the current
+// deploy; a kit that gets past it (or a rule added after the fact) would sit
+// live until the 09:00 run — which is exactly how 41861a7713 was found by
+// Google instead of by us. This sweep re-reads the stored entry document of
+// every upload from the last few hours and hides anything that now matches.
+const SWEEP_LOOKBACK_SECONDS = 3 * 3600;
+const SWEEP_MAX_SCAN = 60;
+
+export async function sweepRecentUploads(env) {
+  const db = env.DB;
+  if (!db) return { scanned: 0, hidden: 0 };
+
+  const since = Math.floor(Date.now() / 1000) - SWEEP_LOOKBACK_SECONDS;
+  let rows = [];
+  try {
+    const result = await db
+      .prepare(
+        `SELECT id, filename, kind, created_at
+           FROM files
+          WHERE created_at >= ? AND reported_at IS NULL
+          ORDER BY created_at DESC
+          LIMIT ?`
+      )
+      .bind(since, SWEEP_MAX_SCAN)
+      .all();
+    rows = result.results || [];
+  } catch (error) {
+    console.error(`[Sweep] query failed: ${error.message}`);
+    return { scanned: 0, hidden: 0 };
+  }
+
+  const hits = [];
+  for (const row of rows) {
+    try {
+      const result = await quarantineIfKit(env, row.id, {
+        actor: 'auto:hourly',
+        action: 'auto_hide',
+      });
+      if (result.hidden) hits.push({ id: row.id, reason: result.reason });
+    } catch (error) {
+      console.error(`[Sweep] scan failed for ${row.id}: ${error.message}`);
+    }
+  }
+
+  if (hits.length) {
+    console.log(`[Sweep] auto-hidden ${hits.length}: ${hits.map((hit) => hit.id).join(', ')}`);
+    await notifyAdmin(
+      env,
+      [
+        `Oh My Share 安全告警：每小时扫描自动下架 ${hits.length} 个上传`,
+        ...hits.slice(0, 5).map((hit) => `· ${hit.id} — ${hit.reason}`),
+        '处理：https://openanthropic.com/admin#security',
+      ].join('\n')
+    );
+  }
+
+  return { scanned: rows.length, hidden: hits.length, hits };
 }

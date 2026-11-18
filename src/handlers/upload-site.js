@@ -16,6 +16,8 @@ import {
   normalizeSitePath,
   siteKey,
 } from '../site-storage.js';
+import { screenDocuments } from '../moderation.js';
+import { hideFile, notifyAdmin, takedownAlertText } from '../moderation-ops.js';
 
 function rateLimitResponse(code, message, retryAfter = 0) {
   return json(
@@ -188,6 +190,21 @@ export async function handleSiteUpload(request, env) {
   const now = Math.floor(Date.now() / 1000);
   const expiresAt = Number.isFinite(expiresIn) && expiresIn > 0 ? now + expiresIn : 0;
 
+  // Folder uploads were not screened at all before, so a phishing kit could be
+  // shipped as index.html plus assets. Read the HTML documents (already capped
+  // at 5MB each) and screen them with the same rules as single-file uploads.
+  const documents = [];
+  for (const item of accepted) {
+    if (!/^text\/html/i.test(contentTypeFor(item.path))) continue;
+    if (item.size > 400_000) continue;
+    try {
+      documents.push({ path: item.path, text: await item.file.text() });
+    } catch {
+      // Screening is best-effort; the upload itself should still succeed.
+    }
+  }
+  const screen = screenDocuments(documents);
+
   try {
     for (const item of accepted) {
       const body = await item.file.arrayBuffer();
@@ -229,6 +246,19 @@ export async function handleSiteUpload(request, env) {
       // Best-effort cleanup only.
     }
     return json({ error: 'Upload failed', code: 'errSiteUploadFailed' }, 503);
+  }
+
+  if (screen.suspicious) {
+    const reason = screen.path ? `${screen.reason} in ${screen.path}` : screen.reason;
+    const hidden = await hideFile(env, id, {
+      actor: 'auto:scanner',
+      reason,
+      action: 'auto_hide',
+    });
+    console.error(`[Moderation] auto-hidden site ${id}: ${reason}`);
+    if (hidden.ok) {
+      await notifyAdmin(env, takedownAlertText({ id, reason, who: '文件夹上传扫描' }));
+    }
   }
 
   return json(

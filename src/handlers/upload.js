@@ -12,7 +12,8 @@ import {
   json,
   validateSlug,
 } from '../security.js';
-import { screenPastedHtml } from '../moderation.js';
+import { screenUpload } from '../moderation.js';
+import { hideFile, logModeration, notifyAdmin, takedownAlertText } from '../moderation-ops.js';
 
 function rateLimitResponse(message, retryAfter = 0) {
   return json(
@@ -177,7 +178,11 @@ export async function handleUpload(request, env) {
 
     if (encryptionRequested && !filename) filename = 'encrypted.html';
 
-    fileContent = file.stream();
+    // Buffer .html uploads so the credential-kit screen can read them. This used
+    // to be `file.stream()`, which is exactly why "ATTACHED DOC(2).html" slipped
+    // past the screen that the pasted-code path already had. The 2MB cap makes
+    // buffering cheap.
+    fileContent = encryptionRequested ? file.stream() : await file.text();
   } else {
     return json({ error: 'Missing file or code' }, 400);
   }
@@ -270,18 +275,30 @@ export async function handleUpload(request, env) {
     return json({ error: 'Storage write failed' }, 500);
   }
 
-  // Pasted HTML is the phishing vector: a password field that posts to a
-  // third-party server gets hidden (451) instead of published.
-  const screen = screenPastedHtml(typeof fileContent === 'string' ? fileContent : '');
+  // Both pasted code and uploaded .html go through the same screen now: a page
+  // that asks for a password and sends it somewhere else is a credential kit,
+  // so it is stored hidden (451) instead of live. The uploader still sees a
+  // success response, which is what keeps the kit from being tuned against us.
+  const screen = screenUpload({
+    html: typeof fileContent === 'string' ? fileContent : '',
+    filename,
+  });
   if (screen.suspicious) {
-    try {
-      await getDatabase(env)
-        .prepare("UPDATE files SET reported_at = strftime('%s','now') WHERE id = ?")
-        .bind(id)
-        .run();
-      console.error(`[Moderation] auto-hidden ${id}: ${screen.reason}`);
-    } catch (error) {
-      console.error('[Moderation] failed to hide flagged upload:', error.message);
+    const hidden = await hideFile(env, id, {
+      actor: 'auto:scanner',
+      reason: screen.reason,
+      action: 'auto_hide',
+    });
+    console.error(`[Moderation] auto-hidden ${id}: ${screen.reason}`);
+    if (hidden.ok) {
+      await notifyAdmin(env, takedownAlertText({ id, reason: screen.reason, who: '上传扫描' }));
+    } else {
+      await logModeration(env, {
+        fileId: id,
+        action: 'hide_failed',
+        actor: 'auto:scanner',
+        reason: `${screen.reason} (${hidden.error || 'unknown'})`,
+      });
     }
   }
 

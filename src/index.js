@@ -21,7 +21,7 @@ import { handleAbusePage, handleReportSubmit } from './handlers/report.js';
 import { handleContactPage, handleWechatQr } from './handlers/contact.js';
 import { handleGuidesIndex, handleGuidePage } from './handlers/guides.js';
 import { handleRobotsTxt, handleSitemap, notFoundPage } from './handlers/seo.js';
-import { handleAdminPage, handleAdminReportAction } from './handlers/admin.js';
+import { handleAdminPage, handleAdminReportAction, handleAdminContentAction } from './handlers/admin.js';
 import { handleLegalPage } from './handlers/legal.js';
 import { handleFeed } from './handlers/feed.js';
 import { handleDemo } from './handlers/demo.js';
@@ -65,7 +65,7 @@ import { handleHttpMessageSignaturesDirectory } from './handlers/http-message-si
 import { handleLandingPage } from './handlers/landing.js';
 import { applySecurityHeaders, json } from './security.js';
 import { resolveLang } from './i18n.js';
-import { runDailyMonitor } from './handlers/monitor.js';
+import { runDailyMonitor, sweepRecentUploads } from './handlers/monitor.js';
 import { recordPageView, recordBotHit } from './handlers/traffic.js';
 
 const LEGACY_REDIRECTS = {
@@ -82,8 +82,19 @@ const ICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
 </svg>`;
 
 export default {
-  // 每日定时任务 - 收集分析数据
+  // Cron entry point.
+  //
+  //   0 1 * * *   daily analytics + SEO snapshot (09:00 CST)
+  //   0 * * * *   hourly re-scan of recent uploads, so a credential kit is not
+  //               left live until the next morning (GSC found 41861a7713 first)
   async scheduled(event, env, ctx) {
+    const cron = event && event.cron;
+    if (cron === '0 * * * *') {
+      ctx.waitUntil(
+        sweepRecentUploads(env).catch((error) => console.error('[Sweep] fatal:', error))
+      );
+      return;
+    }
     ctx.waitUntil(runDailyMonitor(env).catch((error) => console.error('[Monitor] fatal:', error)));
   },
 
@@ -211,6 +222,8 @@ export default {
         response = await handleAdminPage(request, env);
       } else if (url.pathname === '/api/admin/reports' && request.method === 'POST') {
         response = await handleAdminReportAction(request, env);
+      } else if (url.pathname === '/api/admin/content' && request.method === 'POST') {
+        response = await handleAdminContentAction(request, env);
       } else if (url.pathname === '/guides') {
         response = await handleGuidesIndex(request, env);
       } else if (url.pathname.startsWith('/guides/')) {

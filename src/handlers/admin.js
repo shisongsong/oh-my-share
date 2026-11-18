@@ -5,12 +5,33 @@ import { getCurrentUser, isSameOriginRequest } from '../auth.js';
 import { getDatabase, json } from '../security.js';
 import { escapeHtml } from './gallery.js';
 import { notFoundPage } from './seo.js';
+import { hideFile, restoreFile } from '../moderation-ops.js';
 
 // Admin dashboard. Access is granted by the ADMIN_EMAILS secret (comma-separated,
 // case-insensitive). There is no password of its own; the only write actions are
-// report moderation (restore/hide), protected by the admin session and an
-// Origin check.
+// moderation (hide/restore), protected by the admin session and an Origin check.
+//
+// The security block exists because acting on a Google Search Console
+// "deceptive pages" notice used to require a human with D1 access: the operator
+// can now paste the URL from the GSC email and take it down in one step, and
+// every action is recorded in moderation_log.
 const ALLOWED_DAYS = [1, 7, 30, 90];
+
+const CONTENT_PATH_RE = /^\s*(?:https?:\/\/[^/\s]+)?\/(?:view|gallery|post|remix|edit|manage|s)\/([a-z0-9-]+)/i;
+const BARE_ID_RE = /^[a-z0-9][a-z0-9-]{0,63}$/i;
+const QUERY_ID_RE = /[?&](?:id|file)=([a-z0-9-]+)/i;
+
+/** Accept a pasted GSC URL, an internal path, or a bare content ID. */
+export function parseContentRef(input) {
+  const raw = String(input || '').trim();
+  if (!raw) return '';
+  const byPath = raw.match(CONTENT_PATH_RE);
+  if (byPath) return byPath[1].toLowerCase();
+  const byQuery = raw.match(QUERY_ID_RE);
+  if (byQuery) return byQuery[1].toLowerCase();
+  if (BARE_ID_RE.test(raw)) return raw.toLowerCase();
+  return '';
+}
 
 const ADMIN_TXT = {
   zh: {
@@ -69,6 +90,28 @@ const ADMIN_TXT = {
     noReports: '没有待处理举报。',
     reportedHidden: '已隐藏',
     reportedVisible: '可见',
+    securityHeading: '安全与下架',
+    securityLead: '粘贴搜索引擎告警邮件里的链接、/view/ 或 /s/ 地址，或直接填内容 ID。下架会立刻返回 451、从广场和 sitemap 移除，并记入操作日志。',
+    quickPlaceholder: 'https://openanthropic.com/view/41861a7713',
+    reasonPlaceholder: '原因（可选，记入日志）',
+    quickHide: '立即下架',
+    quickRestore: '恢复',
+    takenDownHeading: '已下架内容',
+    takenDownAt: '下架时间',
+    hiddenReason: '原因',
+    actor: '操作者',
+    noTakenDown: '当前没有已下架的内容。',
+    pendingBanner: '有 {n} 个页面被举报但还没下架',
+    autoBanner: '最近 24 小时自动下架了 {n} 个上传',
+    openQueue: '查看举报队列',
+    flashHidden: '已下架，全站现在返回 451。',
+    flashRestored: '已恢复，内容重新可访问。',
+    flashBadRef: '无法识别这个链接或 ID。',
+    flashMissing: '找不到这个内容。',
+    flashError: '操作失败，请重试。',
+    hideBtn: '下架',
+    pendingReports: '待处理举报',
+    checkGsc: 'GSC 报「欺骗性网页」时：先在这里下架，再去 Search Console → 安全问题 → 申请审核。',
   },
   en: {
     title: 'Admin',
@@ -126,6 +169,28 @@ const ADMIN_TXT = {
     noReports: 'No reports pending.',
     reportedHidden: 'Hidden',
     reportedVisible: 'Visible',
+    securityHeading: 'Security and takedowns',
+    securityLead: 'Paste the link from a search-engine notice, an internal /view/ or /s/ path, or a content ID. A takedown returns 451 immediately, drops the page from the gallery and sitemap, and is written to the audit log.',
+    quickPlaceholder: 'https://openanthropic.com/view/41861a7713',
+    reasonPlaceholder: 'Reason (optional, logged)',
+    quickHide: 'Take down',
+    quickRestore: 'Restore',
+    takenDownHeading: 'Taken down',
+    takenDownAt: 'Taken down at',
+    hiddenReason: 'Reason',
+    actor: 'By',
+    noTakenDown: 'Nothing is currently taken down.',
+    pendingBanner: '{n} reported page(s) still visible',
+    openQueue: 'Open the report queue',
+    autoBanner: '{n} upload(s) auto-hidden in the last 24 hours',
+    flashHidden: 'Taken down. Every surface now returns 451.',
+    flashRestored: 'Restored. The page is reachable again.',
+    flashBadRef: 'That link or ID was not recognised.',
+    flashMissing: 'Content not found.',
+    flashError: 'The action failed. Try again.',
+    hideBtn: 'Take down',
+    pendingReports: 'Pending reports',
+    checkGsc: 'On a GSC "deceptive pages" notice: take it down here first, then request a review in Search Console → Security issues.',
   },
 };
 
@@ -159,6 +224,18 @@ const ADMIN_CSS = `
 .admin-inline-form { display: inline-flex; gap: 6px; }
 .admin-action { min-height: 28px; padding: 0 10px; border: 1px solid var(--color-hairline-strong); border-radius: var(--radius-pill); background: transparent; color: var(--color-text); font-size: 12px; font-weight: 600; cursor: pointer; }
 .admin-action:hover { border-color: var(--color-accent-pink); color: var(--color-accent-pink); }
+.admin-action.is-danger { border-color: #c0392b; color: #c0392b; }
+.admin-alert { display: flex; flex-wrap: wrap; gap: 10px; align-items: baseline; padding: 12px 16px; margin-bottom: var(--space-5); border: 1px solid #c0392b; border-radius: var(--radius-card); background: rgba(192, 57, 43, 0.06); font-size: 13.5px; }
+.admin-alert strong { color: #c0392b; }
+.admin-alert a { color: var(--color-accent-strong); }
+.admin-flash { padding: 11px 16px; margin-bottom: var(--space-5); border: 1px solid var(--color-hairline-strong); border-radius: var(--radius-card); background: var(--color-surface); font-size: 13.5px; }
+.admin-flash.is-bad { border-color: #c0392b; color: #c0392b; }
+.admin-quick { display: flex; flex-wrap: wrap; gap: 8px; }
+.admin-quick input[type="text"] { flex: 1 1 320px; min-height: 38px; padding: 0 12px; font-size: 13.5px; font-family: var(--font-sans); border: 1px solid var(--color-hairline-strong); border-radius: var(--radius-pill); background: var(--color-input); color: var(--color-text); }
+.admin-quick input[type="text"]:focus { border-color: var(--color-accent-pink); outline: none; }
+.admin-quick button { min-height: 38px; padding: 0 18px; border: 1px solid var(--color-hairline-strong); border-radius: var(--radius-pill); background: transparent; color: var(--color-text); font-size: 13px; font-weight: 600; cursor: pointer; }
+.admin-quick button.is-danger { border-color: #c0392b; color: #c0392b; }
+.admin-quick button:hover { border-color: var(--color-accent-pink); color: var(--color-accent-pink); }
 `;
 
 export function adminEmails(env) {
@@ -308,7 +385,7 @@ export async function handleAdminPage(request, env) {
       await database
         .prepare(
           `SELECT f.id, f.kind, f.title, f.filename, f.owner_id, f.created_at, f.published_at,
-                  f.expires_at, f.encrypted, f.source, f.user_agent, u.email
+                  f.expires_at, f.encrypted, f.source, f.user_agent, f.reported_at, u.email
            FROM files f LEFT JOIN users u ON u.id = f.owner_id
            WHERE typeof(f.created_at) = 'integer' AND f.created_at >= ?
            ORDER BY f.created_at DESC LIMIT 300`
@@ -354,8 +431,61 @@ export async function handleAdminPage(request, env) {
         .all()
     ).results || [];
 
-  const viewMap = new Map(viewRows.map((r) => [r.file_id, Number(r.n) || 0]));
-  const internalEmails = new Set(adminEmails(env));
+  // Content currently hidden: the operator's view of takedowns, including the
+  // ones the scanner did without asking. The audit log supplies "why" and "who".
+  const takenDown =
+    (
+      await database
+        .prepare(
+          `SELECT f.id, f.title, f.filename, f.reported_at, f.report_count, u.email,
+                  (SELECT m.reason FROM moderation_log m
+                    WHERE m.file_id = f.id AND m.action IN ('hide','auto_hide')
+                    ORDER BY m.created_at DESC LIMIT 1) AS hide_reason,
+                  (SELECT m.actor FROM moderation_log m
+                    WHERE m.file_id = f.id AND m.action IN ('hide','auto_hide')
+                    ORDER BY m.created_at DESC LIMIT 1) AS hide_actor
+             FROM files f LEFT JOIN users u ON u.id = f.owner_id
+             WHERE f.reported_at IS NOT NULL
+             ORDER BY f.reported_at DESC LIMIT 50`
+        )
+        .all()
+    ).results || [];
+
+  const reportQueue =
+    ((
+      await database
+        .prepare(
+          `SELECT COUNT(DISTINCT r.file_id) AS n
+             FROM reports r JOIN files f ON f.id = r.file_id
+            WHERE f.reported_at IS NULL`
+        )
+        .first()
+    )?.n) || 0;
+
+  const autoHidden24h =
+    ((
+      await database
+        .prepare(
+          `SELECT COUNT(*) AS n FROM files
+            WHERE reported_at IS NOT NULL AND reported_at >= ?`
+        )
+        .bind(Math.floor(Date.now() / 1000) - 86400)
+        .first()
+    )?.n) || 0;
+
+  const done = url.searchParams.get('done') || '';
+  const flashText = {
+    hidden: a.flashHidden,
+    restored: a.flashRestored,
+    badref: a.flashBadRef,
+    missing: a.flashMissing,
+    error: a.flashError,
+  }[done];
+  const flash = flashText
+    ? `<div class="admin-flash${['badref', 'missing', 'error'].includes(done) ? ' is-bad' : ''}">${escapeHtml(flashText)}</div>`
+    : '';
+
+  const viewMap = new Map(viewRows.map((r) => [r.file_id, Number(r.n) || 0]));  const internalEmails = new Set(adminEmails(env));
   const hidden = (email, title) =>
     internalEmails.has(String(email || '').toLowerCase()) || isTestEmail(email) || isTestTitle(title);
 
@@ -411,6 +541,15 @@ export async function handleAdminPage(request, env) {
 
   const workRows = worksShown.map((w) => {
     const title = w.title || w.filename || w.id;
+    const action = Number(w.reported_at) > 0
+      ? `<span class="admin-badge">${escapeHtml(a.reportedHidden)}</span>`
+      : `<form method="POST" action="/api/admin/content" class="admin-inline-form">
+    <input type="hidden" name="target" value="${escapeHtml(w.id)}">
+    <input type="hidden" name="action" value="hide">
+    <input type="hidden" name="days" value="${days}">
+    <input type="hidden" name="lang" value="${lang}">
+    <button class="admin-action is-danger" type="submit">${escapeHtml(a.hideBtn)}</button>
+  </form>`;
     return `<tr>
   <td>${escapeHtml(fmtStamp(w.created_at))}</td>
   <td class="cell-work"><a href="/view/${encodeURIComponent(w.id)}" rel="noopener">${escapeHtml(title)}</a></td>
@@ -418,6 +557,25 @@ export async function handleAdminPage(request, env) {
   <td>${sourceBadge(w, a)}</td>
   <td>${escapeHtml(String(viewMap.get(w.id) || 0))}</td>
   <td>${badgeFor(w, a, now)}</td>
+  <td>${action}</td>
+</tr>`;
+  });
+
+  const takenDownRows = takenDown.map((r) => {
+    const title = r.title || r.filename || r.id;
+    return `<tr>
+  <td class="cell-work"><a href="/view/${encodeURIComponent(r.id)}" rel="noopener">${escapeHtml(title)}</a></td>
+  <td>${escapeHtml(r.email || a.anonymous)}</td>
+  <td>${escapeHtml(fmtStamp(r.reported_at))}</td>
+  <td class="cell-work">${escapeHtml(r.hide_reason || '—')}</td>
+  <td>${escapeHtml(r.hide_actor || '—')}</td>
+  <td><form method="POST" action="/api/admin/content" class="admin-inline-form">
+    <input type="hidden" name="target" value="${escapeHtml(r.id)}">
+    <input type="hidden" name="action" value="restore">
+    <input type="hidden" name="days" value="${days}">
+    <input type="hidden" name="lang" value="${lang}">
+    <button class="admin-action" type="submit">${escapeHtml(a.restore)}</button>
+  </form></td>
 </tr>`;
   });
 
@@ -452,9 +610,32 @@ export async function handleAdminPage(request, env) {
   });
 
   const lead = a.lead.replace('{days}', String(days));
+  const securityForm = `<form method="POST" action="/api/admin/content" class="admin-quick">
+    <input type="text" name="target" placeholder="${escapeHtml(a.quickPlaceholder)}" maxlength="300" required>
+    <input type="text" name="reason" placeholder="${escapeHtml(a.reasonPlaceholder)}" maxlength="200">
+    <input type="hidden" name="days" value="${days}">
+    <input type="hidden" name="lang" value="${lang}">
+    <button class="is-danger" type="submit" name="action" value="hide">${escapeHtml(a.quickHide)}</button>
+    <button type="submit" name="action" value="restore">${escapeHtml(a.quickRestore)}</button>
+  </form>`;
+
+  const alerts = [];
+  if (reportQueue > 0) {
+    alerts.push(
+      `<div class="admin-alert"><strong>${escapeHtml(a.pendingBanner.replace('{n}', String(reportQueue)))}</strong><a href="#reports">${escapeHtml(a.openQueue)}</a></div>`
+    );
+  }
+  if (autoHidden24h > 0) {
+    alerts.push(
+      `<div class="admin-alert"><strong>${escapeHtml(a.autoBanner.replace('{n}', String(autoHidden24h)))}</strong><a href="#security">${escapeHtml(a.securityHeading)}</a></div>`
+    );
+  }
+
   const body = `<main class="admin-main">
   <h1>${escapeHtml(a.title)}</h1>
   <p class="admin-lead">${escapeHtml(lead)}</p>
+  ${flash}
+  ${alerts.join('')}
   <div class="admin-toolbar">
     <div class="admin-tabs">${rangeTabs}</div>
     <a class="admin-filter" href="${filterHref}">${escapeHtml(filterLabel)}</a>
@@ -465,7 +646,21 @@ export async function handleAdminPage(request, env) {
     <div class="admin-card"><dt>${escapeHtml(a.anon)}</dt><dd>${anonCount}</dd></div>
     <div class="admin-card"><dt>${escapeHtml(a.published)}</dt><dd>${publishedCount}</dd></div>
     <div class="admin-card"><dt>${escapeHtml(a.views)}</dt><dd>${totalViews}</dd></div>
+    <div class="admin-card"><dt>${escapeHtml(a.pendingReports)}</dt><dd>${reportQueue}</dd></div>
+    <div class="admin-card"><dt>${escapeHtml(a.reportedHidden)}</dt><dd>${takenDown.length}</dd></div>
   </dl>
+  <section class="admin-section" id="security">
+    <h2>${escapeHtml(a.securityHeading)}</h2>
+    <p class="admin-lead">${escapeHtml(a.securityLead)}</p>
+    ${securityForm}
+    <p class="admin-foot">${escapeHtml(a.checkGsc)}</p>
+    <h2 style="margin-top: var(--space-6)">${escapeHtml(a.takenDownHeading)}</h2>
+    ${renderTable(
+      [a.work, a.author, a.takenDownAt, a.hiddenReason, a.actor, a.moderation],
+      takenDownRows,
+      a.noTakenDown
+    )}
+  </section>
   <section class="admin-section">
     <h2>${escapeHtml(a.sourceHeading)}</h2>
     <dl class="admin-cards">${sourceCards}</dl>
@@ -477,9 +672,9 @@ export async function handleAdminPage(request, env) {
   </section>
   <section class="admin-section">
     <h2>${escapeHtml(a.newWorksHeading)}</h2>
-    ${renderTable([a.time, a.work, a.author, a.source, a.views, a.status], workRows, a.noWorks)}
+    ${renderTable([a.time, a.work, a.author, a.source, a.views, a.status, a.moderation], workRows, a.noWorks)}
   </section>
-  <section class="admin-section">
+  <section class="admin-section" id="reports">
     <h2>${escapeHtml(a.reportsHeading)}</h2>
     ${renderTable([a.work, a.author, a.reporters, a.reason, a.status, a.moderation], reportRows, a.noReports)}
   </section>
@@ -538,17 +733,9 @@ export async function handleAdminReportAction(request, env) {
   }
 
   if (action === 'restore') {
-    await database.prepare('DELETE FROM reports WHERE file_id = ?').bind(id).run();
-    await database
-      .prepare('UPDATE files SET report_count = 0, reported_at = NULL WHERE id = ?')
-      .bind(id)
-      .run();
+    await restoreFile(env, id, { actor: viewer.email, reason: 'admin report queue' });
   } else if (action === 'hide') {
-    const now = Math.floor(Date.now() / 1000);
-    await database
-      .prepare('UPDATE files SET reported_at = COALESCE(reported_at, ?) WHERE id = ?')
-      .bind(now, id)
-      .run();
+    await hideFile(env, id, { actor: viewer.email, reason: 'admin report queue' });
   } else {
     return json({ error: 'Unknown action' }, 400);
   }
@@ -556,8 +743,70 @@ export async function handleAdminReportAction(request, env) {
   return new Response(null, {
     status: 303,
     headers: {
-      Location: `/admin?lang=${lang}&days=${days}`,
+      Location: `/admin?lang=${lang}&days=${days}&done=${action === 'restore' ? 'restored' : 'hidden'}#reports`,
       'Cache-Control': 'no-store',
     },
   });
+}
+
+/**
+ * Unified takedown/restore used by the "quick takedown" box and by the per-row
+ * buttons. Accepts a pasted GSC URL, an internal path, or a content ID, so the
+ * operator never needs database access or a redeploy to act on a notice.
+ */
+export async function handleAdminContentAction(request, env) {
+  if (request.method !== 'POST') {
+    return json({ error: 'Method not allowed' }, 405);
+  }
+
+  const viewer = await getCurrentUser(request, env);
+  if (!viewer || !isAdminUser(viewer, env)) {
+    return json({ error: 'Not found' }, 404);
+  }
+  if (!isSameOriginRequest(request)) {
+    return json({ error: 'Invalid origin' }, 403);
+  }
+
+  let form;
+  try {
+    form = await request.formData();
+  } catch {
+    return json({ error: 'Invalid form data' }, 400);
+  }
+
+  const lang = form.get('lang') === 'zh' ? 'zh' : 'en';
+  const days = ALLOWED_DAYS.includes(Number(form.get('days'))) ? Number(form.get('days')) : 7;
+  const action = String(form.get('action') || '').toLowerCase();
+  const reason = String(form.get('reason') || '').slice(0, 200);
+  const target = String(form.get('target') || '');
+  const id = parseContentRef(target);
+
+  const redirect = (done) =>
+    new Response(null, {
+      status: 303,
+      headers: {
+        Location: `/admin?lang=${lang}&days=${days}&done=${done}#security`,
+        'Cache-Control': 'no-store',
+      },
+    });
+
+  if (!id) return redirect('badref');
+
+  if (action === 'hide') {
+    const result = await hideFile(env, id, {
+      actor: viewer.email,
+      reason: reason || `manual takedown of ${target.slice(0, 120)}`,
+    });
+    return redirect(result.ok ? 'hidden' : result.error === 'Content not found' ? 'missing' : 'error');
+  }
+
+  if (action === 'restore') {
+    const result = await restoreFile(env, id, {
+      actor: viewer.email,
+      reason: reason || `manual restore of ${target.slice(0, 120)}`,
+    });
+    return redirect(result.ok ? 'restored' : result.error === 'Content not found' ? 'missing' : 'error');
+  }
+
+  return json({ error: 'Unknown action' }, 400);
 }

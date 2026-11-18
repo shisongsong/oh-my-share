@@ -37,9 +37,10 @@
 			"zone_name": "openanthropic.com"
 		}
 	],
-	// 👇 每日 09:00 CST (01:00 UTC) 运行监控
+	// 每日 09:00 CST (01:00 UTC) 采集分析/SEO 快照
+	// 每小时再扫一遍最近 3 小时的上传，避免钓鱼页挂到第二天才被发现
 	"triggers": {
-		"crons": ["0 1 * * *"]
+		"crons": ["0 1 * * *", "0 * * * *"]
 	},
 	/**
 	 * Smart Placement
