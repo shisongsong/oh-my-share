@@ -112,6 +112,8 @@ const ADMIN_TXT = {
     hideBtn: '下架',
     pendingReports: '待处理举报',
     checkGsc: 'GSC 报「欺骗性网页」时：先在这里下架，再去 Search Console → 安全问题 → 申请审核。',
+    lastSweepLabel: '最近一次自动巡检：',
+    lastSweepNone: '还没有记录（每小时整点运行）',
   },
   en: {
     title: 'Admin',
@@ -191,6 +193,8 @@ const ADMIN_TXT = {
     hideBtn: 'Take down',
     pendingReports: 'Pending reports',
     checkGsc: 'On a GSC "deceptive pages" notice: take it down here first, then request a review in Search Console → Security issues.',
+    lastSweepLabel: 'Last automatic sweep:',
+    lastSweepNone: 'no record yet (runs hourly)',
   },
 };
 
@@ -473,6 +477,14 @@ export async function handleAdminPage(request, env) {
         .first()
     )?.n) || 0;
 
+  const lastSweep = await database
+    .prepare(
+      `SELECT created_at, reason FROM moderation_log
+        WHERE action = 'sweep_run' ORDER BY id DESC LIMIT 1`
+    )
+    .first()
+    .catch(() => null);
+
   const done = url.searchParams.get('done') || '';
   const flashText = {
     hidden: a.flashHidden,
@@ -653,6 +665,7 @@ export async function handleAdminPage(request, env) {
     <h2>${escapeHtml(a.securityHeading)}</h2>
     <p class="admin-lead">${escapeHtml(a.securityLead)}</p>
     ${securityForm}
+    <p class="admin-foot">${escapeHtml(a.lastSweepLabel)} ${escapeHtml(lastSweep ? `${fmtStamp(lastSweep.created_at)}（${lastSweep.reason}）` : a.lastSweepNone)}</p>
     <p class="admin-foot">${escapeHtml(a.checkGsc)}</p>
     <h2 style="margin-top: var(--space-6)">${escapeHtml(a.takenDownHeading)}</h2>
     ${renderTable(

@@ -2,7 +2,7 @@
 // Collects analytics data and stores in D1
 
 import { purgeExpiredFiles } from './purge.js';
-import { quarantineIfKit, notifyAdmin } from '../moderation-ops.js';
+import { quarantineIfKit, logModeration, notifyAdmin } from '../moderation-ops.js';
 
 export async function runDailyMonitor(env, options = {}) {
   const today = new Date().toISOString().split('T')[0];
@@ -318,7 +318,9 @@ export async function sweepRecentUploads(env) {
       .prepare(
         `SELECT id, filename, kind, created_at
            FROM files
-          WHERE created_at >= ? AND reported_at IS NULL
+          WHERE typeof(created_at) = 'integer'
+            AND created_at >= ?
+            AND reported_at IS NULL
           ORDER BY created_at DESC
           LIMIT ?`
       )
@@ -327,6 +329,12 @@ export async function sweepRecentUploads(env) {
     rows = result.results || [];
   } catch (error) {
     console.error(`[Sweep] query failed: ${error.message}`);
+    await logModeration(env, {
+      fileId: '',
+      action: 'sweep_run',
+      actor: 'auto:hourly',
+      reason: `error: ${error.message}`.slice(0, 200),
+    });
     return { scanned: 0, hidden: 0 };
   }
 
@@ -343,6 +351,15 @@ export async function sweepRecentUploads(env) {
     }
   }
 
+  console.log(`[Sweep] scanned ${rows.length}, hidden ${hits.length}`);
+  // Heartbeat so /admin can show that the watchdog is actually alive; a cron
+  // that silently stopped would otherwise look identical to "nothing found".
+  await logModeration(env, {
+    fileId: '',
+    action: 'sweep_run',
+    actor: 'auto:hourly',
+    reason: `scanned=${rows.length} hidden=${hits.length}`,
+  });
   if (hits.length) {
     console.log(`[Sweep] auto-hidden ${hits.length}: ${hits.map((hit) => hit.id).join(', ')}`);
     await notifyAdmin(

@@ -18,7 +18,9 @@ export function nowSeconds() {
  */
 export async function logModeration(env, { fileId, action, actor = 'system', reason = '' }) {
   const database = getDatabase(env);
-  if (!database || !fileId) return;
+  // Empty fileId is used for system rows (the hourly sweep heartbeat), which is
+  // why this only checks the database.
+  if (!database) return;
   try {
     await database
       .prepare(

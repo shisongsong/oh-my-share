@@ -3304,5 +3304,13 @@ describe("Community phishing report acts without waiting", () => {
 		expect(result.hidden).toBeGreaterThanOrEqual(1);
 		expect(result.hits.map((hit) => hit.id)).toContain("sweepkit0001");
 		expect((await fetchWorker(new Request("http://example.com/view/sweepkit0001"))).status).toBe(451);
+
+		// The heartbeat is how /admin proves the watchdog is alive; an empty
+		// file_id must not be skipped as if it were a missing record.
+		const beat = await env.DB.prepare(
+			"SELECT reason FROM moderation_log WHERE action = 'sweep_run' ORDER BY id DESC LIMIT 1"
+		).first();
+		expect(beat).toBeTruthy();
+		expect(beat.reason).toContain("hidden=");
 	});
 });

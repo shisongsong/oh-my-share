@@ -88,8 +88,8 @@ export default {
   //   0 * * * *   hourly re-scan of recent uploads, so a credential kit is not
   //               left live until the next morning (GSC found 41861a7713 first)
   async scheduled(event, env, ctx) {
-    const cron = event && event.cron;
-    if (cron === '0 * * * *') {
+    const cron = String((event && event.cron) || '');
+    if (cron !== '0 1 * * *') {
       ctx.waitUntil(
         sweepRecentUploads(env).catch((error) => console.error('[Sweep] fatal:', error))
       );
