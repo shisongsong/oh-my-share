@@ -6,6 +6,7 @@ import { getDatabase, json } from '../security.js';
 import { escapeHtml } from './gallery.js';
 import { notFoundPage } from './seo.js';
 import { hideFile, restoreFile } from '../moderation-ops.js';
+import { loadTrafficDays, summarizeTraffic } from './traffic-stats.js';
 
 // Admin dashboard. Access is granted by the ADMIN_EMAILS secret (comma-separated,
 // case-insensitive). There is no password of its own; the only write actions are
@@ -114,6 +115,21 @@ const ADMIN_TXT = {
     checkGsc: 'GSC 报「欺骗性网页」时：先在这里下架，再去 Search Console → 安全问题 → 申请审核。',
     lastSweepLabel: '最近一次自动巡检：',
     lastSweepNone: '还没有记录（每小时整点运行）',
+    trafficHeading: '访问质量',
+    trafficLead: '每个 HTML 页面请求按客户端特征归入一类：真实浏览器、疑似脚本、爬虫。只有「有效」算人；「阅读确认」来自页面里的 JS 信标（停留 5 秒或滚动才发），是唯一无法伪造的信号。',
+    trafficTotal: '页面请求',
+    trafficReal: '有效真实访问',
+    trafficInvalid: '无效访问',
+    trafficPartial: '待定',
+    trafficReads: '阅读确认',
+    trafficDay: '日期',
+    trafficWeek: '近 7 天合计',
+    trafficYesterday: '昨日',
+    trafficToday: '今天',
+    trafficNote: '含今天（还没过完）。09:00 的巡检把前一天定稿写入快照。无效 = 疑似脚本 + 爬虫 + 自检。',
+    trafficSplitNote: '疑似脚本/爬虫/自检明细：',
+    trafficNoData: '这个时间段还没有请求数据。',
+    trafficRealShare: '有效占比',
   },
   en: {
     title: 'Admin',
@@ -195,6 +211,21 @@ const ADMIN_TXT = {
     checkGsc: 'On a GSC "deceptive pages" notice: take it down here first, then request a review in Search Console → Security issues.',
     lastSweepLabel: 'Last automatic sweep:',
     lastSweepNone: 'no record yet (runs hourly)',
+    trafficHeading: 'Traffic quality',
+    trafficLead: 'Every HTML request is bucketed by client signals: real browser, likely script, crawler. Only "real" counts as a person; "renders" come from the in-page JS beacon (5s visible tab or a scroll) and are the one signal a fetch cannot fake.',
+    trafficTotal: 'Requests',
+    trafficReal: 'Real visits',
+    trafficInvalid: 'Invalid traffic',
+    trafficPartial: 'Unclear',
+    trafficReads: 'Confirmed reads',
+    trafficDay: 'Day',
+    trafficWeek: 'Last 7 days',
+    trafficYesterday: 'Yesterday',
+    trafficToday: 'Today',
+    trafficNote: 'Includes today (still running). The 09:00 run freezes yesterday into a snapshot. Invalid = likely script + crawler + self-check.',
+    trafficSplitNote: 'Split:',
+    trafficNoData: 'No request data for this window.',
+    trafficRealShare: 'Real share',
   },
 };
 
@@ -234,6 +265,7 @@ const ADMIN_CSS = `
 .admin-alert a { color: var(--color-accent-strong); }
 .admin-flash { padding: 11px 16px; margin-bottom: var(--space-5); border: 1px solid var(--color-hairline-strong); border-radius: var(--radius-card); background: var(--color-surface); font-size: 13.5px; }
 .admin-flash.is-bad { border-color: #c0392b; color: #c0392b; }
+.admin-card .admin-sub { margin-left: 6px; font-size: 13px; font-weight: 600; color: var(--color-text-tertiary); }
 .admin-quick { display: flex; flex-wrap: wrap; gap: 8px; }
 .admin-quick input[type="text"] { flex: 1 1 320px; min-height: 38px; padding: 0 12px; font-size: 13.5px; font-family: var(--font-sans); border: 1px solid var(--color-hairline-strong); border-radius: var(--radius-pill); background: var(--color-input); color: var(--color-text); }
 .admin-quick input[type="text"]:focus { border-color: var(--color-accent-pink); outline: none; }
@@ -485,6 +517,11 @@ export async function handleAdminPage(request, env) {
     .first()
     .catch(() => null);
 
+  const trafficDays = await loadTrafficDays(database, 7);
+  const trafficWeek = summarizeTraffic(trafficDays);
+  const trafficToday = trafficDays[trafficDays.length - 1];
+  const trafficYesterday = trafficDays[trafficDays.length - 2] || trafficToday;
+
   const done = url.searchParams.get('done') || '';
   const flashText = {
     hidden: a.flashHidden,
@@ -602,6 +639,24 @@ export async function handleAdminPage(request, env) {
 </tr>`;
   });
 
+  const trafficRows = trafficDays
+    .filter((row) => row.total > 0)
+    .slice()
+    .reverse()
+    .map((row) => {
+      const invalid = row.scripted + row.crawler + row.selfcheck;
+      const pct = row.total ? Math.round((row.real / row.total) * 1000) / 10 : 0;
+      return `<tr>
+  <td>${escapeHtml(row.day)}</td>
+  <td>${row.total}</td>
+  <td>${row.real}</td>
+  <td>${row.partial}</td>
+  <td>${invalid}</td>
+  <td>${row.reads}</td>
+  <td>${pct}%</td>
+</tr>`;
+    });
+
   const reportRows = reports.map((r) => {
     const title = r.title || r.filename || r.id;
     const hiddenState = Number(r.reported_at) > 0 ? a.reportedHidden : a.reportedVisible;
@@ -661,6 +716,24 @@ export async function handleAdminPage(request, env) {
     <div class="admin-card"><dt>${escapeHtml(a.pendingReports)}</dt><dd>${reportQueue}</dd></div>
     <div class="admin-card"><dt>${escapeHtml(a.reportedHidden)}</dt><dd>${takenDown.length}</dd></div>
   </dl>
+  <section class="admin-section" id="traffic">
+    <h2>${escapeHtml(a.trafficHeading)}</h2>
+    <p class="admin-lead">${escapeHtml(a.trafficLead)}</p>
+    <dl class="admin-cards">
+      <div class="admin-card"><dt>${escapeHtml(a.trafficWeek)} · ${escapeHtml(a.trafficTotal)}</dt><dd>${trafficWeek.total}</dd></div>
+      <div class="admin-card"><dt>${escapeHtml(a.trafficWeek)} · ${escapeHtml(a.trafficReal)}</dt><dd>${trafficWeek.real}<span class="admin-sub">${trafficWeek.realPct}%</span></dd></div>
+      <div class="admin-card"><dt>${escapeHtml(a.trafficWeek)} · ${escapeHtml(a.trafficInvalid)}</dt><dd>${trafficWeek.invalid}<span class="admin-sub">${trafficWeek.invalidPct}%</span></dd></div>
+      <div class="admin-card"><dt>${escapeHtml(a.trafficWeek)} · ${escapeHtml(a.trafficReads)}</dt><dd>${trafficWeek.reads}<span class="admin-sub">${trafficWeek.readOfRealPct}%</span></dd></div>
+    </dl>
+    <p class="admin-foot">${escapeHtml(a.trafficYesterday)} ${escapeHtml(trafficYesterday.day)} · ${escapeHtml(a.trafficTotal)} ${trafficYesterday.total} · ${escapeHtml(a.trafficReal)} ${trafficYesterday.real} · ${escapeHtml(a.trafficInvalid)} ${trafficYesterday.scripted + trafficYesterday.crawler + trafficYesterday.selfcheck} · ${escapeHtml(a.trafficReads)} ${trafficYesterday.reads}</p>
+    <p class="admin-foot">${escapeHtml(a.trafficSplitNote)} ${escapeHtml(a.trafficPartial)} ${trafficWeek.partial} · ${escapeHtml(a.trafficInvalid)} = ${trafficWeek.scripted} + ${trafficWeek.crawler} + ${trafficWeek.selfcheck}</p>
+    ${renderTable(
+      [a.trafficDay, a.trafficTotal, a.trafficReal, a.trafficPartial, a.trafficInvalid, a.trafficReads, a.trafficRealShare],
+      trafficRows,
+      a.trafficNoData
+    )}
+    <p class="admin-foot">${escapeHtml(a.trafficNote)}</p>
+  </section>
   <section class="admin-section" id="security">
     <h2>${escapeHtml(a.securityHeading)}</h2>
     <p class="admin-lead">${escapeHtml(a.securityLead)}</p>

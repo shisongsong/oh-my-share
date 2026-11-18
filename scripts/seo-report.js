@@ -92,6 +92,14 @@ async function main() {
     `SELECT day, SUM(count) AS n FROM page_renders
      WHERE day >= date('now', '-${DAYS} day') GROUP BY day`
   );
+  const flowRows = await query(
+    `SELECT day, kind, SUM(count) AS n FROM traffic_flow
+     WHERE day >= date('now', '-${DAYS} day') GROUP BY day, kind`
+  );
+  const trafficSnapshots = await query(
+    `SELECT day, total, real, partial, scripted, crawler, selfcheck, reads FROM traffic_daily
+     WHERE day >= date('now', '-${DAYS} day')`
+  );
   const totals = await query(
     `SELECT (SELECT COUNT(*) FROM files) AS files, (SELECT COUNT(*) FROM users) AS users,
             (SELECT COUNT(*) FROM mcp_calls) AS mcp_calls`
@@ -118,6 +126,62 @@ async function main() {
     const browser = browserByDay.get(yesterday.day);
     const browserNote = browser === undefined ? '' : `, of which ${browser} real browser sessions`;
     console.log(`  → latest ${yesterday.views} fetches${browserNote}, ${DAYS}-day avg ${avg.toFixed(0)}, ${delta >= 0 ? '+' : ''}${pct}%`);
+  }
+
+  // --- valid vs invalid ----------------------------------------------------
+  // traffic_flow counts every HTML request; a day that the 09:00 cron already
+  // snapshotted takes its frozen numbers, today falls back to the live counters.
+  const renderDayMap = new Map(renderDaily.map((row) => [row.day, num(row.n)]));
+  const trafficByDay = new Map();
+  const blankDay = (day) => ({
+    day, total: 0, real: 0, partial: 0, scripted: 0, crawler: 0, selfcheck: 0, reads: 0,
+  });
+  for (const row of flowRows) {
+    const entry = trafficByDay.get(row.day) || blankDay(row.day);
+    if (row.kind in entry && row.kind !== 'day' && row.kind !== 'total' && row.kind !== 'reads') {
+      entry[row.kind] += num(row.n);
+      entry.total += num(row.n);
+    }
+    trafficByDay.set(row.day, entry);
+  }
+  for (const row of trafficSnapshots) {
+    const entry = trafficByDay.get(row.day) || blankDay(row.day);
+    entry.total = num(row.total);
+    entry.real = num(row.real);
+    entry.partial = num(row.partial);
+    entry.scripted = num(row.scripted);
+    entry.crawler = num(row.crawler);
+    entry.selfcheck = num(row.selfcheck);
+    entry.reads = num(row.reads);
+    trafficByDay.set(row.day, entry);
+  }
+  const trafficDays = [...trafficByDay.values()]
+    .map((row) => ({ ...row, reads: row.reads || renderDayMap.get(row.day) || 0 }))
+    .filter((row) => row.total > 0)
+    .sort((a, b) => b.day.localeCompare(a.day));
+
+  console.log('\nTraffic quality  (req = all HTML requests, real = browser-shaped visitor)');
+  if (!trafficDays.length) {
+    console.log('  no traffic_flow data yet (migration 0022 / first day of collection)');
+  } else {
+    console.log('  day          req   real  invalid  unclear  reads  real%');
+    const trafficSum = { total: 0, real: 0, partial: 0, scripted: 0, crawler: 0, selfcheck: 0, reads: 0 };
+    for (const row of trafficDays) {
+      const invalid = row.scripted + row.crawler + row.selfcheck;
+      const realPct = row.total ? ((row.real / row.total) * 100).toFixed(1) : '0.0';
+      for (const key of Object.keys(trafficSum)) trafficSum[key] += row[key];
+      console.log(
+        `  ${row.day}  ${pad(row.total, 5)}  ${pad(row.real, 5)}  ${pad(invalid, 7)}  ${pad(row.partial, 7)}  ${pad(row.reads, 5)}  ${String(realPct).padStart(5)}%`
+      );
+    }
+    const invalidSum = trafficSum.scripted + trafficSum.crawler + trafficSum.selfcheck;
+    const share = trafficSum.total ? ((trafficSum.real / trafficSum.total) * 100).toFixed(1) : '0.0';
+    console.log(
+      `  ${String(`合计 ${trafficDays.length}d`).padEnd(11)}  ${pad(trafficSum.total, 5)}  ${pad(trafficSum.real, 5)}  ${pad(invalidSum, 7)}  ${pad(trafficSum.partial, 7)}  ${pad(trafficSum.reads, 5)}  ${String(share).padStart(5)}%`
+    );
+    console.log(
+      `  → invalid split: scripted ${trafficSum.scripted} + crawler ${trafficSum.crawler} + selfcheck ${trafficSum.selfcheck}`
+    );
   }
 
   // --- where traffic lands -------------------------------------------------

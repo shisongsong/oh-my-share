@@ -3239,6 +3239,7 @@ describe("Admin takedown box", () => {
 		expect(panel.status).toBe(200);
 		const panelHtml = await panel.text();
 		expect(panelHtml).toContain("安全与下架");
+		expect(panelHtml).toContain("访问质量");
 		expect(panelHtml).toContain("/api/admin/content");
 		expect(panelHtml).toContain("quickdown001");
 
@@ -3312,5 +3313,105 @@ describe("Community phishing report acts without waiting", () => {
 		).first();
 		expect(beat).toBeTruthy();
 		expect(beat.reason).toContain("hidden=");
+	});
+});
+
+describe("Traffic quality (valid vs invalid)", () => {
+	const today = () => new Date().toISOString().slice(0, 10);
+	const dayOffset = (n) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
+
+	it("buckets a request by the headers a browser always sends", async () => {
+		const { classifyTraffic } = await import("../src/handlers/traffic.js");
+		const req = (headers) => new Request("http://example.com/", { headers });
+
+		expect(
+			classifyTraffic(
+				req({
+					"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)",
+					"Sec-Fetch-Mode": "navigate",
+					"Accept-Language": "zh-CN,zh;q=0.9",
+				})
+			)
+		).toBe("real");
+		expect(classifyTraffic(req({ "Sec-Fetch-Mode": "navigate" }))).toBe("partial");
+		expect(classifyTraffic(req({}))).toBe("scripted");
+		expect(
+			classifyTraffic(req({ "User-Agent": "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)" }))
+		).toBe("crawler");
+		// Our own audit scripts must never be mistaken for audience.
+		expect(classifyTraffic(req({ "User-Agent": "OhMyShareSeoMonitor/1.0" }))).toBe("selfcheck");
+	});
+
+	it("counts every HTML page request, including ones recordPageView discards", async () => {
+		const day = today();
+		const read = async (kind) => {
+			const row = await env.DB.prepare(
+				"SELECT count FROM traffic_flow WHERE day = ? AND kind = ?"
+			)
+				.bind(day, kind)
+				.first();
+			return Number(row?.count) || 0;
+		};
+
+		const before = await read("scripted");
+		const plain = await fetchWorker(new Request("http://example.com/privacy"));
+		expect(plain.status).toBe(200);
+		expect(await read("scripted")).toBe(before + 1);
+
+		// A 404 is an error response, not a page visit.
+		const notFoundBefore = await read("scripted");
+		const missing = await fetchWorker(new Request("http://example.com/__no_such_page__"));
+		expect(missing.status).toBe(404);
+		expect(await read("scripted")).toBe(notFoundBefore);
+
+		const selfBefore = await read("selfcheck");
+		await fetchWorker(
+			new Request("http://example.com/", { headers: { "User-Agent": "OhMyShareSeoMonitor/1.0" } })
+		);
+		expect(await read("selfcheck")).toBe(selfBefore + 1);
+	});
+
+	it("splits real from invalid over a window", async () => {
+		const { loadTrafficDays, summarizeTraffic } = await import("../src/handlers/traffic-stats.js");
+		const yesterday = dayOffset(1);
+
+		for (const [kind, count] of [["real", 40], ["partial", 2], ["scripted", 30], ["crawler", 20], ["selfcheck", 8]]) {
+			await env.DB.prepare(
+				`INSERT INTO traffic_flow (day, kind, count) VALUES (?, ?, ?)
+				 ON CONFLICT(day, kind) DO UPDATE SET count = count + excluded.count`
+			)
+				.bind(yesterday, kind, count)
+				.run();
+		}
+
+		const rows = await loadTrafficDays(env.DB, 7);
+		expect(rows).toHaveLength(7);
+		expect(rows[rows.length - 1].day).toBe(today());
+		expect(rows[rows.length - 2].day).toBe(yesterday);
+		expect(rows[rows.length - 2].real).toBe(40);
+		expect(rows[rows.length - 2].total).toBe(100);
+
+		const summary = summarizeTraffic(rows);
+		expect(summary.real).toBeGreaterThanOrEqual(40);
+		expect(summary.invalid).toBeGreaterThanOrEqual(58); // 30 + 20 + 8
+		expect(summary.invalidPct).toBeGreaterThan(50);
+	});
+
+	it("writes the daily snapshot and the seven-day rollup from the cron", async () => {
+		const { runDailyMonitor } = await import("../src/handlers/monitor.js");
+		const yesterday = dayOffset(1);
+
+		await runDailyMonitor(env, { skipIndexNow: true });
+
+		const snapshot = await env.DB.prepare(
+			"SELECT total, real, scripted, crawler, selfcheck, reads FROM traffic_daily WHERE day = ?"
+		)
+			.bind(yesterday)
+			.first();
+		expect(snapshot).toBeTruthy();
+		expect(Number(snapshot.total)).toBeGreaterThan(0);
+		expect(Number(snapshot.real)).toBeGreaterThan(0);
+		// invalid traffic must be counted, not dropped on the floor
+		expect(Number(snapshot.scripted) + Number(snapshot.crawler) + Number(snapshot.selfcheck)).toBeGreaterThan(0);
 	});
 });

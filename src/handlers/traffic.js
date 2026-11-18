@@ -178,3 +178,52 @@ export function recordBotHit(request, env, response) {
     .run()
     .catch(() => null);
 }
+
+// ---------------------------------------------------------------------------
+// Traffic quality
+//
+// "Views" alone cannot answer "how many of these are real people": the site
+// used to drop every request that was neither a browser-shaped client nor a
+// known search bot, so scripted fetches were invisible rather than counted as
+// invalid. classifyTraffic() puts every 200 text/html GET into exactly one
+// bucket so the daily report can show valid vs invalid instead of a single
+// ambiguous number.
+// ---------------------------------------------------------------------------
+
+export const TRAFFIC_KINDS = ['real', 'partial', 'scripted', 'crawler', 'selfcheck'];
+
+const SELF_CHECK = /ohmyshareseo(monitor|audit|validate)/i;
+
+/** Bucket one request. Order matters: our own scripts are not "crawlers". */
+export function classifyTraffic(request) {
+  const userAgent = request.headers.get('User-Agent') || '';
+  if (SELF_CHECK.test(userAgent)) return 'selfcheck';
+  if (BOT_PATTERN.test(userAgent)) return 'crawler';
+  const client = clientClass(request);
+  if (client === 'browser') return 'real';
+  if (client === 'browser-partial') return 'partial';
+  return 'scripted';
+}
+
+/**
+ * Count every HTML page request, including the ones recordPageView skips.
+ * Errors are swallowed: analytics must never break a page render.
+ */
+export function recordTrafficFlow(request, env, response) {
+  if (request.method !== 'GET') return null;
+  if (!response || response.status !== 200) return null;
+  const contentType = response.headers.get('Content-Type') || '';
+  if (!contentType.includes('text/html')) return null;
+  if (!env.DB) return null;
+
+  const day = new Date().toISOString().slice(0, 10);
+  const kind = classifyTraffic(request);
+
+  return env.DB.prepare(
+    `INSERT INTO traffic_flow (day, kind, count) VALUES (?, ?, 1)
+     ON CONFLICT(day, kind) DO UPDATE SET count = count + 1`
+  )
+    .bind(day, kind)
+    .run()
+    .catch(() => null);
+}

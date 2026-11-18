@@ -2,6 +2,7 @@
 // Collects analytics data and stores in D1
 
 import { purgeExpiredFiles } from './purge.js';
+import { TRAFFIC_KINDS } from './traffic.js';
 import { quarantineIfKit, logModeration, notifyAdmin } from '../moderation-ops.js';
 
 export async function runDailyMonitor(env, options = {}) {
@@ -30,6 +31,19 @@ export async function runDailyMonitor(env, options = {}) {
     results.seo = await saveSeoSnapshot(env, today);
   } catch (error) {
     console.error(`[Monitor] seo snapshot failed: ${error.message}`);
+  }
+
+  // Valid vs invalid traffic is the number the operator actually asks for; the
+  // raw counters cannot answer it on their own (see migration 0022).
+  try {
+    results.traffic = await saveTrafficSnapshot(env, today);
+    console.log(
+      `[Monitor] traffic ${results.traffic.day}: real=${results.traffic.real} invalid=${results.traffic.invalid} ` +
+        `total=${results.traffic.total} reads=${results.traffic.reads} | ` +
+        `7d real=${results.traffic.week.real}/${results.traffic.week.total}`
+    );
+  } catch (error) {
+    console.error(`[Monitor] traffic snapshot failed: ${error.message}`);
   }
 
   if (!options.skipIndexNow) {
@@ -295,6 +309,101 @@ async function saveSeoSnapshot(env, today) {
     .run();
 
   return { day: yesterday, views: [...byPath.values()].reduce((a, b) => a + b, 0), ...totals };
+}
+
+// Daily traffic-quality snapshot.
+//
+// Classifies yesterday's page requests into real / partial / scripted / crawler
+// / selfcheck from the raw traffic_flow counters, adds the page-render beacon
+// (the only signal a fetch cannot fake), and rolls up the last seven days so the
+// 09:00 run reports both a daily and a weekly figure.
+async function saveTrafficSnapshot(env, today) {
+  const db = env.DB;
+  const yesterday = new Date(Date.parse(`${today}T00:00:00Z`) - 86400000)
+    .toISOString()
+    .slice(0, 10);
+  const weekStart = new Date(Date.parse(`${yesterday}T00:00:00Z`) - 6 * 86400000)
+    .toISOString()
+    .slice(0, 10);
+
+  const counts = Object.fromEntries(TRAFFIC_KINDS.map((kind) => [kind, 0]));
+  const flow = await db
+    .prepare('SELECT kind, count FROM traffic_flow WHERE day = ?')
+    .bind(yesterday)
+    .all();
+  for (const row of flow.results || []) {
+    if (row.kind in counts) counts[row.kind] = Number(row.count) || 0;
+  }
+
+  const readsRow = await db
+    .prepare('SELECT COALESCE(SUM(count), 0) AS n FROM page_renders WHERE day = ?')
+    .bind(yesterday)
+    .first();
+  const reads = Number(readsRow?.n) || 0;
+  const total = TRAFFIC_KINDS.reduce((sum, kind) => sum + counts[kind], 0);
+  const invalid = counts.scripted + counts.crawler + counts.selfcheck;
+
+  await db
+    .prepare(
+      `INSERT INTO traffic_daily
+         (day, total, real, partial, scripted, crawler, selfcheck, reads, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(day) DO UPDATE SET
+         total = excluded.total, real = excluded.real, partial = excluded.partial,
+         scripted = excluded.scripted, crawler = excluded.crawler,
+         selfcheck = excluded.selfcheck, reads = excluded.reads,
+         created_at = excluded.created_at`
+    )
+    .bind(
+      yesterday,
+      total,
+      counts.real,
+      counts.partial,
+      counts.scripted,
+      counts.crawler,
+      counts.selfcheck,
+      reads,
+      Math.floor(Date.now() / 1000)
+    )
+    .run();
+
+  const weekRow = await db
+    .prepare(
+      `SELECT COALESCE(SUM(total), 0) AS total, COALESCE(SUM(real), 0) AS real,
+              COALESCE(SUM(partial), 0) AS partial, COALESCE(SUM(scripted), 0) AS scripted,
+              COALESCE(SUM(crawler), 0) AS crawler, COALESCE(SUM(selfcheck), 0) AS selfcheck,
+              COALESCE(SUM(reads), 0) AS reads
+         FROM traffic_daily WHERE day >= ? AND day <= ?`
+    )
+    .bind(weekStart, yesterday)
+    .first();
+
+  const week = {
+    total: Number(weekRow?.total) || 0,
+    real: Number(weekRow?.real) || 0,
+    partial: Number(weekRow?.partial) || 0,
+    scripted: Number(weekRow?.scripted) || 0,
+    crawler: Number(weekRow?.crawler) || 0,
+    selfcheck: Number(weekRow?.selfcheck) || 0,
+    reads: Number(weekRow?.reads) || 0,
+  };
+  week.invalid = week.scripted + week.crawler + week.selfcheck;
+  week.realPct = week.total ? Math.round((week.real / week.total) * 1000) / 10 : 0;
+  week.invalidPct = week.total ? Math.round((week.invalid / week.total) * 1000) / 10 : 0;
+  week.readPct = week.total ? Math.round((week.reads / week.total) * 1000) / 10 : 0;
+
+  return {
+    day: yesterday,
+    total,
+    ...counts,
+    invalid,
+    reads,
+    realPct: total ? Math.round((counts.real / total) * 1000) / 10 : 0,
+    invalidPct: total ? Math.round((invalid / total) * 1000) / 10 : 0,
+    readPct: total ? Math.round((reads / total) * 1000) / 10 : 0,
+    week,
+    weekStart,
+  };
 }
 
 // Hourly re-scan of recent uploads.

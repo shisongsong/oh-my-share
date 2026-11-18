@@ -66,7 +66,7 @@ import { handleLandingPage } from './handlers/landing.js';
 import { applySecurityHeaders, json } from './security.js';
 import { resolveLang } from './i18n.js';
 import { runDailyMonitor, sweepRecentUploads } from './handlers/monitor.js';
-import { recordPageView, recordBotHit } from './handlers/traffic.js';
+import { recordPageView, recordBotHit, recordTrafficFlow } from './handlers/traffic.js';
 
 const LEGACY_REDIRECTS = {
   '/share-ai-generated-html': '/guides/share-ai-generated-html',
@@ -438,6 +438,13 @@ export default {
     const botTracked = recordBotHit(request, env, finalResponse);
     if (botTracked && ctx && typeof ctx.waitUntil === 'function') {
       ctx.waitUntil(botTracked);
+    }
+
+    // Counts every HTML request, including the ones recordPageView discards,
+    // so the daily report can state how much traffic was invalid.
+    const flowTracked = recordTrafficFlow(request, env, finalResponse);
+    if (flowTracked && ctx && typeof ctx.waitUntil === 'function') {
+      ctx.waitUntil(flowTracked);
     }
 
     return finalResponse;
