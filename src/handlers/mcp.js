@@ -943,7 +943,7 @@ export async function handleMcp(request, env) {
           code: -32001,
           message: 'Authentication required',
           data: {
-            resource_metadata: `${origin}/.well-known/oauth-protected-resource`,
+            resource_metadata: `${origin}/.well-known/oauth-protected-resource/mcp`,
           },
         },
         id,
@@ -951,7 +951,7 @@ export async function handleMcp(request, env) {
         status: 401,
         headers: {
           'Content-Type': 'application/json',
-          'WWW-Authenticate': `Bearer resource_metadata="${origin}/.well-known/oauth-protected-resource"`,
+          'WWW-Authenticate': `Bearer resource_metadata="${origin}/.well-known/oauth-protected-resource/mcp"`,
         },
       });
     }

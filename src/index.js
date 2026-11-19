@@ -50,6 +50,7 @@ import { handleApiCatalog } from './handlers/api-catalog.js';
 import { handleAuthMd } from './handlers/auth-md.js';
 import { handleLlmsTxt, handleLlmsFullTxt } from './handlers/llms-txt.js';
 import { handleOAuthProtectedResource } from './handlers/oauth-metadata.js';
+import { handleMcpManifest } from './handlers/mcp-manifest.js';
 import { handleOAuthAuthorizationServer } from './handlers/oauth-auth-server.js';
 import { handleAgentCard } from './handlers/agent-card.js';
 import { handleA2a } from './handlers/a2a.js';
@@ -158,6 +159,12 @@ export default {
         response = handleApiCatalog(request);
       } else if (url.pathname === '/.well-known/oauth-protected-resource') {
         response = handleOAuthProtectedResource(request);
+      } else if (url.pathname === '/.well-known/oauth-protected-resource/mcp') {
+        // Primary RFC 9728 location for an endpoint at /mcp; clients try this
+        // before the origin-level fallback.
+        response = handleOAuthProtectedResource(request);
+      } else if (url.pathname === '/.well-known/mcp.json') {
+        response = handleMcpManifest();
       } else if (url.pathname === '/.well-known/oauth-authorization-server') {
         response = handleOAuthAuthorizationServer(request);
       } else if (url.pathname === '/.well-known/agent-card.json') {

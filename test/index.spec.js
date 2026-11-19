@@ -3415,3 +3415,38 @@ describe("Traffic quality (valid vs invalid)", () => {
 		expect(Number(snapshot.scripted) + Number(snapshot.crawler) + Number(snapshot.selfcheck)).toBeGreaterThan(0);
 	});
 });
+
+describe("MCP discovery documents", () => {
+	it("serves protected resource metadata at both RFC 9728 locations, naming /mcp", async () => {
+		for (const path of [
+			"/.well-known/oauth-protected-resource",
+			"/.well-known/oauth-protected-resource/mcp",
+		]) {
+			const response = await fetchWorker(new Request(`http://example.com${path}`));
+			expect(response.status).toBe(200);
+			expect(response.headers.get("content-type")).toContain("application/json");
+			// Public discovery document: browser-based clients must be able to read it.
+			expect(response.headers.get("access-control-allow-origin")).toBe("*");
+			const body = await response.json();
+			// RFC 9728 §3.3: resource must be the MCP endpoint the client used, not
+			// the bare origin.
+			expect(body.resource).toBe("http://example.com/mcp");
+			expect(body.authorization_servers).toEqual(["http://example.com"]);
+			expect(body.bearer_methods_supported).toEqual(["header"]);
+		}
+	});
+
+	it("serves the registry manifest at /.well-known/mcp.json, derived from server.json", async () => {
+		const response = await fetchWorker(new Request("http://example.com/.well-known/mcp.json"));
+		expect(response.status).toBe(200);
+		expect(response.headers.get("content-type")).toContain("application/json");
+		const body = await response.json();
+		expect(body.name).toBe("com.openanthropic/oh-my-share");
+		expect(body.remotes[0]).toMatchObject({
+			type: "streamable-http",
+			url: "https://openanthropic.com/mcp",
+		});
+		// Must stay the official registry schema, not a server-card lookalike.
+		expect(body.$schema).toContain("server.schema.json");
+	});
+});
