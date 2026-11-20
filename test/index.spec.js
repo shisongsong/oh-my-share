@@ -3450,3 +3450,60 @@ describe("MCP discovery documents", () => {
 		expect(body.$schema).toContain("server.schema.json");
 	});
 });
+
+describe("Agent discovery documents", () => {
+	it("serves a SEP-2127 server card at <mcp-url>/server-card", async () => {
+		const response = await fetchWorker(new Request("http://example.com/mcp/server-card"));
+		expect(response.status).toBe(200);
+		expect(response.headers.get("content-type")).toContain("application/mcp-server-card+json");
+		expect(response.headers.get("access-control-allow-origin")).toBe("*");
+
+		const card = await response.json();
+		expect(card.$schema).toContain("server-card.schema.json");
+		// Required: reverse-DNS with exactly one slash.
+		expect(card.name).toBe("com.openanthropic/oh-my-share");
+		expect(card.name.split("/")).toHaveLength(2);
+		expect(card.description.length).toBeLessThanOrEqual(100);
+		expect(card.version).toMatch(/^\d+\.\d+\.\d+$/);
+		expect(card.remotes).toEqual([
+			{ type: "streamable-http", url: "http://example.com/mcp" },
+		]);
+		// Must match what /mcp really negotiates, or clients pick a dead revision.
+		expect(card.supportedProtocolVersions).toContain("2026-07-28");
+		// Cards describe connection, not a runtime tool listing.
+		expect(card.tools).toBeUndefined();
+
+		const etag = response.headers.get("etag");
+		expect(etag).toBeTruthy();
+		const cached = await fetchWorker(
+			new Request("http://example.com/mcp/server-card", {
+				headers: { "If-None-Match": etag },
+			})
+		);
+		expect(cached.status).toBe(304);
+	});
+
+	it("serves an AI catalog whose entry actually resolves", async () => {
+		const response = await fetchWorker(new Request("http://example.com/.well-known/ai-catalog.json"));
+		expect(response.status).toBe(200);
+		expect(response.headers.get("access-control-allow-origin")).toBe("*");
+		const body = await response.json();
+		expect(body.specVersion).toBe("1.0");
+		expect(body.entries).toHaveLength(1);
+		expect(body.entries[0].type).toBe("application/mcp-server-card+json");
+		expect(body.entries[0].url).toBe("http://example.com/mcp/server-card");
+
+		// A catalog that points at a 404 is worse than no catalog.
+		const card = await fetchWorker(new Request(body.entries[0].url));
+		expect(card.status).toBe(200);
+	});
+
+	it("keeps the legacy /.well-known server card working for existing links", async () => {
+		const response = await fetchWorker(
+			new Request("http://example.com/.well-known/mcp/server-card.json")
+		);
+		expect(response.status).toBe(200);
+		const card = await response.json();
+		expect(card.serverInfo).toBeTruthy();
+	});
+});

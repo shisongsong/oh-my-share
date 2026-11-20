@@ -12,7 +12,9 @@ Oh My Share publishes single-file HTML pages for humans and agents. Anonymous up
 - [auth.md](${origin}/auth.md): Full agent guide — anonymous MCP upload, OAuth discovery, decision policy
 - [MCP guide](${origin}/mcp-guide): Human-facing setup guide — tools, parameters and per-client install configs
 - [MCP server](${origin}/mcp): Remote MCP endpoint (streamable HTTP). \`upload\` works anonymously; \`upload_site\`, list/delete require OAuth
-- [MCP server card](${origin}/.well-known/mcp/server-card.json): MCP capability discovery
+- [MCP server card](${origin}/mcp/server-card): SEP-2127 connection card (name, transport, protocol versions)
+- [AI catalog](${origin}/.well-known/ai-catalog.json): site-wide list of the MCP servers this domain runs
+- [MCP capability card](${origin}/.well-known/mcp/server-card.json): tool and OAuth detail for this server
 - [Agent card](${origin}/.well-known/agent-card.json): A2A-style service metadata
 - Official MCP Registry: published as \`com.openanthropic/oh-my-share\` (https://registry.modelcontextprotocol.io/v0/servers/com.openanthropic%2Foh-my-share/versions/latest); the older \`io.github.shisongsong/oh-my-share\` entry points to the same endpoint
 - [RSS feed](${origin}/feed.xml): Latest works published to the gallery
