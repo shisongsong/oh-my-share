@@ -3507,3 +3507,118 @@ describe("Agent discovery documents", () => {
 		expect(card.serverInfo).toBeTruthy();
 	});
 });
+
+describe("Publishing from the edit page", () => {
+	async function registerAndUpload(email, ip, extra = {}) {
+		const register = await fetchWorker(
+			new Request("http://example.com/api/auth/register", {
+				method: "POST",
+				headers: {
+					"Content-Type": "application/json",
+					Origin: "http://example.com",
+					"CF-Connecting-IP": ip,
+				},
+				body: JSON.stringify({ email, password: "Passw0rd123" }),
+			})
+		);
+		expect(register.status).toBe(201);
+		const cookie = (register.headers.get("set-cookie") || "").split(";")[0];
+
+		const upload = await fetchWorker(
+			new Request("http://example.com/api/upload", {
+				method: "POST",
+				headers: {
+					"Content-Type": "application/json",
+					Origin: "http://example.com",
+					Cookie: cookie,
+				},
+				body: JSON.stringify({
+					code: "<h1>publishable work</h1>",
+					title: "Publishable work",
+					tags: "demo",
+					...extra,
+				}),
+			})
+		);
+		expect(upload.status).toBe(200);
+		const { id, editToken } = await upload.json();
+		return { cookie, id, editToken };
+	}
+
+	it("lets the owner publish from the page they land on after uploading", async () => {
+		const { cookie, id, editToken } = await registerAndUpload(
+			"editor@example.com",
+			"198.51.100.71"
+		);
+
+		const edit = await fetchWorker(
+			new Request(`http://example.com/edit/${id}?token=${editToken}`, {
+				headers: { Cookie: cookie },
+			})
+		);
+		expect(edit.status).toBe(200);
+		const html = await edit.text();
+		// The control exists where the upload result card sends the user.
+		expect(html).toContain('id="publishToGalleryEdit"');
+		expect(html).toContain("/api/assets/" + id + "/publish");
+
+		// It drives the same endpoint the assets list uses.
+		const publish = await fetchWorker(
+			new Request(`http://example.com/api/assets/${id}/publish`, {
+				method: "POST",
+				headers: {
+					"Content-Type": "application/json",
+					Origin: "http://example.com",
+					Cookie: cookie,
+				},
+				body: JSON.stringify({ published: true }),
+			})
+		);
+		expect(publish.status).toBe(200);
+		const row = await env.DB.prepare("SELECT published_at FROM files WHERE id = ?")
+			.bind(id)
+			.first();
+		expect(row.published_at).toBeGreaterThan(0);
+
+		const gallery = await fetchWorker(new Request("http://example.com/gallery"));
+		expect(await gallery.text()).toContain(id);
+	});
+
+	it("invites anonymous editors to sign in instead of showing a dead toggle", async () => {
+		const upload = await fetchWorker(
+			new Request("http://example.com/api/upload", {
+				method: "POST",
+				headers: { "Content-Type": "application/json", Origin: "http://example.com" },
+				body: JSON.stringify({ code: "<h1>anon</h1>" }),
+			})
+		);
+		expect(upload.status).toBe(200);
+		const { id, editToken } = await upload.json();
+
+		const edit = await fetchWorker(
+			new Request(`http://example.com/edit/${id}?token=${editToken}`)
+		);
+		expect(edit.status).toBe(200);
+		const html = await edit.text();
+		expect(html).not.toContain('id="publishToGalleryEdit"');
+		expect(html).toContain("Sign in to publish");
+	});
+
+	it("refuses to publish a password-protected page and says why", async () => {
+		const { cookie, id, editToken } = await registerAndUpload(
+			"lockededitor@example.com",
+			"198.51.100.72",
+			{ password: "secret123" }
+		);
+
+		const edit = await fetchWorker(
+			new Request(`http://example.com/edit/${id}?token=${editToken}`, {
+				headers: { Cookie: cookie },
+			})
+		);
+		expect(edit.status).toBe(200);
+		const html = await edit.text();
+		expect(html).not.toContain('id="publishToGalleryEdit"');
+		expect(html).toContain("Password-protected pages cannot be published");
+	});
+});

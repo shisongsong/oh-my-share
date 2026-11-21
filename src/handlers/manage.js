@@ -36,7 +36,11 @@ export async function handleEditPage(request, env) {
   if (!database) return new Response('Database not available', { status: 500 });
 
   const file = await database
-    .prepare('SELECT id, kind, title, description, tags, edit_token, encrypted FROM files WHERE id = ?')
+    .prepare(
+      `SELECT id, kind, title, description, tags, edit_token, encrypted,
+              owner_id, published_at, password_hash, expires_at
+         FROM files WHERE id = ?`
+    )
     .bind(id)
     .first();
 
@@ -63,7 +67,27 @@ export async function handleEditPage(request, env) {
   const t = I18N[lang] || I18N.en;
   const viewer = await getCurrentUser(request, env);
 
-  return new Response(renderEditPage(id, editToken, file, content, lang, t, viewer), {
+  // Who may publish from here: the signed-in owner of a page that the gallery
+  // can actually serve. The publish control used to live only on the assets
+  // list, so the page a user lands on right after uploading had no way to put
+  // the work in front of search engines.
+  const nowTs = Math.floor(Date.now() / 1000);
+  const blockedReason = Number(file.encrypted) === 1
+    ? 'encrypted'
+    : file.password_hash
+      ? 'password'
+      : Number(file.expires_at) > 0 && Number(file.expires_at) <= nowTs
+        ? 'expired'
+        : file.kind === 'site'
+          ? 'site'
+          : '';
+  const publishState = {
+    isOwner: Boolean(viewer && file.owner_id && viewer.id === file.owner_id),
+    published: Number(file.published_at) > 0,
+    blockedReason,
+  };
+
+  return new Response(renderEditPage(id, editToken, file, content, lang, t, viewer, publishState), {
     headers: {
       'Content-Type': 'text/html; charset=utf-8',
       'Cache-Control': 'no-store',
@@ -186,7 +210,7 @@ function esc(value) {
     .replace(/"/g, '&quot;');
 }
 
-function renderEditPage(id, editToken, file, content, lang, t, viewer) {
+function renderEditPage(id, editToken, file, content, lang, t, viewer, publishState) {
   const encrypted = Number(file.encrypted) === 1;
   const translations = {
     zh: {
@@ -206,6 +230,16 @@ function renderEditPage(id, editToken, file, content, lang, t, viewer) {
       errCodeTooLarge: '代码过长（最大 500KB）',
       errEmptyContent: '内容不能为空',
       errEditEncrypted: '加密内容不支持在线编辑',
+      publishLabel: '发布到广场',
+      publishHint: '发布后进入广场和 sitemap，搜索引擎可以收录；取消后立即从广场移除。',
+      publishOn: '已发布到广场。',
+      publishOff: '已取消发布。',
+      publishFail: '操作失败，请重试。',
+      publishLoginHint: '登录后可以把这条分享发布到广场，让搜索引擎收录。',
+      publishBlockedPassword: '设了密码的内容不能发布到广场：爬虫打不开，会被当成低质页。',
+      publishBlockedEncrypted: '端到端加密的内容不能发布到广场。',
+      publishBlockedExpired: '已过期的内容不能发布到广场。',
+      publishBlockedSite: '文件夹分享不能发布到广场。',
     },
     en: {
       title: 'Edit Share - Oh My Share',
@@ -224,9 +258,73 @@ function renderEditPage(id, editToken, file, content, lang, t, viewer) {
       errCodeTooLarge: 'Code too large (max 500KB)',
       errEmptyContent: 'Content cannot be empty',
       errEditEncrypted: 'Encrypted content cannot be edited online',
+      publishLabel: 'Publish to the gallery',
+      publishHint: 'Published works appear in the gallery and sitemap so search engines can index them. Unpublishing removes them immediately.',
+      publishOn: 'Published to the gallery.',
+      publishOff: 'Removed from the gallery.',
+      publishFail: 'That did not work. Try again.',
+      publishLoginHint: 'Sign in to publish this share to the gallery so search engines can index it.',
+      publishBlockedPassword: 'Password-protected pages cannot be published: crawlers cannot open them, and that reads as a low-quality page.',
+      publishBlockedEncrypted: 'End-to-end encrypted content cannot be published.',
+      publishBlockedExpired: 'Expired content cannot be published.',
+      publishBlockedSite: 'Folder shares cannot be published.',
     },
   };
   const msg = translations[lang] || translations.en;
+
+  const canPublish = Boolean(publishState && publishState.isOwner && !publishState.blockedReason);
+  const blockedText = publishState
+    ? {
+        encrypted: msg.publishBlockedEncrypted,
+        password: msg.publishBlockedPassword,
+        expired: msg.publishBlockedExpired,
+        site: msg.publishBlockedSite,
+      }[publishState.blockedReason] || ''
+    : '';
+
+  const publishSection = publishState && publishState.isOwner
+    ? canPublish
+      ? `<div class="metadata-fields">
+      <div class="input-group">
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+          <input type="checkbox" id="publishToGalleryEdit"${publishState.published ? ' checked' : ''}>
+          <span>${msg.publishLabel}</span>
+        </label>
+      </div>
+      <p class="option-hint">${msg.publishHint}</p>
+    </div>`
+      : `<p class="option-hint">${blockedText}</p>`
+    : !viewer
+      ? `<p class="option-hint">${msg.publishLoginHint}</p>`
+      : '';
+
+  const publishScript = canPublish
+    ? `
+const publishBox = document.getElementById('publishToGalleryEdit');
+if (publishBox) {
+  publishBox.addEventListener('change', async () => {
+    const msgEl = document.getElementById('editMessage');
+    const want = publishBox.checked;
+    publishBox.disabled = true;
+    try {
+      const resp = await fetch('/api/assets/${id}/publish', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ published: want }),
+      });
+      if (!resp.ok) throw new Error('publish failed');
+      msgEl.textContent = want ? ${JSON.stringify(msg.publishOn)} : ${JSON.stringify(msg.publishOff)};
+      msgEl.style.color = 'var(--color-brand, #a34d2c)';
+    } catch {
+      publishBox.checked = !want;
+      msgEl.textContent = ${JSON.stringify(msg.publishFail)};
+      msgEl.style.color = 'var(--color-danger, #ff3b30)';
+    } finally {
+      publishBox.disabled = false;
+    }
+  });
+}`
+    : '';
 
   const contentSection = encrypted
     ? `<p class="option-hint">${msg.encryptedNotice}</p>`
@@ -273,6 +371,7 @@ function renderEditPage(id, editToken, file, content, lang, t, viewer) {
         <input type="text" id="editTags" value="${esc(file.tags || '')}" maxlength="500">
       </div>
     </div>
+    ${publishSection}
     <button class="btn" type="submit">${msg.saveBtn}</button>
     <a class="action-btn" href="/view/${encodeURIComponent(id)}" target="_blank" rel="noopener noreferrer">${msg.previewBtn}</a>
     <p id="editMessage" class="modal-message"></p>
@@ -324,7 +423,8 @@ document.addEventListener('keydown', (e) => {
     e.preventDefault();
     document.getElementById('editForm').requestSubmit();
   }
-});`],
+});
+${publishScript}`],
   });
 }
 
