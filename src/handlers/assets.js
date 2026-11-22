@@ -1,12 +1,13 @@
 import { getCurrentUser, isSameOriginRequest } from '../auth.js';
 import { getBucket, getDatabase, json } from '../security.js';
 import { deleteSiteObjects } from '../site-storage.js';
+import { enqueueIndexNow } from './indexnow.js';
 
 function unauthorized(request) {
   const origin = new URL(request.url).origin;
   return json({ error: 'Authentication required', code: 'errUnauthorized' }, 401, {
     'Cache-Control': 'no-store',
-    'WWW-Authenticate': `Bearer resource_metadata="${origin}/.well-known/oauth-protected-resource"`,
+    'WWW-Authenticate': `Bearer resource_metadata="${origin}/.well-known/oauth-protected-resource/mcp"`,
   });
 }
 
@@ -102,6 +103,13 @@ export async function handlePublishAsset(request, env, id) {
     .prepare('UPDATE files SET published_at = ? WHERE id = ? AND owner_id = ?')
     .bind(publishedAt, id, user.id)
     .run();
+
+  // A freshly published page is a new indexable URL. Enqueue it so the hourly
+  // sweep tells Bing/Yandex/Naver about it; Google ignores IndexNow and finds it
+  // through the sitemap either way.
+  if (published) {
+    await enqueueIndexNow(env, `${new URL(request.url).origin}/gallery/${id}`);
+  }
 
   return json({ ok: true, published, publishedAt }, 200, { 'Cache-Control': 'no-store' });
 }

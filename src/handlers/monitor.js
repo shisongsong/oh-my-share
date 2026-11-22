@@ -3,6 +3,7 @@
 
 import { purgeExpiredFiles } from './purge.js';
 import { TRAFFIC_KINDS } from './traffic.js';
+import { submitIndexNowUrls, drainIndexNowQueue } from './indexnow.js';
 import { quarantineIfKit, logModeration, notifyAdmin } from '../moderation-ops.js';
 
 export async function runDailyMonitor(env, options = {}) {
@@ -57,8 +58,6 @@ export async function runDailyMonitor(env, options = {}) {
   console.log(`[Monitor] Done: ${JSON.stringify(results)}`);
 }
 
-const INDEXNOW_KEY = 'dab46c9c750b7c083d5723b8ed9653a5';
-
 async function submitIndexNow(env) {
   const urls = [
     'https://openanthropic.com/',
@@ -97,18 +96,10 @@ async function submitIndexNow(env) {
     console.error(`[Monitor] IndexNow: failed to list files: ${error.message}`);
   }
 
-  const res = await fetch('https://api.indexnow.org/indexnow', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json; charset=utf-8' },
-    body: JSON.stringify({
-      host: 'openanthropic.com',
-      key: INDEXNOW_KEY,
-      keyLocation: `https://openanthropic.com/${INDEXNOW_KEY}.txt`,
-      urlList: urls,
-    }),
-  });
-
-  console.log(`[Monitor] IndexNow: ${res.status} for ${urls.length} URLs`);
+  const result = await submitIndexNowUrls(urls);
+  console.log(
+    `[Monitor] IndexNow: ${result.ok ? 'ok' : 'failed'} (${result.status || result.error || ''}) for ${urls.length} URLs`
+  );
 }
 
 async function collectStats(env, date) {
@@ -458,6 +449,17 @@ export async function sweepRecentUploads(env) {
     } catch (error) {
       console.error(`[Sweep] scan failed for ${row.id}: ${error.message}`);
     }
+  }
+
+  // Pages published since the last drain: ping the engines within the hour
+  // instead of waiting for the next 09:00 run.
+  try {
+    const drained = await drainIndexNowQueue(env);
+    if (drained.submitted || drained.pending) {
+      console.log(`[Sweep] indexnow submitted=${drained.submitted} pending=${drained.pending}`);
+    }
+  } catch (error) {
+    console.error(`[Sweep] indexnow drain failed: ${error.message}`);
   }
 
   console.log(`[Sweep] scanned ${rows.length}, hidden ${hits.length}`);

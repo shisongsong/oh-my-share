@@ -3622,3 +3622,119 @@ describe("Publishing from the edit page", () => {
 		expect(html).toContain("Password-protected pages cannot be published");
 	});
 });
+
+describe("IndexNow queue", () => {
+	it("drains queued URLs and clears them only after a successful submission", async () => {
+		const { drainIndexNowQueue } = await import("../src/handlers/indexnow.js");
+		const now = Math.floor(Date.now() / 1000);
+		await env.DB.prepare(
+			"INSERT OR REPLACE INTO indexnow_queue (url, created_at) VALUES (?, ?)"
+		)
+			.bind("https://openanthropic.com/gallery/queuetest01", now)
+			.run();
+
+		const fetchMock = vi.fn(async () => new Response("ok", { status: 200 }));
+		vi.stubGlobal("fetch", fetchMock);
+		try {
+			const result = await drainIndexNowQueue(env);
+			expect(result.submitted).toBeGreaterThanOrEqual(1);
+
+			const [target, init] = fetchMock.mock.calls[0];
+			expect(target).toBe("https://api.indexnow.org/indexnow");
+			const body = JSON.parse(init.body);
+			expect(body.host).toBe("openanthropic.com");
+			expect(body.urlList).toContain("https://openanthropic.com/gallery/queuetest01");
+			expect(body.keyLocation).toMatch(/\.txt$/);
+
+			const left = await env.DB.prepare("SELECT COUNT(*) AS n FROM indexnow_queue").first();
+			expect(Number(left.n)).toBe(0);
+		} finally {
+			vi.unstubAllGlobals();
+		}
+	});
+
+	it("keeps URLs queued when the ping fails, so the next sweep retries", async () => {
+		const { drainIndexNowQueue } = await import("../src/handlers/indexnow.js");
+		await env.DB.prepare(
+			"INSERT OR REPLACE INTO indexnow_queue (url, created_at) VALUES (?, ?)"
+		)
+			.bind("https://openanthropic.com/gallery/queuetest02", Math.floor(Date.now() / 1000))
+			.run();
+
+		const fetchMock = vi.fn(async () => {
+			throw new Error("indexnow down");
+		});
+		vi.stubGlobal("fetch", fetchMock);
+		try {
+			const result = await drainIndexNowQueue(env);
+			expect(result.submitted).toBe(0);
+			expect(result.pending).toBeGreaterThanOrEqual(1);
+			const left = await env.DB.prepare(
+				"SELECT COUNT(*) AS n FROM indexnow_queue WHERE url = ?"
+			)
+				.bind("https://openanthropic.com/gallery/queuetest02")
+				.first();
+			expect(Number(left.n)).toBe(1);
+		} finally {
+			vi.unstubAllGlobals();
+		}
+	});
+
+	it("queues the gallery URL when an owner publishes", async () => {
+		const register = await fetchWorker(
+			new Request("http://example.com/api/auth/register", {
+				method: "POST",
+				headers: {
+					"Content-Type": "application/json",
+					Origin: "http://example.com",
+					"CF-Connecting-IP": "198.51.100.81",
+				},
+				body: JSON.stringify({ email: "queue@example.com", password: "Passw0rd123" }),
+			})
+		);
+		const cookie = (register.headers.get("set-cookie") || "").split(";")[0];
+
+		const upload = await fetchWorker(
+			new Request("http://example.com/api/upload", {
+				method: "POST",
+				headers: {
+					"Content-Type": "application/json",
+					Origin: "http://example.com",
+					Cookie: cookie,
+				},
+				body: JSON.stringify({ code: "<h1>queue me</h1>", title: "Queue me" }),
+			})
+		);
+		const { id } = await upload.json();
+
+		const publish = await fetchWorker(
+			new Request(`http://example.com/api/assets/${id}/publish`, {
+				method: "POST",
+				headers: {
+					"Content-Type": "application/json",
+					Origin: "http://example.com",
+					Cookie: cookie,
+				},
+				body: JSON.stringify({ published: true }),
+			})
+		);
+		expect(publish.status).toBe(200);
+
+		const queued = await env.DB.prepare("SELECT url FROM indexnow_queue WHERE url = ?")
+			.bind(`http://example.com/gallery/${id}`)
+			.first();
+		// Production origin is https; the test worker sees http, so accept either.
+		const anyQueued = queued
+			? 1
+			: Number(
+					(
+						await env.DB.prepare(
+							"SELECT COUNT(*) AS n FROM indexnow_queue WHERE url LIKE ?"
+						)
+							.bind(`%/gallery/${id}`)
+							.first()
+					).n
+				);
+		expect(anyQueued).toBe(1);
+	});
+});

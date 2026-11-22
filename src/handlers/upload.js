@@ -14,6 +14,7 @@ import {
 } from '../security.js';
 import { screenUpload } from '../moderation.js';
 import { hideFile, logModeration, notifyAdmin, takedownAlertText } from '../moderation-ops.js';
+import { enqueueIndexNow } from './indexnow.js';
 
 function rateLimitResponse(message, retryAfter = 0) {
   return json(
@@ -273,6 +274,12 @@ export async function handleUpload(request, env) {
     }
     console.error('Upload write failed:', error);
     return json({ error: 'Storage write failed' }, 500);
+  }
+
+  // Published on upload: hand the new URL to the hourly IndexNow drain so the
+  // engines do not have to wait for the next 09:00 run.
+  if (publishRequested) {
+    await enqueueIndexNow(env, `${new URL(request.url).origin}/gallery/${id}`);
   }
 
   // Both pasted code and uploaded .html go through the same screen now: a page

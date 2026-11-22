@@ -123,10 +123,10 @@ Protected tools answer with a JSON-RPC error body plus an OAuth challenge header
 
 \`\`\`
 HTTP/1.1 401 Unauthorized
-WWW-Authenticate: Bearer resource_metadata="${origin}/.well-known/oauth-protected-resource"
+WWW-Authenticate: Bearer resource_metadata="${origin}/.well-known/oauth-protected-resource/mcp"
 Content-Type: application/json
 
-{"jsonrpc":"2.0","error":{"code":-32001,"message":"Authentication required","data":{"resource_metadata":"${origin}/.well-known/oauth-protected-resource"}},"id":2}
+{"jsonrpc":"2.0","error":{"code":-32001,"message":"Authentication required","data":{"resource_metadata":"${origin}/.well-known/oauth-protected-resource/mcp"}},"id":2}
 \`\`\`
 
 ### 5. OAuth Discovery
