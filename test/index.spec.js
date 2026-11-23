@@ -3738,3 +3738,93 @@ describe("IndexNow queue", () => {
 		expect(anyQueued).toBe(1);
 	});
 });
+
+describe("SERP text shaping", () => {
+	it("pads a short caption into the Chinese SERP band", async () => {
+		const { fitMetaDescription } = await import("../src/seo-meta.js");
+		const out = fitMetaDescription({
+			primary: "OpenA\\ · Logo 动效",
+			extras: ["作者：小张", "标签：logo、动效"],
+			lang: "zh",
+		});
+		expect(out.length).toBeGreaterThanOrEqual(50);
+		expect(out.length).toBeLessThanOrEqual(85);
+		expect(out).toContain("OpenA");
+	});
+
+	it("clips an over-long description instead of letting the SERP cut it", async () => {
+		const { fitMetaDescription } = await import("../src/seo-meta.js");
+		const long = "word ".repeat(60);
+		const out = fitMetaDescription({ primary: long, lang: "en" });
+		expect(out.length).toBeLessThanOrEqual(160);
+		expect(out.endsWith("…")).toBe(true);
+	});
+
+	it("never splits an emoji when clipping", async () => {
+		const { clipText, fitMetaDescription } = await import("../src/seo-meta.js");
+		const emoji = "𖡹𐫰᳀⌖🧿𖣓💠𖡼𖥚𒋲ⵘ𖢒𓊗𖥤🕸️𖤞𞢈𖡗⚪𑁍🝱𖢨⩩🞋⁜".repeat(4);
+
+		const clipped = clipText(emoji, 33);
+		expect(() => encodeURIComponent(clipped)).not.toThrow();
+		expect(clipped).not.toContain("\uFFFD");
+
+		const shaped = fitMetaDescription({ primary: emoji, extras: ["𖡹 another artwork"], lang: "en" });
+		expect(() => encodeURIComponent(shaped)).not.toThrow();
+		expect(shaped.length).toBeLessThanOrEqual(165);
+	});
+
+	it("leaves a description that is already in band alone", async () => {
+		const { fitMetaDescription } = await import("../src/seo-meta.js");
+		const good =
+			"A three-question worksheet on transcribing film and TV genre counts, with notes on where off-by-one totals come from.";
+		expect(fitMetaDescription({ primary: good, lang: "en" })).toBe(good);
+	});
+
+	it("shapes the description of a published work on the live gallery page", async () => {
+		const register = await fetchWorker(
+			new Request("http://example.com/api/auth/register", {
+				method: "POST",
+				headers: {
+					"Content-Type": "application/json",
+					Origin: "http://example.com",
+					"CF-Connecting-IP": "198.51.100.91",
+				},
+				body: JSON.stringify({ email: "serp@example.com", password: "Passw0rd123" }),
+			})
+		);
+		const cookie = (register.headers.get("set-cookie") || "").split(";")[0];
+
+		const upload = await fetchWorker(
+			new Request("http://example.com/api/upload", {
+				method: "POST",
+				headers: {
+					"Content-Type": "application/json",
+					Origin: "http://example.com",
+					Cookie: cookie,
+				},
+				body: JSON.stringify({ code: "<h1>tiny</h1>", title: "tiny" }),
+			})
+		);
+		const { id } = await upload.json();
+		await fetchWorker(
+			new Request(`http://example.com/api/assets/${id}/publish`, {
+				method: "POST",
+				headers: {
+					"Content-Type": "application/json",
+					Origin: "http://example.com",
+					Cookie: cookie,
+				},
+				body: JSON.stringify({ published: true }),
+			})
+		);
+
+		const page = await fetchWorker(new Request(`http://example.com/gallery/${id}`));
+		expect(page.status).toBe(200);
+		const html = await page.text();
+		const desc = (html.match(/<meta name="description" content="([^"]*)"/) || [])[1] || "";
+		// Same bands the weekly audit checks.
+		const cjk = /[\u4e00-\u9fff]/.test(desc);
+		expect(desc.length).toBeGreaterThanOrEqual(cjk ? 50 : 110);
+		expect(desc.length).toBeLessThanOrEqual(cjk ? 85 : 165);
+	});
+});

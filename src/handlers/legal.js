@@ -23,6 +23,7 @@ const CONTENT = {
     zh: {
       title: '服务条款',
       intro: `本服务条款（"条款"）规范您对 Oh My Share（${BASE_URL}）（下称"本服务"）的使用。使用本服务即表示您同意本条款。最后更新：${UPDATED}。`,
+      metaDesc: `本服务条款规范您对 Oh My Share 的使用：允许上传的内容、发布到广场的授权、禁止行为与免责声明。最后更新：${UPDATED}。`,
       sections: [
         ['服务内容', 'Oh My Share 是基于 Cloudflare Workers 构建的免费、无需注册的单文件 HTML 页面与代码片段分享工具。核心功能永久免费；可选付费方案提供加密与更高配额。'],
         ['您的内容', '您保留所上传内容的全部权利。您仅授予本服务为提供分享所必需的存储、渲染权限；当您选择发布到作品广场时，还授权公开展示，直至内容从本服务移除。'],
@@ -119,7 +120,7 @@ export function handleLegalPage(kind, request) {
   const html = renderDocument({
     lang,
     title: `${page.title} | Oh My Share`,
-    description: page.intro.slice(0, 160),
+    description: page.metaDesc || page.intro.slice(0, 160),
     robots: 'index, follow',
     canonical: `${BASE_URL}/${kind}`,
     hreflangPath: `/${kind}`,

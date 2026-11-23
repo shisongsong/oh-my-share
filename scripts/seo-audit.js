@@ -65,8 +65,10 @@ function audit(url, response, html) {
     .split(/\s+/)
     .filter((token) => token.length > 1).length;
 
-  // Chinese is denser than Latin text, so the SERP length bands differ.
-  const cjk = /[\u4e00-\u9fff]/.test(description);
+  // Dense scripts (Chinese, Japanese, Korean) fill a SERP snippet with far
+  // fewer characters than Latin text, so they get a tighter band. Testing only
+  // Chinese marked Korean pages as Latin and flagged them as short.
+  const cjk = /[\u4e00-\u9fff\u3040-\u30ff\uac00-\ud7af]/.test(description);
   const descMin = cjk ? 50 : 110;
   const descMax = cjk ? 85 : 165;
   const titleMax = cjk ? 40 : 62;

@@ -4,6 +4,7 @@ import { resolveLang, I18N } from '../i18n.js';
 import { escapeHtml, GALLERY_CSS, renderWorkCards } from './gallery.js';
 import { renderNav, accountActionHtml, breadcrumbs } from '../ui/theme.js';
 import { renderDocument } from '../ui/render-document.js';
+import { fitMetaDescription, fitTitle } from '../seo-meta.js';
 
 const LIMITS = { title: 100, content: 4000, comment: 1000 };
 
@@ -855,8 +856,14 @@ ${renderWorkCards([work], t)}
 
   const html = renderDocument({
     lang,
-    title: `${post.title || excerpt(post.content, 40)} | Oh My Share`,
-    description: excerpt(post.content),
+    title: `${fitTitle(post.title || excerpt(post.content, 40), 14)} | Oh My Share`,
+    // Same shaping as gallery pages: post bodies range from one line to several
+    // paragraphs, and the emoji-only titles must not reach <title> whole.
+    description: fitMetaDescription({
+      primary: post.content,
+      extras: [post.title, name ? (lang === 'zh' ? `作者：${name}` : `By ${name}`) : ''],
+      lang,
+    }),
     robots: 'index, follow',
     canonical: `${url.origin}/post/${encodeURIComponent(post.id)}`,
     hreflangPath: `/post/${post.id}`,

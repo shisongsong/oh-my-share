@@ -266,7 +266,7 @@ export const I18N = {
     tabWorks: '作品广场',
     discTitle: '社区讨论',
     discSubtitle: '提问、技巧分享，以及作品背后的故事',
-    discMetaDesc: 'Oh My Share 社区的讨论区——提问、分享技巧，以及每件作品背后的故事。',
+    discMetaDesc: 'Oh My Share 社区的讨论区——提问、分享使用技巧、讨论每件作品背后的故事，也可以在这里发布你的作品和想法。',
     discEmpty: '还没有讨论，来发第一帖',
     discSearchPlaceholder: '搜索讨论标题或内容…',
     discCount: '{n} 个帖子',

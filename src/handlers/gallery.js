@@ -1,5 +1,6 @@
 import { renderNav, accountActionHtml, breadcrumbs } from '../ui/theme.js';
 import { renderDocument } from '../ui/render-document.js';
+import { fitMetaDescription, fitTitle } from '../seo-meta.js';
 import { resolveLang, I18N } from '../i18n.js';
 import { getDatabase, getBucket, json } from '../security.js';
 import { getCurrentUser } from '../auth.js';
@@ -642,10 +643,20 @@ export async function handleGalleryItem(request, env, id) {
   const related = await fetchRelatedWorks(database, item, tags, now);
   // Fall back to the work's own text before the generic boilerplate, so the
   // description differs per page instead of repeating one sentence 20 times.
-  const metaDescription =
-    desc ||
-    (excerpt ? excerpt.slice(0, 78) : '') ||
-    `${title} - ${lang === 'zh' ? '在 Oh My Share 作品广场查看这个 HTML 作品的在线预览。' : 'view this HTML creation online on Oh My Share.'}`;
+  // User captions are uneven: some are 20 characters, some are a paragraph.
+  // Shape the description into the SERP band instead of shipping whichever
+  // extreme the author happened to write.
+  const metaDescription = fitMetaDescription({
+    primary: desc || excerpt || title,
+    extras: [
+      desc && excerpt ? excerpt : '',
+      item.nickname ? (lang === 'zh' ? `作者：${item.nickname}` : `By ${item.nickname}`) : '',
+      tags.length ? (lang === 'zh' ? `标签：${tags.join('、')}` : `Tags: ${tags.join(', ')}`) : '',
+    ],
+    lang,
+  });
+  // 14 characters are spent on the " | Oh My Share" suffix.
+  const metaTitle = fitTitle(title, 14);
   const date = item.published_at
     ? new Date(item.published_at * 1000).toISOString().slice(0, 10)
     : '';
@@ -728,7 +739,7 @@ export async function handleGalleryItem(request, env, id) {
 
   const html = renderDocument({
     lang,
-    title: `${title.length > 48 ? `${title.slice(0, 47).trimEnd()}…` : title} | Oh My Share`,
+    title: `${metaTitle} | Oh My Share`,
     description: metaDescription,
     robots: 'index, follow',
     canonical,
