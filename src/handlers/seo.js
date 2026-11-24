@@ -233,6 +233,35 @@ export async function handleSitemap(env) {
       });
     }
 
+    // Author hubs: one profile page per account that actually has published
+    // work. Indexable but previously unreachable from the sitemap, even though
+    // profiles are the pages that interlink an author's whole catalogue.
+    const profileOwners = await db
+      .prepare(`
+        SELECT f.owner_id AS id, MAX(f.published_at) AS last_published
+        FROM files f
+        WHERE f.owner_id IS NOT NULL
+          AND f.published_at > 0
+          AND f.reported_at IS NULL
+          AND f.encrypted = 0
+          AND (f.password_hash IS NULL OR f.password_hash = '')
+          AND (f.expires_at IS NULL OR f.expires_at = 0 OR f.expires_at > ?)
+        GROUP BY f.owner_id
+        ORDER BY last_published DESC
+        LIMIT 100
+      `)
+      .bind(Math.floor(Date.now() / 1000))
+      .all();
+
+    for (const owner of profileOwners.results || []) {
+      urls.push({
+        loc: `${BASE_URL}/u/${owner.id}`,
+        priority: '0.5',
+        changefreq: 'weekly',
+        lastmod: new Date(owner.last_published * 1000).toISOString().split('T')[0],
+      });
+    }
+
     const recentPosts = await db
       .prepare(`
         SELECT id, created_at 

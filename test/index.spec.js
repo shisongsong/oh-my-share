@@ -3828,3 +3828,92 @@ describe("SERP text shaping", () => {
 		expect(desc.length).toBeLessThanOrEqual(cjk ? 85 : 165);
 	});
 });
+
+describe("Author hub pages", () => {
+	async function authorWithPublishedWork(email, ip) {
+		const register = await fetchWorker(
+			new Request("http://example.com/api/auth/register", {
+				method: "POST",
+				headers: {
+					"Content-Type": "application/json",
+					Origin: "http://example.com",
+					"CF-Connecting-IP": ip,
+				},
+				body: JSON.stringify({ email, password: "Passw0rd123" }),
+			})
+		);
+		expect(register.status).toBe(201);
+		const cookie = (register.headers.get("set-cookie") || "").split(";")[0];
+		const user = await env.DB.prepare("SELECT id FROM users WHERE email = ?").bind(email).first();
+
+		const upload = await fetchWorker(
+			new Request("http://example.com/api/upload", {
+				method: "POST",
+				headers: {
+					"Content-Type": "application/json",
+					Origin: "http://example.com",
+					Cookie: cookie,
+				},
+				body: JSON.stringify({ code: "<h1>hub work</h1>", title: "Hub work" }),
+			})
+		);
+		const { id } = await upload.json();
+		await fetchWorker(
+			new Request(`http://example.com/api/assets/${id}/publish`, {
+				method: "POST",
+				headers: {
+					"Content-Type": "application/json",
+					Origin: "http://example.com",
+					Cookie: cookie,
+				},
+				body: JSON.stringify({ published: true }),
+			})
+		);
+		return { user, cookie, workId: id };
+	}
+
+	it("gives an author hub a SERP-sized description built from the works, not the bio", async () => {
+		const { user } = await authorWithPublishedWork("hub@example.com", "198.51.100.101");
+
+		const page = await fetchWorker(new Request(`http://example.com/u/${user.id}`));
+		expect(page.status).toBe(200);
+		const html = await page.text();
+
+		const desc = (html.match(/<meta name="description" content="([^"]*)"/) || [])[1] || "";
+		const cjk = /[\u4e00-\u9fff]/.test(desc);
+		expect(desc.length).toBeGreaterThanOrEqual(cjk ? 50 : 110);
+		expect(desc.length).toBeLessThanOrEqual(cjk ? 85 : 165);
+		expect(desc).toContain("Hub work");
+
+		const title = (html.match(/<title>([\s\S]*?)<\/title>/) || [])[1] || "";
+		expect(title.length).toBeLessThanOrEqual(cjk ? 40 : 62);
+		expect(html).toContain('ProfilePage');
+	});
+
+	it("submits author hubs in the sitemap only when they have published work", async () => {
+		const { user } = await authorWithPublishedWork("hub2@example.com", "198.51.100.102");
+
+		// An account with no published work stays out.
+		await fetchWorker(
+			new Request("http://example.com/api/auth/register", {
+				method: "POST",
+				headers: {
+					"Content-Type": "application/json",
+					Origin: "http://example.com",
+					"CF-Connecting-IP": "198.51.100.103",
+				},
+				body: JSON.stringify({ email: "emptyhub@example.com", password: "Passw0rd123" }),
+			})
+		);
+		const empty = await env.DB.prepare("SELECT id FROM users WHERE email = ?")
+			.bind("emptyhub@example.com")
+			.first();
+
+		const sitemap = await fetchWorker(new Request("http://example.com/sitemap.xml"));
+		expect(sitemap.status).toBe(200);
+		const xml = await sitemap.text();
+
+		expect(xml).toContain(`/u/${user.id}`);
+		expect(xml).not.toContain(`/u/${empty.id}`);
+	});
+});

@@ -4,6 +4,7 @@ import { resolveLang, I18N } from '../i18n.js';
 import { getDatabase, json } from '../security.js';
 import { getCurrentUser, isSameOriginRequest } from '../auth.js';
 import { escapeHtml, renderWorkCards, GALLERY_CSS } from './gallery.js';
+import { fitMetaDescription, fitTitle } from '../seo-meta.js';
 
 const BASE_URL = 'https://openanthropic.com';
 
@@ -336,17 +337,52 @@ export async function handleProfilePage(request, env, userId) {
     mainEntity: { '@type': 'Person', name: displayName, url: `${url.origin}/u/${user.id}` },
   };
 
+  // Profile pages are the only hub that groups one author's works, and they get
+  // real readers (25 confirmed reads/week, 45% of sessions). The description used
+  // to be the raw bio — four characters for the busiest author — so shape it
+  // from the works instead of shipping whatever the bio happened to be.
+  const workTitles = items
+    .slice(0, 3)
+    .map((item) => item.title || item.filename)
+    .filter(Boolean);
+  const profileDescription = fitMetaDescription({
+    primary: user.bio || '',
+    extras: [
+      lang === 'zh' ? `${displayName} 的个人主页` : `${displayName} on Oh My Share`,
+      items.length
+        ? lang === 'zh'
+          ? `已发布 ${items.length} 件作品`
+          : `${items.length} published work(s)`
+        : '',
+      workTitles.length
+        ? lang === 'zh'
+          ? `作品包括：${workTitles.join('、')}`
+          : `Works include: ${workTitles.join(', ')}`
+        : '',
+      postItems.length
+        ? lang === 'zh'
+          ? `${postItems.length} 条社区讨论`
+          : `${postItems.length} discussion post(s)`
+        : '',
+    ],
+    lang,
+  });
+  const profileTitle = fitTitle(
+    items.length ? `${displayName}${lang === 'zh' ? ' 的作品' : "'s works"}` : displayName,
+    14
+  );
+
   const html = renderDocument({
     lang,
-    title: `${displayName} | Oh My Share`,
-    description: (user.bio || '').slice(0, 160) || `${displayName} on Oh My Share`,
+    title: `${profileTitle} | Oh My Share`,
+    description: profileDescription,
     robots: 'index, follow',
     canonical: `${url.origin}/u/${esc(user.id)}`,
     hreflangPath: `/u/${user.id}`,
     jsonLd: profileJsonLd,
     og: true,
     ogType: 'profile',
-    ogTitle: `${displayName} | Oh My Share`,
+    ogTitle: `${profileTitle} | Oh My Share`,
     ogImage: `${url.origin}/avatar/${esc(user.id)}.svg`,
     styles: [GALLERY_CSS, PROFILE_CSS],
     nav,
