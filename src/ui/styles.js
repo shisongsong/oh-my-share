@@ -1812,4 +1812,14 @@ input[type=file] {
 .tool-card h3 { margin: 0 0 6px; font-size: 16px; }
 .tool-card p { margin: 0; font-size: 13.5px; line-height: 1.6; color: var(--color-text-secondary); }
 
+.home-recent { padding: clamp(40px, 6vw, 72px) var(--space-5); }
+.more-recent-inner { max-width: 1000px; margin: 0 auto; }
+.home-recent-list { list-style: none; margin: 20px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+.home-recent-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; border: 1px solid var(--color-hairline); border-radius: var(--radius-card); background: var(--color-surface); padding: 12px 16px; }
+.home-recent-link { color: var(--color-text); font-weight: 600; font-size: 14px; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home-recent-link:hover { color: var(--color-accent-pink); }
+.home-recent-author { flex: none; font-size: 12px; color: var(--color-text-tertiary); text-decoration: none; }
+.home-recent-author:hover { color: var(--color-accent-pink); }
+.home-recent-more { display: inline-block; margin-top: 16px; font-size: 14px; font-weight: 600; color: var(--color-accent-strong); text-decoration: none; }
+.home-recent-more:hover { text-decoration: underline; }
 `;

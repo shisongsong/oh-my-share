@@ -3917,3 +3917,93 @@ describe("Author hub pages", () => {
 		expect(xml).not.toContain(`/u/${empty.id}`);
 	});
 });
+
+describe("Homepage internal links", () => {
+	it("links the newest published works and their authors from the homepage", async () => {
+		const register = await fetchWorker(
+			new Request("http://example.com/api/auth/register", {
+				method: "POST",
+				headers: {
+					"Content-Type": "application/json",
+					Origin: "http://example.com",
+					"CF-Connecting-IP": "198.51.100.111",
+				},
+				body: JSON.stringify({ email: "homehub@example.com", password: "Passw0rd123" }),
+			})
+		);
+		const cookie = (register.headers.get("set-cookie") || "").split(";")[0];
+		const user = await env.DB.prepare("SELECT id FROM users WHERE email = ?")
+			.bind("homehub@example.com")
+			.first();
+		await env.DB.prepare("UPDATE users SET nickname = ? WHERE id = ?")
+			.bind("Home Author", user.id)
+			.run();
+
+		const upload = await fetchWorker(
+			new Request("http://example.com/api/upload", {
+				method: "POST",
+				headers: {
+					"Content-Type": "application/json",
+					Origin: "http://example.com",
+					Cookie: cookie,
+					"CF-Connecting-IP": "198.51.100.113",
+				},
+				body: JSON.stringify({ code: "<h1>front page work</h1>", title: "Front page work" }),
+			})
+		);
+		expect(upload.status).toBe(200);
+		const { id } = await upload.json();
+		const publish = await fetchWorker(
+			new Request(`http://example.com/api/assets/${id}/publish`, {
+				method: "POST",
+				headers: {
+					"Content-Type": "application/json",
+					Origin: "http://example.com",
+					Cookie: cookie,
+				},
+				body: JSON.stringify({ published: true }),
+			})
+		);
+		expect(publish.status).toBe(200);
+
+		const home = await fetchWorker(new Request("http://example.com/"));
+		expect(home.status).toBe(200);
+		const html = await home.text();
+		expect(html).toContain("home-recent");
+
+		// The suite shares one database and another test may have published in the
+		// same second, so assert against the work the homepage itself would pick
+		// rather than this specific id.
+		const newest = await env.DB.prepare(
+			`SELECT id FROM files
+			  WHERE published_at > 0 AND reported_at IS NULL AND encrypted = 0
+			    AND (password_hash IS NULL OR password_hash = '')
+			  ORDER BY published_at DESC, created_at DESC
+			  LIMIT 1`
+		).first();
+		expect(newest).toBeTruthy();
+		expect(html).toContain(`/gallery/${newest.id}`);
+
+		// Author hubs are linked next to works they own.
+		const owner = await env.DB.prepare("SELECT owner_id FROM files WHERE id = ?")
+			.bind(newest.id)
+			.first();
+		if (owner && owner.owner_id) {
+			expect(html).toContain(`/u/${owner.owner_id}`);
+		}
+	});
+
+	it("keeps unpublished work off the homepage", async () => {
+		const upload = await fetchWorker(
+			new Request("http://example.com/api/upload", {
+				method: "POST",
+				headers: { "Content-Type": "application/json", Origin: "http://example.com" },
+				body: JSON.stringify({ code: "<h1>not public</h1>", title: "Private draft" }),
+			})
+		);
+		const { id } = await upload.json();
+
+		const home = await fetchWorker(new Request("http://example.com/"));
+		expect(await home.text()).not.toContain(`/gallery/${id}`);
+	});
+});

@@ -13,7 +13,7 @@ function esc(value) {
 }
 
 
-export function renderPage(lang, prefill = null) {
+export function renderPage(lang, prefill = null, options = {}) {
   const t = I18N[lang] || I18N.en;
   const baseUrl = 'https://openanthropic.com';
   const canonicalUrl = lang === 'zh' ? `${baseUrl}/?lang=zh` : `${baseUrl}/`;
@@ -361,6 +361,33 @@ ${renderNav(
     </div>
   </div>
 </section>
+
+${(() => {
+  const recent = (options && options.recent) || [];
+  if (!recent.length) return '';
+  const cards = recent
+    .map((item) => {
+      const fallbackLabel = (lang === 'zh' ? '用户 ' : 'user ') + String(item.ownerId || '').slice(0, 6);
+      const author = item.ownerId
+        ? '<a class="home-recent-author" href="/u/' + encodeURIComponent(item.ownerId) + '">' +
+          esc(item.author || fallbackLabel) + '</a>'
+        : '';
+      return '<li class="home-recent-item"><a class="home-recent-link" href="/gallery/' +
+        encodeURIComponent(item.id) + '">' + esc(item.title) + '</a>' + author + '</li>';
+    })
+    .join('');
+  const heading = lang === 'zh' ? '最新发布' : 'Fresh from the gallery';
+  const lead = lang === 'zh'
+    ? '最近发布到作品广场的作品，点开即可查看在线预览。'
+    : 'Recently published to the gallery - open any card for a live preview.';
+  const more = lang === 'zh' ? '查看全部作品' : 'Browse all works';
+  return '<section class="home-recent" aria-labelledby="homeRecentTitle">' +
+    '<div class="more-recent-inner"><div class="more-tools-head">' +
+    '<h2 id="homeRecentTitle">' + heading + '</h2><p>' + lead + '</p></div>' +
+    '<ul class="home-recent-list">' + cards + '</ul>' +
+    '<a class="home-recent-more" href="/gallery">' + more + ' &rarr;</a>' +
+    '</div></section>';
+})()}
 
 <!-- Footer -->
 ${renderFooter(lang)}
