@@ -3240,6 +3240,9 @@ describe("Admin takedown box", () => {
 		const panelHtml = await panel.text();
 		expect(panelHtml).toContain("安全与下架");
 		expect(panelHtml).toContain("访问质量");
+		// read/real is what distinguishes a browser-headed headless client from a
+		// person, so the dashboard must show it next to the visit counts.
+		expect(panelHtml).toContain("阅读/有效");
 		expect(panelHtml).toContain("/api/admin/content");
 		expect(panelHtml).toContain("quickdown001");
 

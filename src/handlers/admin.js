@@ -130,6 +130,9 @@ const ADMIN_TXT = {
     trafficSplitNote: '疑似脚本/爬虫/自检明细：',
     trafficNoData: '这个时间段还没有请求数据。',
     trafficRealShare: '有效占比',
+    trafficReadShare: '阅读/有效',
+    trafficRobots: '疑似机器',
+    trafficLowReadNote: '某天「阅读/有效」明显偏低（<10% 且有效≥50）时标记为疑似机器：带浏览器头的无头请求会把「有效」抬高，但不会真的渲染页面。',
   },
   en: {
     title: 'Admin',
@@ -226,6 +229,9 @@ const ADMIN_TXT = {
     trafficSplitNote: 'Split:',
     trafficNoData: 'No request data for this window.',
     trafficRealShare: 'Real share',
+    trafficReadShare: 'Read/real',
+    trafficRobots: 'likely bots',
+    trafficLowReadNote: 'A day is flagged as likely automated when "read/real" drops below 10% with at least 50 real visits: headless clients with browser headers inflate "real" without ever rendering a page.',
   },
 };
 
@@ -639,6 +645,9 @@ export async function handleAdminPage(request, env) {
 </tr>`;
   });
 
+  // "Real" only means the request carried browser headers; a headless client
+  // sends those too. The read beacon is the honest denominator, so a day whose
+  // read rate collapses is flagged instead of being read as audience growth.
   const trafficRows = trafficDays
     .filter((row) => row.total > 0)
     .slice()
@@ -646,6 +655,8 @@ export async function handleAdminPage(request, env) {
     .map((row) => {
       const invalid = row.scripted + row.crawler + row.selfcheck;
       const pct = row.total ? Math.round((row.real / row.total) * 1000) / 10 : 0;
+      const readRate = row.real ? Math.round((row.reads / row.real) * 100) : 0;
+      const suspicious = row.real >= 50 && readRate < 10;
       return `<tr>
   <td>${escapeHtml(row.day)}</td>
   <td>${row.total}</td>
@@ -653,6 +664,7 @@ export async function handleAdminPage(request, env) {
   <td>${row.partial}</td>
   <td>${invalid}</td>
   <td>${row.reads}</td>
+  <td>${readRate}%${suspicious ? ` <span class="admin-badge">${escapeHtml(a.trafficRobots)}</span>` : ''}</td>
   <td>${pct}%</td>
 </tr>`;
     });
@@ -728,11 +740,12 @@ export async function handleAdminPage(request, env) {
     <p class="admin-foot">${escapeHtml(a.trafficYesterday)} ${escapeHtml(trafficYesterday.day)} · ${escapeHtml(a.trafficTotal)} ${trafficYesterday.total} · ${escapeHtml(a.trafficReal)} ${trafficYesterday.real} · ${escapeHtml(a.trafficInvalid)} ${trafficYesterday.scripted + trafficYesterday.crawler + trafficYesterday.selfcheck} · ${escapeHtml(a.trafficReads)} ${trafficYesterday.reads}</p>
     <p class="admin-foot">${escapeHtml(a.trafficSplitNote)} ${escapeHtml(a.trafficPartial)} ${trafficWeek.partial} · ${escapeHtml(a.trafficInvalid)} = ${trafficWeek.scripted} + ${trafficWeek.crawler} + ${trafficWeek.selfcheck}</p>
     ${renderTable(
-      [a.trafficDay, a.trafficTotal, a.trafficReal, a.trafficPartial, a.trafficInvalid, a.trafficReads, a.trafficRealShare],
+      [a.trafficDay, a.trafficTotal, a.trafficReal, a.trafficPartial, a.trafficInvalid, a.trafficReads, a.trafficReadShare, a.trafficRealShare],
       trafficRows,
       a.trafficNoData
     )}
     <p class="admin-foot">${escapeHtml(a.trafficNote)}</p>
+    <p class="admin-foot">${escapeHtml(a.trafficLowReadNote)}</p>
   </section>
   <section class="admin-section" id="security">
     <h2>${escapeHtml(a.securityHeading)}</h2>

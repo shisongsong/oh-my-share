@@ -164,20 +164,24 @@ async function main() {
   if (!trafficDays.length) {
     console.log('  no traffic_flow data yet (migration 0022 / first day of collection)');
   } else {
-    console.log('  day          req   real  invalid  unclear  reads  real%');
+    console.log('  day          req   real  invalid  unclear  reads  read/real  real%');
     const trafficSum = { total: 0, real: 0, partial: 0, scripted: 0, crawler: 0, selfcheck: 0, reads: 0 };
     for (const row of trafficDays) {
       const invalid = row.scripted + row.crawler + row.selfcheck;
       const realPct = row.total ? ((row.real / row.total) * 100).toFixed(1) : '0.0';
       for (const key of Object.keys(trafficSum)) trafficSum[key] += row[key];
+      // read/real is the honest quality signal: headless clients send browser
+      // headers and inflate "real", but they do not render the page.
+      const readRate = row.real ? `${Math.round((row.reads / row.real) * 100)}%` : '-';
       console.log(
-        `  ${row.day}  ${pad(row.total, 5)}  ${pad(row.real, 5)}  ${pad(invalid, 7)}  ${pad(row.partial, 7)}  ${pad(row.reads, 5)}  ${String(realPct).padStart(5)}%`
+        `  ${row.day}  ${pad(row.total, 5)}  ${pad(row.real, 5)}  ${pad(invalid, 7)}  ${pad(row.partial, 7)}  ${pad(row.reads, 5)}  ${String(readRate).padStart(9)}  ${String(realPct).padStart(5)}%`
       );
     }
     const invalidSum = trafficSum.scripted + trafficSum.crawler + trafficSum.selfcheck;
     const share = trafficSum.total ? ((trafficSum.real / trafficSum.total) * 100).toFixed(1) : '0.0';
+    const sumReadRate = trafficSum.real ? `${Math.round((trafficSum.reads / trafficSum.real) * 100)}%` : '-';
     console.log(
-      `  ${String(`合计 ${trafficDays.length}d`).padEnd(11)}  ${pad(trafficSum.total, 5)}  ${pad(trafficSum.real, 5)}  ${pad(invalidSum, 7)}  ${pad(trafficSum.partial, 7)}  ${pad(trafficSum.reads, 5)}  ${String(share).padStart(5)}%`
+      `  ${String(`合计 ${trafficDays.length}d`).padEnd(11)}  ${pad(trafficSum.total, 5)}  ${pad(trafficSum.real, 5)}  ${pad(invalidSum, 7)}  ${pad(trafficSum.partial, 7)}  ${pad(trafficSum.reads, 5)}  ${String(sumReadRate).padStart(9)}  ${String(share).padStart(5)}%`
     );
     console.log(
       `  → invalid split: scripted ${trafficSum.scripted} + crawler ${trafficSum.crawler} + selfcheck ${trafficSum.selfcheck}`
