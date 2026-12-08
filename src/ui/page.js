@@ -115,7 +115,7 @@ ${seoMeta}
   ]
 }
 </script>
-<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js" defer></script>
 <style>${STYLES}</style>
 </head>
 <body>
