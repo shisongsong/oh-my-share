@@ -534,7 +534,35 @@ function H() {
 	document.getElementById("imageModal").classList.remove("active");
 }
 function U() {
-	document.getElementById("imgBtn").addEventListener("click", () => {
+	let e = document.getElementById("shareBtn");
+	e && e.addEventListener("click", async () => {
+		let t = document.getElementById("resultUrl"), n = t && t.value;
+		if (!n) return;
+		let i = n;
+		try {
+			let e = new URL(n, location.origin);
+			e.searchParams.set("utm_source", "share"), e.searchParams.set("utm_medium", "result"), e.searchParams.set("utm_campaign", "creator"), i = e.toString();
+		} catch {}
+		if (navigator.share) try {
+			await navigator.share({
+				title: document.title,
+				text: document.title,
+				url: i
+			});
+			return;
+		} catch (e) {
+			if (e && e.name === "AbortError") return;
+		}
+		try {
+			await navigator.clipboard.writeText(i);
+			let t = e.textContent;
+			e.textContent = r("copiedBtn"), e.classList.add("copied"), setTimeout(() => {
+				e.textContent = t, e.classList.remove("copied");
+			}, 2e3);
+		} catch {
+			alert(r("errCopy"));
+		}
+	}), document.getElementById("imgBtn").addEventListener("click", () => {
 		let e = document.getElementById("resultUrl");
 		e.value && B(e.value);
 	}), document.getElementById("downloadBtn").addEventListener("click", V), document.getElementById("imageModal").addEventListener("click", (e) => {

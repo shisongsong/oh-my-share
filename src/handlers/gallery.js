@@ -619,7 +619,145 @@ async function fetchRelatedWorks(database, item, tags, now, limit = 6) {
   }
 }
 
-const DETAIL_CSS_EXTRA = '';
+const DETAIL_CSS_EXTRA = `
+.g-share {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 18px 0 4px;
+  padding: 12px;
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-2);
+}
+.g-share-label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--color-text-tertiary);
+  margin-right: 2px;
+}
+.g-share-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 11px;
+  border: 1px solid var(--color-hairline-strong);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1;
+  text-decoration: none;
+  cursor: pointer;
+  transition: border-color var(--duration-fast) ease, color var(--duration-fast) ease, background var(--duration-fast) ease;
+}
+.g-share-btn:hover {
+  border-color: var(--color-accent-strong);
+  color: var(--color-accent-strong);
+  background: var(--color-surface);
+}
+.g-share-btn:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+.g-share-btn[hidden] { display: none; }
+.g-share-btn[data-copied="true"] {
+  border-color: var(--color-accent-strong);
+  color: var(--color-accent-strong);
+  background: var(--color-fill);
+}
+.g-share-icon {
+  display: inline-flex;
+  width: 15px;
+  height: 15px;
+  color: currentColor;
+  flex: none;
+}
+.g-share-icon svg { width: 100%; height: 100%; display: block; }
+.g-share-status {
+  flex: 1 1 150px;
+  min-height: 16px;
+  font-size: 12px;
+  color: var(--color-accent-strong);
+  text-align: right;
+}
+@media (max-width: 600px) {
+  .g-share { padding: 10px; gap: 6px; }
+  .g-share-label { flex-basis: 100%; }
+  .g-share-status { flex-basis: 100%; text-align: left; }
+}
+`;
+
+const SHARE_SCRIPT = `
+(function () {
+  var root = document.querySelector('[data-share]');
+  if (!root) return;
+  var url = root.getAttribute('data-share-url');
+  var title = root.getAttribute('data-share-title');
+  var copiedLabel = root.getAttribute('data-copied-label');
+  var copiedStatus = root.getAttribute('data-copied-status');
+  var status = root.querySelector('[data-share-status]');
+  var copy = root.querySelector('[data-share-copy]');
+  var copyLabel = copy && copy.querySelector('[data-share-copy-label]');
+  var native = root.querySelector('[data-share-native]');
+  var timer;
+
+  function setStatus(text) {
+    if (!status) return;
+    status.textContent = text || '';
+    clearTimeout(timer);
+    if (text) timer = setTimeout(function () { status.textContent = ''; }, 2600);
+  }
+
+  function fallbackCopy() {
+    var area = document.createElement('textarea');
+    area.value = url;
+    area.setAttribute('readonly', '');
+    area.style.position = 'fixed';
+    area.style.opacity = '0';
+    document.body.appendChild(area);
+    area.select();
+    try { document.execCommand('copy'); } catch (e) {}
+    area.remove();
+  }
+
+  if (native) {
+    native.hidden = !navigator.share;
+    native.addEventListener('click', function () {
+      if (!navigator.share) return;
+      navigator.share({ title: title, text: title, url: url }).catch(function () {});
+    });
+  }
+
+  if (copy) {
+    copy.addEventListener('click', function () {
+      var done = function () {
+        copy.setAttribute('data-copied', 'true');
+        if (copyLabel) copyLabel.textContent = copiedLabel;
+        setStatus(copiedStatus);
+        setTimeout(function () {
+          copy.removeAttribute('data-copied');
+          if (copyLabel) copyLabel.textContent = copy.getAttribute('data-copy-label');
+        }, 2200);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(done).catch(function () {
+          fallbackCopy();
+          done();
+        });
+      } else {
+        fallbackCopy();
+        done();
+      }
+    });
+  }
+})();
+`;
 
 export async function handleGalleryItem(request, env, id) {
   if (!id || !/^[a-z0-9-]{1,64}$/i.test(id)) {
@@ -692,6 +830,22 @@ export async function handleGalleryItem(request, env, id) {
 
   const canonical = `${url.origin}/gallery/${id}`;
   const escTitle = escapeHtml(title);
+  const shareUrl = new URL(canonical);
+  if (lang === 'zh') shareUrl.searchParams.set('lang', 'zh');
+  shareUrl.searchParams.set('utm_source', 'share');
+  shareUrl.searchParams.set('utm_medium', 'gallery');
+  shareUrl.searchParams.set('utm_campaign', 'creator');
+  const shareUrlText = shareUrl.toString();
+  const shareText = title;
+  const shareHtml = `<div class="g-share" data-share data-share-url="${escapeHtml(shareUrlText)}" data-share-title="${escapeHtml(shareText)}" data-copied-label="${escapeHtml(t.galleryShareCopied)}" data-copied-status="${escapeHtml(t.galleryShareStatus)}">
+  <span class="g-share-label">${escapeHtml(t.galleryShare)}</span>
+  <button class="g-share-btn" type="button" data-share-native hidden><span class="g-share-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><circle cx="18" cy="5" r="2.5" stroke="currentColor" stroke-width="1.6"/><circle cx="6" cy="12" r="2.5" stroke="currentColor" stroke-width="1.6"/><circle cx="18" cy="19" r="2.5" stroke="currentColor" stroke-width="1.6"/><path d="m8.2 10.8 7.6-4.4M8.2 13.2l7.6 4.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span><span>${escapeHtml(t.galleryShareNative)}</span></button>
+  <button class="g-share-btn" type="button" data-share-copy data-copy-label="${escapeHtml(t.galleryShareCopy)}"><span class="g-share-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><rect x="8" y="8" width="11" height="11" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M5 16H4.8A1.8 1.8 0 0 1 3 14.2V4.8A1.8 1.8 0 0 1 4.8 3h9.4A1.8 1.8 0 0 1 16 4.8V5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span><span data-share-copy-label>${escapeHtml(t.galleryShareCopy)}</span></button>
+  <a class="g-share-btn" href="https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText)}&amp;url=${encodeURIComponent(shareUrlText)}" target="_blank" rel="noopener nofollow">X</a>
+  <a class="g-share-btn" href="https://wa.me/?text=${encodeURIComponent(`${shareText} ${shareUrlText}`)}" target="_blank" rel="noopener nofollow">WhatsApp</a>
+  <a class="g-share-btn" href="https://t.me/share/url?url=${encodeURIComponent(shareUrlText)}&amp;text=${encodeURIComponent(shareText)}" target="_blank" rel="noopener nofollow">Telegram</a>
+  <span class="g-share-status" data-share-status role="status" aria-live="polite"></span>
+</div>`;
 
   const detailJsonLd = {
     '@context': 'https://schema.org',
@@ -766,6 +920,7 @@ export async function handleGalleryItem(request, env, id) {
   </div>
   ${tagsHtml ? `<div class="g-detail-tags">${tagsHtml}</div>` : ''}
   ${desc ? `<p class="g-detail-desc">${escapeHtml(desc)}</p>` : ''}
+  ${shareHtml}
   <iframe class="g-detail-frame" src="/view/${encodeURIComponent(id)}" sandbox="allow-scripts allow-forms allow-popups allow-modals" loading="lazy" title="${escTitle}"></iframe>
   <p class="g-detail-note">${escapeHtml(t.galleryPreviewNote)}</p>
   ${excerptHtml}
@@ -775,9 +930,10 @@ export async function handleGalleryItem(request, env, id) {
     <a class="g-btn" rel="nofollow" href="/remix/${encodeURIComponent(id)}">${escapeHtml(t.galleryRemix)}</a>
     <a class="g-btn danger" rel="nofollow" href="/abuse?id=${encodeURIComponent(id)}">${escapeHtml(t.galleryReport)}</a>
   </div>
+  <p class="g-detail-note"><a href="/?utm_source=gallery_detail" style="color:var(--color-accent-strong);text-decoration:none;">${escapeHtml(t.galleryPublishOwn)}</a></p>
 ${renderCommentsSection(comments, t, { viewerId: viewer ? viewer.id : null, targetType: 'work', targetId: id })}
 </main>`,
-    scripts: [COMMUNITY_SCRIPT],
+    scripts: [COMMUNITY_SCRIPT, SHARE_SCRIPT],
   });
 
   return new Response(html, {

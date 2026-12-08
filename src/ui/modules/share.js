@@ -109,6 +109,45 @@ export function closeImageModal() {
 }
 
 export function initShare() {
+  const shareBtn = document.getElementById('shareBtn');
+  if (shareBtn) {
+    shareBtn.addEventListener('click', async () => {
+      const urlInput = document.getElementById('resultUrl');
+      const rawUrl = urlInput && urlInput.value;
+      if (!rawUrl) return;
+      let url = rawUrl;
+      try {
+        const shared = new URL(rawUrl, location.origin);
+        shared.searchParams.set('utm_source', 'share');
+        shared.searchParams.set('utm_medium', 'result');
+        shared.searchParams.set('utm_campaign', 'creator');
+        url = shared.toString();
+      } catch {}
+
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: document.title, text: document.title, url });
+          return;
+        } catch (error) {
+          if (error && error.name === 'AbortError') return;
+        }
+      }
+
+      try {
+        await navigator.clipboard.writeText(url);
+        const label = shareBtn.textContent;
+        shareBtn.textContent = t('copiedBtn');
+        shareBtn.classList.add('copied');
+        setTimeout(() => {
+          shareBtn.textContent = label;
+          shareBtn.classList.remove('copied');
+        }, 2000);
+      } catch {
+        alert(t('errCopy'));
+      }
+    });
+  }
+
   document.getElementById('imgBtn').addEventListener('click', () => {
     const urlInput = document.getElementById('resultUrl');
     if (urlInput.value) generateShareImage(urlInput.value);

@@ -280,7 +280,8 @@ ${renderNav(
             <button class="action-btn" id="copyBtn" data-i18n="copyBtn">${t.copyBtn}</button>
           </div>
           <div class="result-actions">
-            <button class="action-btn primary" id="imgBtn" data-i18n="btnImage">${t.btnImage}</button>
+            <button class="action-btn primary" id="shareBtn" data-i18n="shareBtn">${t.shareBtn}</button>
+            <button class="action-btn" id="imgBtn" data-i18n="btnImage">${t.btnImage}</button>
             <button class="action-btn" onclick="location.reload()" data-i18n="newShare">${t.newShare}</button>
           </div>
         </div>
@@ -317,12 +318,12 @@ ${renderNav(
         <figcaption data-i18n="badgeLight">${t.badgeLight}</figcaption>
         <div class="badge-stage">
           <div class="demo-badge" role="group" aria-label="Oh My Share badge">
-            <a class="demo-badge-brand" href="/">
+            <a class="demo-badge-brand" href="/?utm_source=badge_demo">
               <span class="demo-badge-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M5 4.5h9L19 9v10.5H5z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M14 4.5V9h5" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></span>
               <span class="demo-badge-text">Made with <b>Oh My Share</b></span>
             </a>
             <span class="demo-badge-div" aria-hidden="true"></span>
-            <a class="demo-badge-link" href="/?auth=register&amp;utm_source=badge" data-i18n="badgeCta">${t.badgeCta}</a>
+            <a class="demo-badge-link" href="/?auth=register&amp;utm_source=badge_demo" data-i18n="badgeCta">${t.badgeCta}</a>
           </div>
         </div>
       </figure>
@@ -330,12 +331,12 @@ ${renderNav(
         <figcaption data-i18n="badgeDark">${t.badgeDark}</figcaption>
         <div class="badge-stage">
           <div class="demo-badge demo-badge-dark" role="group" aria-label="Oh My Share badge">
-            <a class="demo-badge-brand" href="/">
+            <a class="demo-badge-brand" href="/?utm_source=badge_demo">
               <span class="demo-badge-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M5 4.5h9L19 9v10.5H5z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M14 4.5V9h5" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></span>
               <span class="demo-badge-text">Made with <b>Oh My Share</b></span>
             </a>
             <span class="demo-badge-div" aria-hidden="true"></span>
-            <a class="demo-badge-link" href="/?auth=register&amp;utm_source=badge" data-i18n="badgeCta">${t.badgeCta}</a>
+            <a class="demo-badge-link" href="/?auth=register&amp;utm_source=badge_demo" data-i18n="badgeCta">${t.badgeCta}</a>
           </div>
         </div>
       </figure>
