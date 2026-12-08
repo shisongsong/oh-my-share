@@ -12,6 +12,51 @@ beforeAll(async () => {
 			PRIMARY KEY (day, placement, user_activated)
 		)`
 	).run();
+	await env.DB.prepare(
+		`CREATE TABLE IF NOT EXISTS users (
+			id TEXT PRIMARY KEY,
+			email TEXT NOT NULL UNIQUE COLLATE NOCASE,
+			password_hash TEXT NOT NULL,
+			password_salt TEXT NOT NULL,
+			created_at INTEGER NOT NULL
+		)`
+	).run();
+	await env.DB.prepare(
+		`CREATE TABLE IF NOT EXISTS sessions (
+			token_hash TEXT PRIMARY KEY,
+			user_id TEXT NOT NULL,
+			created_at INTEGER NOT NULL,
+			expires_at INTEGER NOT NULL
+		)`
+	).run();
+	await env.DB.prepare(
+		`CREATE TABLE IF NOT EXISTS subscriptions (
+			user_id TEXT PRIMARY KEY,
+			plan TEXT NOT NULL DEFAULT 'free',
+			status TEXT NOT NULL DEFAULT 'inactive',
+			provider TEXT,
+			provider_customer_id TEXT,
+			provider_subscription_id TEXT,
+			current_period_end INTEGER,
+			created_at INTEGER NOT NULL,
+			updated_at INTEGER NOT NULL
+		)`
+	).run();
+	await env.DB.prepare(
+		`CREATE TABLE IF NOT EXISTS referrals (
+			id INTEGER PRIMARY KEY AUTOINCREMENT,
+			inviter_id TEXT NOT NULL,
+			invitee_id TEXT NOT NULL UNIQUE,
+			created_at INTEGER NOT NULL
+		)`
+	).run();
+	await env.DB.prepare(
+		`CREATE TABLE IF NOT EXISTS rate_limits (
+			key TEXT PRIMARY KEY,
+			count INTEGER NOT NULL DEFAULT 0,
+			expires_at INTEGER NOT NULL
+		)`
+	).run();
 });
 
 async function fetchWorker(request) {
@@ -67,5 +112,54 @@ describe("Badge click attribution", () => {
 		expect(target.searchParams.get("utm_medium")).toBe("shared");
 		expect(target.searchParams.get("auth")).toBe("register");
 		expect(target.searchParams.get("lang")).toBe("zh");
+	});
+});
+
+describe("Referral rewards", () => {
+	it("gives the invitee a longer trial and extends the inviter", async () => {
+		const now = Math.floor(Date.now() / 1000);
+		const inviterId = "inviter-test-1";
+		await env.DB.prepare(
+			"INSERT OR IGNORE INTO users (id, email, password_hash, password_salt, created_at) VALUES (?, ?, ?, ?, ?)"
+		)
+			.bind(inviterId, "inviter@example.com", "hash", "salt", now)
+			.run();
+		await env.DB.prepare(
+			"INSERT OR REPLACE INTO subscriptions (user_id, plan, status, current_period_end, created_at, updated_at) VALUES (?, 'paid', 'trialing', ?, ?, ?)"
+		)
+			.bind(inviterId, now + 3 * 86400, now, now)
+			.run();
+
+		const response = await fetchWorker(
+			new Request("http://example.com/api/auth/register", {
+				method: "POST",
+				headers: { "Content-Type": "application/json", Origin: "http://example.com" },
+				body: JSON.stringify({
+					email: "invitee@example.com",
+					password: "correct horse battery",
+					ref: inviterId,
+				}),
+			})
+		);
+		expect(response.status).toBe(201);
+
+		const referral = await env.DB.prepare(
+			"SELECT inviter_id, invitee_id FROM referrals WHERE inviter_id = ?"
+		)
+			.bind(inviterId)
+			.first();
+		expect(referral).toBeTruthy();
+		const invitee = await env.DB.prepare(
+			"SELECT current_period_end FROM subscriptions WHERE user_id = ?"
+		)
+			.bind(referral.invitee_id)
+			.first();
+		const inviter = await env.DB.prepare(
+			"SELECT current_period_end FROM subscriptions WHERE user_id = ?"
+		)
+			.bind(inviterId)
+			.first();
+		expect(Number(invitee.current_period_end)).toBeGreaterThan(now + 9 * 86400);
+		expect(Number(inviter.current_period_end)).toBeGreaterThan(now + 9 * 86400);
 	});
 });

@@ -1,5 +1,6 @@
 import { CONFIG } from '../config.js';
-import { hasPaidEntitlement, startTrialSubscription} from '../entitlements.js';
+import { hasPaidEntitlement, startTrialSubscription } from '../entitlements.js';
+import { normalizeReferralCode, recordReferral } from '../referrals.js';
 import {
   createSession,
   getCurrentUser,
@@ -50,6 +51,7 @@ async function readCredentials(request) {
     return {
       email: formData.get('email'),
       password: formData.get('password'),
+      ref: formData.get('ref'),
     };
   } catch {
     return null;
@@ -82,6 +84,7 @@ export async function handleRegister(request, env) {
   const credentials = await readCredentials(request);
   const email = normalizeEmail(credentials?.email);
   const password = credentials?.password;
+  const referralCode = normalizeReferralCode(credentials?.ref);
   if (!email || !validatePassword(password)) return invalidCredentialsResponse();
 
   const database = getDatabase(env);
@@ -96,6 +99,9 @@ export async function handleRegister(request, env) {
   const id = crypto.randomUUID();
   const passwordData = await hashPassword(password);
   const createdAt = Math.floor(Date.now() / 1000);
+  const inviter = referralCode
+    ? await database.prepare('SELECT id FROM users WHERE id = ?').bind(referralCode).first()
+    : null;
 
   await database
     .prepare(
@@ -105,7 +111,10 @@ export async function handleRegister(request, env) {
     .bind(id, email, passwordData.hash, passwordData.salt, createdAt)
     .run();
 
-  await startTrialSubscription(env, id, createdAt);
+  await startTrialSubscription(env, id, createdAt, inviter ? 10 : 3);
+  if (inviter) {
+    await recordReferral(env, inviter.id, id, createdAt);
+  }
 
   const session = await createSession(request, env, id);
   return userResponse({ id, email }, 201, session);

@@ -431,6 +431,15 @@ ${renderFooter(lang)}
     </div>
     <div id="accountView" hidden>
       <p class="account-email" id="accountEmail"></p>
+      <div class="asset-section invite-section">
+        <h3 class="account-heading" data-i18n="inviteTitle"></h3>
+        <p class="option-hint" data-i18n="inviteHint"></p>
+        <div class="result-url">
+          <input type="text" id="inviteUrl" readonly>
+          <button class="action-btn" id="copyInviteBtn" type="button" data-i18n="copyBtn"></button>
+        </div>
+        <button class="action-btn primary" id="shareInviteBtn" type="button" data-i18n="shareBtn"></button>
+      </div>
       <button class="action-btn" id="logoutBtn" type="button" data-i18n="logoutBtn"></button>
       <div class="asset-section">
         <h3 class="account-heading" data-i18n="assetsTitle"></h3>

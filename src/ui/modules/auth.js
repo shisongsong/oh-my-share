@@ -25,6 +25,15 @@ export function renderAccount() {
     authView.hidden = true;
     accountView.hidden = false;
     document.getElementById('accountEmail').textContent = state.user.email;
+    const inviteInput = document.getElementById('inviteUrl');
+    if (inviteInput) {
+      const invite = new URL('/', location.origin);
+      invite.searchParams.set('auth', 'register');
+      invite.searchParams.set('ref', state.user.id);
+      invite.searchParams.set('utm_source', 'invite');
+      invite.searchParams.set('utm_medium', 'account');
+      inviteInput.value = invite.toString();
+    }
     loadAssets();
   } else {
     accountButton.textContent = t('accountBtn');
@@ -84,10 +93,15 @@ export async function submitAuth(event) {
   message.textContent = '';
 
   try {
-    const data = await post('/api/auth/' + state.authMode, {
+    const body = {
       email: document.getElementById('authEmail').value,
       password: document.getElementById('authPassword').value,
-    });
+    };
+    if (state.authMode === 'register') {
+      const ref = new URLSearchParams(location.search).get('ref');
+      if (ref) body.ref = ref;
+    }
+    const data = await post('/api/auth/' + state.authMode, body);
     state.user = data.user;
     state.canEncrypt = false;
     await loadCurrentUser();
@@ -126,6 +140,8 @@ export function initAuth() {
     document.getElementById('authMessage').textContent = '';
   });
   document.getElementById('logoutBtn').addEventListener('click', logout);
+  document.getElementById('copyInviteBtn').addEventListener('click', copyInvite);
+  document.getElementById('shareInviteBtn').addEventListener('click', shareInvite);
   document.getElementById('encryptToggle').addEventListener('change', updateEncryptionControls);
   document.getElementById('keyMode').addEventListener('change', updateEncryptionControls);
   document.getElementById('accountModal').addEventListener('click', (event) => {
@@ -150,4 +166,38 @@ export function initAuth() {
       openAccountModal();
     }
   });
+}
+
+function inviteValue() {
+  return document.getElementById('inviteUrl')?.value || '';
+}
+
+async function copyInvite() {
+  const value = inviteValue();
+  if (!value) return;
+  const button = document.getElementById('copyInviteBtn');
+  try {
+    await navigator.clipboard.writeText(value);
+    const label = button.textContent;
+    button.textContent = t('copiedBtn');
+    button.classList.add('copied');
+    setTimeout(() => {
+      button.textContent = label;
+      button.classList.remove('copied');
+    }, 1800);
+  } catch {}
+}
+
+async function shareInvite() {
+  const value = inviteValue();
+  if (!value) return;
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: t('inviteTitle'), text: t('inviteHint'), url: value });
+      return;
+    } catch (error) {
+      if (error && error.name === 'AbortError') return;
+    }
+  }
+  await copyInvite();
 }
