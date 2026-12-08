@@ -133,6 +133,10 @@ const ADMIN_TXT = {
     trafficReadShare: '阅读/浏览器特征',
     trafficRobots: '疑似机器',
     trafficLowReadNote: '某天「阅读/浏览器特征」明显偏低（<10% 且浏览器特征≥50）时标记为疑似机器：带浏览器头的无头请求会把数字抬高，但不会真的渲染页面。',
+    badgeHeading: '徽章点击',
+    badgeActivated: '用户主动点击',
+    badgePrefetched: '预取/非激活',
+    badgeHint: '只统计 /badge 路由；主动点击来自 Sec-Fetch-User，比 UTM 请求可靠，但仍不是身份证明。',
   },
   en: {
     title: 'Admin',
@@ -232,6 +236,10 @@ const ADMIN_TXT = {
     trafficReadShare: 'Read/browser-shaped',
     trafficRobots: 'likely bots',
     trafficLowReadNote: 'A day is flagged as likely automated when read/browser-shaped drops below 10% with at least 50 browser-shaped requests: headless clients with browser headers inflate that bucket without rendering a page.',
+    badgeHeading: 'Badge clicks',
+    badgeActivated: 'User-activated',
+    badgePrefetched: 'Prefetch/non-activated',
+    badgeHint: 'Only /badge redirects; activated clicks come from Sec-Fetch-User. Better than UTM requests, but still not identity.',
   },
 };
 
@@ -525,6 +533,17 @@ export async function handleAdminPage(request, env) {
 
   const trafficDays = await loadTrafficDays(database, 7);
   const trafficWeek = summarizeTraffic(trafficDays);
+  const badgeWeek = await database
+    .prepare(
+      `SELECT COALESCE(SUM(count), 0) AS total,
+              COALESCE(SUM(CASE WHEN user_activated = 1 THEN count ELSE 0 END), 0) AS activated,
+              COALESCE(SUM(CASE WHEN user_activated = 0 THEN count ELSE 0 END), 0) AS prefetched
+       FROM badge_clicks
+       WHERE day >= ?`
+    )
+    .bind(trafficDays[0].day)
+    .first()
+    .catch(() => null);
   const trafficToday = trafficDays[trafficDays.length - 1];
   const trafficYesterday = trafficDays[trafficDays.length - 2] || trafficToday;
 
@@ -736,6 +755,8 @@ export async function handleAdminPage(request, env) {
       <div class="admin-card"><dt>${escapeHtml(a.trafficWeek)} · ${escapeHtml(a.trafficReal)}</dt><dd>${trafficWeek.real}<span class="admin-sub">${trafficWeek.realPct}%</span></dd></div>
       <div class="admin-card"><dt>${escapeHtml(a.trafficWeek)} · ${escapeHtml(a.trafficInvalid)}</dt><dd>${trafficWeek.invalid}<span class="admin-sub">${trafficWeek.invalidPct}%</span></dd></div>
       <div class="admin-card"><dt>${escapeHtml(a.trafficWeek)} · ${escapeHtml(a.trafficReads)}</dt><dd>${trafficWeek.reads}<span class="admin-sub">${trafficWeek.readOfRealPct}%</span></dd></div>
+      <div class="admin-card"><dt>${escapeHtml(a.badgeHeading)} · ${escapeHtml(a.badgeActivated)}</dt><dd>${Number(badgeWeek?.activated) || 0}</dd></div>
+      <div class="admin-card"><dt>${escapeHtml(a.badgeHeading)} · ${escapeHtml(a.badgePrefetched)}</dt><dd>${Number(badgeWeek?.prefetched) || 0}</dd></div>
     </dl>
     <p class="admin-foot">${escapeHtml(a.trafficYesterday)} ${escapeHtml(trafficYesterday.day)} · ${escapeHtml(a.trafficTotal)} ${trafficYesterday.total} · ${escapeHtml(a.trafficReal)} ${trafficYesterday.real} · ${escapeHtml(a.trafficInvalid)} ${trafficYesterday.scripted + trafficYesterday.crawler + trafficYesterday.selfcheck} · ${escapeHtml(a.trafficReads)} ${trafficYesterday.reads}</p>
     <p class="admin-foot">${escapeHtml(a.trafficSplitNote)} ${escapeHtml(a.trafficPartial)} ${trafficWeek.partial} · ${escapeHtml(a.trafficInvalid)} = ${trafficWeek.scripted} + ${trafficWeek.crawler} + ${trafficWeek.selfcheck}</p>
@@ -744,6 +765,7 @@ export async function handleAdminPage(request, env) {
       trafficRows,
       a.trafficNoData
     )}
+    <p class="admin-foot">${escapeHtml(a.badgeHint)}</p>
     <p class="admin-foot">${escapeHtml(a.trafficNote)}</p>
     <p class="admin-foot">${escapeHtml(a.trafficLowReadNote)}</p>
   </section>
