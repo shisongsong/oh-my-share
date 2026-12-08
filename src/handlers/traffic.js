@@ -159,6 +159,12 @@ export function recordBotHit(request, env, response) {
   if (request.method !== 'GET') return null;
   if (!response || response.status !== 200) return null;
 
+  // A crawler hit is only comparable to a page request when it is HTML.
+  // Without this filter, favicon/JSON/XML fetches made `otherbot` look like
+  // page traffic and inflated the numbers.
+  const contentType = response.headers.get('Content-Type') || '';
+  if (!contentType.includes('text/html')) return null;
+
   const userAgent = request.headers.get('User-Agent') || '';
   const match = SEARCH_BOTS.find(([, pattern]) => pattern.test(userAgent));
   if (!match) return null;
