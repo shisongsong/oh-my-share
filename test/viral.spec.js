@@ -163,3 +163,13 @@ describe("Referral rewards", () => {
 		expect(Number(inviter.current_period_end)).toBeGreaterThan(now + 9 * 86400);
 	});
 });
+
+describe("Invite page", () => {
+	it("shows a sign-in CTA to anonymous visitors and links it from the footer", async () => {
+		const response = await fetchWorker(new Request("http://example.com/invite"));
+		expect(response.status).toBe(200);
+		const html = await response.text();
+		expect(html).toContain("Sign in to get your invite link");
+		expect(html).toContain('href="/invite"');
+	});
+});

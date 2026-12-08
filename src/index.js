@@ -21,6 +21,7 @@ import { handleAbusePage, handleReportSubmit } from './handlers/report.js';
 import { handleContactPage, handleWechatQr } from './handlers/contact.js';
 import { handleGuidesIndex, handleGuidePage } from './handlers/guides.js';
 import { handleBadgeRedirect } from './handlers/badge.js';
+import { handleInvitePage } from './handlers/invite.js';
 import { handleRobotsTxt, handleSitemap, notFoundPage } from './handlers/seo.js';
 import { handleAdminPage, handleAdminReportAction, handleAdminContentAction } from './handlers/admin.js';
 import { handleLegalPage } from './handlers/legal.js';
@@ -158,6 +159,8 @@ export default {
             'Cache-Control': 'public, max-age=86400',
           },
         });
+      } else if (url.pathname === '/invite') {
+        response = await handleInvitePage(request, env);
       } else if (url.pathname === '/badge') {
         response = await handleBadgeRedirect(request, env, ctx);
       } else if (url.pathname === '/.well-known/api-catalog') {
