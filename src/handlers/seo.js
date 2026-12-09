@@ -199,6 +199,7 @@ export async function handleSitemap(env) {
     { loc: `${BASE_URL}/privacy`, priority: '0.3', changefreq: 'yearly' },
     { loc: `${BASE_URL}/contact`, priority: '0.4', changefreq: 'monthly' },
     // Long-form guides (how-to / scenario queries)
+    { loc: `${BASE_URL}/templates`, priority: '0.8', changefreq: 'monthly' },
     { loc: `${BASE_URL}/guides`, priority: '0.7', changefreq: 'monthly' },
     ...listGuides().map((guide) => ({
       loc: `${BASE_URL}/guides/${guide.slug}`,

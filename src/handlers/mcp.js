@@ -643,10 +643,13 @@ async function handleToolCall(name, args, env, auth, ip, request, origin) {
     case 'list_assets': {
       if (!auth) return { error: 'Authentication required. Use Bearer token or login first.' };
 
+      const now = Math.floor(Date.now() / 1000);
       const { results } = await env.DB.prepare(
-        `SELECT id, kind, filename, title, tags, created_at, updated_at, expires_at, published_at, password_hash
+        `SELECT id, kind, filename, title, tags, created_at, updated_at, expires_at, published_at, password_hash,
+                (SELECT COUNT(*) FROM visits v WHERE v.file_id = files.id) AS views,
+                (SELECT COUNT(*) FROM visits v7 WHERE v7.file_id = files.id AND v7.visited_at >= ?) AS views_7d
          FROM files WHERE owner_id = ? ORDER BY created_at DESC LIMIT 50`
-      ).bind(auth.userId).all();
+      ).bind(now - 7 * 86400, auth.userId).all();
 
       return {
         assets: results.map(r => ({
@@ -660,6 +663,8 @@ async function handleToolCall(name, args, env, auth, ip, request, origin) {
           expiresAt: r.expires_at || null,
           published: Boolean(r.published_at),
           passwordProtected: Boolean(r.password_hash),
+          views: Number(r.views) || 0,
+          views7d: Number(r.views_7d) || 0,
           url: r.kind === 'site'
             ? `${origin}/s/${r.id}/`
             : `${origin}/view/${r.id}`,

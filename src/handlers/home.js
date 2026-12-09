@@ -1,6 +1,7 @@
 import { resolveLang } from '../i18n.js';
 import { renderPage } from '../ui/page.js';
 import { getDatabase } from '../security.js';
+import { getTemplate } from '../templates.js';
 
 // The homepage is the site's most-read and most-crawled page, and it used to
 // link to the gallery exactly once - no path to a single work or author. These
@@ -40,7 +41,11 @@ async function loadRecentWorks(env) {
 export async function handleHome(request, env) {
   const lang = resolveLang(request);
   const recent = await loadRecentWorks(env);
-  const html = renderPage(lang, null, { recent });
+  const template = getTemplate(new URL(request.url).searchParams.get('template'));
+  const prefill = template
+    ? { id: '', title: template.title[lang] || template.title.en, code: template.html }
+    : null;
+  const html = renderPage(lang, prefill, { recent });
 
   return new Response(html, {
     headers: {

@@ -89,8 +89,41 @@ describe('Workspace dashboard', () => {
     expect(html).toContain('工作台');
     expect(html).toContain('Workspace work');
     expect(html).toContain(`data-id="${id}"`);
+    expect(html).toContain('data-views7d=');
+    expect(html).toContain('data-select-all');
+    expect(html).toContain('data-bulkbar');
     expect(html).toContain(`/manage/${id}?token=`);
     expect(html).not.toContain('id="assetList"');
     expect(html).toContain('noindex,nofollow');
+  });
+});
+
+
+describe('Template library', () => {
+  it('lists templates with previews and links', async () => {
+    const response = await fetchWorker(new Request('http://example.com/templates?lang=zh'));
+    expect(response.status).toBe(200);
+    const html = await response.text();
+    expect(html).toContain('模板库');
+    expect(html).toContain('使用这个模板');
+    expect(html).toContain('srcdoc=');
+    expect(html).toContain('/templates/report');
+  });
+
+  it('prefills the home editor from a template', async () => {
+    const response = await fetchWorker(new Request('http://example.com/?template=report&lang=zh'));
+    expect(response.status).toBe(200);
+    const html = await response.text();
+    expect(html).toContain('id="panel-code" class="upload-panel active"');
+    expect(html).toContain('周报 / 数据摘要');
+    expect(html).toContain('noindex, nofollow');
+    expect(html).not.toContain('id="remixedFrom"');
+  });
+
+  it('serves a standalone template preview', async () => {
+    const response = await fetchWorker(new Request('http://example.com/templates/report'));
+    expect(response.status).toBe(200);
+    expect(response.headers.get('content-type')).toContain('text/html');
+    expect(await response.text()).toContain('Weekly report');
   });
 });

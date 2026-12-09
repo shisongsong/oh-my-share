@@ -24,6 +24,7 @@ import { handleBadgeRedirect } from './handlers/badge.js';
 import { handleInvitePage } from './handlers/invite.js';
 import { handleBenefitsPage } from './handlers/benefits.js';
 import { handleDashboardPage } from './handlers/dashboard.js';
+import { handleTemplatesPage, handleTemplatePreview } from './handlers/templates.js';
 import { handleSeoSpec, handleSeoSpecApi } from './handlers/seo-spec.js';
 import { handleRobotsTxt, handleSitemap, notFoundPage } from './handlers/seo.js';
 import { handleAdminPage, handleAdminReportAction, handleAdminContentAction, handleAdminPreview } from './handlers/admin.js';
@@ -168,6 +169,10 @@ export default {
         response = handleSeoSpecApi(request);
       } else if (url.pathname === '/dashboard') {
         response = await handleDashboardPage(request, env);
+      } else if (url.pathname === '/templates') {
+        response = await handleTemplatesPage(request, env);
+      } else if (url.pathname.startsWith('/templates/') && request.method === 'GET') {
+        response = handleTemplatePreview(url.pathname.slice('/templates/'.length));
       } else if (url.pathname === '/benefits') {
         response = await handleBenefitsPage(request, env);
       } else if (url.pathname === '/invite') {

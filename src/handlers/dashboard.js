@@ -49,12 +49,23 @@ const COPY = {
     site: '多文件站点',
     file: 'HTML 页面',
     viewsUnit: '次访问',
+    last7d: '近 7 天',
     created: '创建于',
     expires: '有效期至',
     permanent: '永久',
     expired: '已过期',
     password: '密码保护',
     draft: '未发布',
+    selectAll: '全选',
+    selected: '已选',
+    bulkPublish: '批量发布',
+    bulkUnpublish: '批量取消发布',
+    bulkDelete: '批量删除',
+    bulkDeleteConfirm: '确定删除选中的作品吗？删除后无法恢复。',
+    bulkDone: '已处理 {ok} 个',
+    bulkPartial: '已处理 {ok} 个，{failed} 个失败',
+    bulkWorking: '正在处理…',
+    selectOne: '选择这个作品',
     publishedLabel: '已发布',
     siteLabel: '站点',
     limit: '最多显示最近 100 个作品',
@@ -101,12 +112,23 @@ const COPY = {
     site: 'Multi-file site',
     file: 'HTML page',
     viewsUnit: 'views',
+    last7d: 'Last 7d',
     created: 'Created',
     expires: 'Expires',
     permanent: 'Permanent',
     expired: 'Expired',
     password: 'Password',
     draft: 'Draft',
+    selectAll: 'Select all',
+    selected: 'selected',
+    bulkPublish: 'Publish selected',
+    bulkUnpublish: 'Unpublish selected',
+    bulkDelete: 'Delete selected',
+    bulkDeleteConfirm: 'Delete the selected works? This cannot be undone.',
+    bulkDone: 'Processed {ok}',
+    bulkPartial: 'Processed {ok}; {failed} failed',
+    bulkWorking: 'Working...',
+    selectOne: 'Select this work',
     publishedLabel: 'Published',
     siteLabel: 'Site',
     limit: 'Showing up to the latest 100 works',
@@ -160,9 +182,16 @@ const DASHBOARD_CSS = `
 .ws-panel-hint { margin: 0; color: var(--color-text-tertiary); font-size: 12.5px; }
 .ws-count { display: inline-flex; align-items: center; min-height: 24px; padding: 0 9px; border-radius: var(--radius-pill); background: var(--color-fill); color: var(--color-text-secondary); font-size: 12px; font-weight: 700; }
 .ws-toolbar { display: flex; flex-wrap: wrap; gap: var(--space-2); padding: var(--space-4) var(--space-5); border-bottom: 1px solid var(--color-hairline); background: var(--color-surface-2); }
+.ws-select-all { display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 0 11px; border: 1px solid var(--color-hairline); border-radius: var(--radius-pill); color: var(--color-text-secondary); font-size: 12px; font-weight: 700; cursor: pointer; user-select: none; }
+.ws-select-all input { accent-color: var(--color-accent); }
 .ws-search { flex: 1 1 250px; width: auto; min-width: 0; min-height: 38px; padding: 0 13px; border: 1px solid var(--color-hairline-strong); border-radius: var(--radius-pill); background: var(--color-input); color: var(--color-text); font: inherit; font-size: 13px; }
 .ws-search:focus, .ws-select:focus { outline: none; border-color: var(--color-accent); box-shadow: var(--shadow-glow); }
 .ws-select { flex: 0 0 auto; width: auto; min-height: 38px; padding: 0 32px 0 12px; border: 1px solid var(--color-hairline-strong); border-radius: var(--radius-pill); background: var(--color-input); color: var(--color-text); font: inherit; font-size: 12.5px; cursor: pointer; }
+.ws-bulk { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; padding: 9px var(--space-5); border-bottom: 1px solid var(--color-hairline); background: rgba(79,107,82,.075); color: var(--color-text-secondary); font-size: 12px; }
+.ws-bulk[hidden] { display: none; }
+.ws-bulk strong { color: var(--color-text); }
+.ws-check { display: inline-flex; align-items: center; justify-content: center; width: 21px; height: 21px; margin-right: 2px; flex: none; }
+.ws-check input { width: 15px; height: 15px; accent-color: var(--color-accent); cursor: pointer; }
 .ws-grid { display: grid; gap: var(--space-3); padding: var(--space-4); }
 .ws-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-4); padding: var(--space-4); border: 1px solid var(--color-hairline); border-radius: var(--radius-md); background: var(--color-surface); transition: border-color var(--duration-fast) ease, box-shadow var(--duration-fast) ease; }
 .ws-card[hidden] { display: none; }
@@ -213,10 +242,27 @@ const DASHBOARD_JS = String.raw`
   const empty = root.querySelector('[data-empty]');
   const noResults = root.querySelector('[data-no-results]');
   const visibleCount = root.querySelector('[data-visible-count]');
+  const selectAll = root.querySelector('[data-select-all]');
+  const bulkBar = root.querySelector('[data-bulkbar]');
+  const selectedCount = root.querySelector('[data-selected-count]');
   const toast = root.querySelector('[data-toast]');
   let toastTimer = 0;
 
   const cards = () => Array.from(root.querySelectorAll('[data-asset-card]'));
+  const selected = () => cards().filter((card) => card.querySelector('[data-select]')?.checked);
+  const visible = () => cards().filter((card) => !card.hidden);
+
+  function syncSelection() {
+    const picked = selected();
+    if (bulkBar) bulkBar.hidden = picked.length === 0;
+    if (selectedCount) selectedCount.textContent = String(picked.length);
+    const candidates = visible();
+    if (selectAll) {
+      const all = candidates.length > 0 && candidates.every((card) => card.querySelector('[data-select]')?.checked);
+      selectAll.checked = all;
+      selectAll.indeterminate = !all && candidates.some((card) => card.querySelector('[data-select]')?.checked);
+    }
+  }
 
   function showToast(message, error) {
     if (!toast) return;
@@ -254,6 +300,7 @@ const DASHBOARD_JS = String.raw`
     if (visibleCount) visibleCount.textContent = String(shown);
     if (empty) empty.hidden = cards().length > 0;
     if (noResults) noResults.hidden = shown > 0 || cards().length === 0;
+    syncSelection();
   }
 
   function sortCards() {
@@ -368,6 +415,56 @@ const DASHBOARD_JS = String.raw`
     window.location.href = '/';
   });
 
+  root.addEventListener('change', (event) => {
+    if (event.target.matches('[data-select]')) {
+      syncSelection();
+      return;
+    }
+    if (event.target.matches('[data-select-all]')) {
+      const checked = event.target.checked;
+      visible().forEach((card) => {
+        const box = card.querySelector('[data-select]');
+        if (box) box.checked = checked;
+      });
+      syncSelection();
+    }
+  });
+
+  root.addEventListener('click', async (event) => {
+    const bulk = event.target.closest('[data-bulk-action]');
+    if (!bulk) return;
+    const cardsToApply = selected();
+    if (!cardsToApply.length) return;
+    const action = bulk.dataset.bulkAction;
+    if (action === 'delete' && !window.confirm(bulkBar.dataset.labelDeleteConfirm || 'Delete selected works?')) return;
+    const buttons = Array.from(bulkBar.querySelectorAll('button'));
+    buttons.forEach((button) => { button.disabled = true; });
+    showToast(bulkBar.dataset.labelWorking || 'Working...');
+    let ok = 0;
+    let failed = 0;
+    for (const card of cardsToApply) {
+      try {
+        const endpoint = action === 'delete'
+          ? '/api/assets/' + encodeURIComponent(card.dataset.id)
+          : '/api/assets/' + encodeURIComponent(card.dataset.id) + '/publish';
+        const response = await fetch(endpoint, {
+          method: action === 'delete' ? 'DELETE' : 'POST',
+          headers: action === 'delete' ? {} : { 'Content-Type': 'application/json' },
+          body: action === 'delete' ? undefined : JSON.stringify({ published: action === 'publish' }),
+        });
+        if (response.ok) ok += 1;
+        else failed += 1;
+      } catch {
+        failed += 1;
+      }
+    }
+    const template = failed
+      ? (bulkBar.dataset.labelPartial || 'Processed {ok}; {failed} failed')
+      : (bulkBar.dataset.labelDone || 'Processed {ok}');
+    showToast(template.replace('{ok}', String(ok)).replace('{failed}', String(failed)), failed > 0);
+    setTimeout(() => window.location.reload(), 700);
+  });
+
   search?.addEventListener('input', applyFilters);
   status?.addEventListener('change', applyFilters);
   sort?.addEventListener('change', sortCards);
@@ -406,6 +503,7 @@ function renderAssetCard(asset, copy, lang, now) {
     data-published="${published ? '1' : '0'}"
     data-created="${Number(asset.created_at) || 0}"
     data-views="${Number(asset.views) || 0}"
+    data-views7d="${Number(asset.views_7d) || 0}"
     data-title="${esc(title.toLowerCase())}"
     data-search="${esc([title, asset.filename, asset.id, asset.tags].filter(Boolean).join(' ').toLowerCase())}"
     data-url="${esc(asset.url)}"
@@ -413,6 +511,7 @@ function renderAssetCard(asset, copy, lang, now) {
     data-label-draft="${esc(copy.draft)}">
   <div class="ws-card-main">
     <div class="ws-card-top">
+      <label class="ws-check"><input type="checkbox" data-select aria-label="${esc(copy.selectOne)}"></label>
       <span class="ws-kind">${esc(isSite ? copy.site : copy.file)}</span>
       <span class="ws-badge ${statusClass}" data-status-badge>${esc(statusText)}</span>
       ${asset.password_hash ? `<span class="ws-badge password">${esc(copy.password)}</span>` : ''}
@@ -420,6 +519,7 @@ function renderAssetCard(asset, copy, lang, now) {
     <a class="ws-card-title" href="${esc(asset.url)}" target="_blank" rel="noopener noreferrer">${esc(title)}</a>
     <div class="ws-meta">
       <span>${formatNumber(asset.views, lang)} ${esc(copy.viewsUnit)}</span>
+      <span>${esc(copy.last7d)} ${formatNumber(asset.views_7d, lang)}</span>
       <span>${esc(copy.created)} ${formatDate(asset.created_at, lang)}</span>
       <span>${esc(copy.expires)} ${esc(expiryText)}</span>
     </div>
@@ -454,12 +554,13 @@ export async function handleDashboardPage(request, env) {
     const result = await env.DB.prepare(
       `SELECT f.id, f.kind, f.filename, f.encrypted, f.title, f.description, f.tags,
               f.created_at, f.edit_token, f.published_at, f.password_hash, f.expires_at,
-              (SELECT COUNT(*) FROM visits v WHERE v.file_id = f.id) AS views
+              (SELECT COUNT(*) FROM visits v WHERE v.file_id = f.id) AS views,
+              (SELECT COUNT(*) FROM visits v7 WHERE v7.file_id = f.id AND v7.visited_at >= ?) AS views_7d
          FROM files f
         WHERE f.owner_id = ?
         ORDER BY f.created_at DESC, f.id DESC
         LIMIT 100`
-    ).bind(viewer.id).all();
+    ).bind(now - 7 * 86400, viewer.id).all();
     assets = result.results || [];
   } catch (error) {
     console.error('Dashboard assets failed:', error);
@@ -516,6 +617,7 @@ export async function handleDashboardPage(request, env) {
     </div>
     <div class="ws-toolbar">
       <input class="ws-search" type="search" data-search placeholder="${esc(copy.search)}" aria-label="${esc(copy.search)}">
+      <label class="ws-select-all"><input type="checkbox" data-select-all>${esc(copy.selectAll)}</label>
       <select class="ws-select" data-filter-status aria-label="${esc(copy.filterAll)}">
         <option value="all">${esc(copy.filterAll)}</option>
         <option value="published">${esc(copy.filterPublished)}</option>
@@ -528,6 +630,12 @@ export async function handleDashboardPage(request, env) {
         <option value="views">${esc(copy.sortViews)}</option>
         <option value="name">${esc(copy.sortName)}</option>
       </select>
+    </div>
+    <div class="ws-bulk" data-bulkbar hidden data-label-done="${esc(copy.bulkDone)}" data-label-partial="${esc(copy.bulkPartial)}" data-label-working="${esc(copy.bulkWorking)}" data-label-delete-confirm="${esc(copy.bulkDeleteConfirm)}">
+      <strong data-selected-count>0</strong> ${esc(copy.selected)}
+      <button class="ws-btn" type="button" data-bulk-action="publish">${esc(copy.bulkPublish)}</button>
+      <button class="ws-btn" type="button" data-bulk-action="unpublish">${esc(copy.bulkUnpublish)}</button>
+      <button class="ws-btn ws-btn-danger" type="button" data-bulk-action="delete">${esc(copy.bulkDelete)}</button>
     </div>
     ${cards ? `<div class="ws-grid" data-asset-grid>${cards}</div>` : `<div class="ws-empty" data-empty><h3>${esc(copy.empty)}</h3><p>${esc(copy.emptyHint)}</p><a class="ws-btn ws-btn-primary" href="/">${esc(copy.emptyCta)}</a></div>`}
     <div class="ws-no-results" data-no-results>${esc(copy.noResults)}</div>

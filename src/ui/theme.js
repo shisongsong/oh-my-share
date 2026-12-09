@@ -909,6 +909,7 @@ export function renderFooter(lang) {
       <a href="/codepen-alternative" data-i18n="navAlternative">${t.navAlternative}</a>
       <a href="/ai-html-publish" data-i18n="navAiPublish">${t.navAiPublish}</a>
       <a href="/mcp-guide" data-i18n="navMcp">${t.navMcp}</a>
+      <a href="/templates" data-i18n="navTemplates">${t.navTemplates}</a>
       <a href="/guides" data-i18n="navGuides">${t.navGuides}</a>
       <a href="/invite" data-i18n="navInvite">${t.navInvite}</a>
       <a href="/benefits" data-i18n="navBenefits">${t.navBenefits}</a>

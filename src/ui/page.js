@@ -17,6 +17,7 @@ export function renderPage(lang, prefill = null, options = {}) {
   const t = I18N[lang] || I18N.en;
   const baseUrl = 'https://openanthropic.com';
   const canonicalUrl = lang === 'zh' ? `${baseUrl}/?lang=zh` : `${baseUrl}/`;
+  const hasPrefill = Boolean(prefill);
   const remixId = prefill ? String(prefill.id || '') : '';
   const remixTitle = prefill ? String(prefill.title || '') : '';
   const remixCode = prefill ? String(prefill.code || '') : '';
@@ -49,7 +50,7 @@ export function renderPage(lang, prefill = null, options = {}) {
 <link rel="icon" type="image/svg+xml" href="/icon.svg">
 <title>Oh My Share - ${t.subtitle}</title>
 ${seoMeta}
-<meta name="robots" content="${remixId ? 'noindex, nofollow' : 'index, follow'}">
+<meta name="robots" content="${hasPrefill ? 'noindex, nofollow' : 'index, follow'}">
 <meta name="google-site-verification" content="DBQv1hLP8zAfNxe33rUZVVM4ilMDoNrcpvwtJmoB03c">
 <link rel="canonical" href="${canonicalUrl}">
 <meta property="og:site_name" content="Oh My Share">
@@ -164,13 +165,13 @@ ${renderNav(
         </div>
 
         <div class="upload-tabs" role="tablist" aria-label="${esc(t.uploadTitle)}">
-          <button class="upload-tab${remixId ? '' : ' active'}" data-target="panel-file" type="button" role="tab" aria-selected="${remixId ? 'false' : 'true'}" data-i18n="tabFile">${t.tabFile}</button>
-          <button class="upload-tab${remixId ? ' active' : ''}" data-target="panel-code" type="button" role="tab" aria-selected="${remixId ? 'true' : 'false'}" data-i18n="tabCode">${t.tabCode}</button>
-          ${remixId ? '' : `<button class="upload-tab" data-target="panel-folder" type="button" role="tab" aria-selected="false" data-i18n="tabFolder">${t.tabFolder}</button>`}
+          <button class="upload-tab${hasPrefill ? '' : ' active'}" data-target="panel-file" type="button" role="tab" aria-selected="${hasPrefill ? 'false' : 'true'}" data-i18n="tabFile">${t.tabFile}</button>
+          <button class="upload-tab${hasPrefill ? ' active' : ''}" data-target="panel-code" type="button" role="tab" aria-selected="${hasPrefill ? 'true' : 'false'}" data-i18n="tabCode">${t.tabCode}</button>
+          ${hasPrefill ? '' : `<button class="upload-tab" data-target="panel-folder" type="button" role="tab" aria-selected="false" data-i18n="tabFolder">${t.tabFolder}</button>`}
         </div>
 
         <div class="upload-body">
-          <div id="panel-file" class="upload-panel${remixId ? '' : ' active'}" role="tabpanel">
+          <div id="panel-file" class="upload-panel${hasPrefill ? '' : ' active'}" role="tabpanel">
             <div class="drop-zone" id="dropZone" role="button" tabindex="0">
               <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 16.5V9.75m0 0l3 3m-3-3l-3 3M6.75 19.5a4.5 4.5 0 01-1.41-8.775 5.25 5.25 0 0110.233-2.33 3 3 0 013.758 3.848A3.752 3.752 0 0118 19.5H6.75z" />
@@ -181,7 +182,7 @@ ${renderNav(
             </div>
           </div>
 
-          <div id="panel-code" class="upload-panel${remixId ? ' active' : ''}" role="tabpanel">
+          <div id="panel-code" class="upload-panel${hasPrefill ? ' active' : ''}" role="tabpanel">
             <label class="visually-hidden" for="codeInput" data-i18n="tabCode">${t.tabCode}</label>
             <textarea id="codeInput" class="code-textarea" data-i18n="codePlaceholder" rows="6">${esc(remixCode)}</textarea>
             <p class="option-hint" data-i18n="codeHint">${t.codeHint || ''}</p>
@@ -216,7 +217,7 @@ ${renderNav(
           <div class="options-grid">
             <div class="input-group">
               <label><span data-i18n="titleLabel">${t.titleLabel}</span><span class="optional" data-i18n="optional">${t.optional}</span></label>
-              <input type="text" id="metaTitle" maxlength="200" data-i18n="titlePlaceholder" value="${remixId ? esc(remixTitle) : ''}">
+              <input type="text" id="metaTitle" maxlength="200" data-i18n="titlePlaceholder" value="${hasPrefill ? esc(remixTitle) : ''}">
             </div>
             <div class="input-group">
               <label><span data-i18n="descriptionLabel">${t.descriptionLabel}</span><span class="optional" data-i18n="optional">${t.optional}</span></label>
