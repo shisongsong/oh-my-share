@@ -42,9 +42,6 @@ export function applyLang(lang) {
   const langButtonText = document.getElementById('langBtnText');
   if (langButtonText) langButtonText.textContent = lang === 'zh' ? 'EN' : '中文';
   
-  if (window.updatePricingDisplay) {
-    window.updatePricingDisplay(lang);
-  }
 
   window.refreshGreeting?.();
 }

@@ -3,64 +3,7 @@ import { postForm } from './api.js';
 import { state } from './state.js';
 import { openAccountModal, updateAuthMode } from './auth.js';
 
-function bytesToBase64Url(value) {
-  const bytes = value instanceof Uint8Array ? value : new Uint8Array(value);
-  let binary = '';
-  for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
-  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
-}
-
-export async function encryptPayload(source, keyMode) {
-  const bytes = new Uint8Array(await source.arrayBuffer());
-  const iv = crypto.getRandomValues(new Uint8Array(12));
-  let key;
-  let fragmentKey;
-  const metadata = {
-    version: 1,
-    algorithm: 'AES-GCM',
-    keyMode: keyMode,
-    iv: bytesToBase64Url(iv),
-  };
-
-  if (keyMode === 'random') {
-    key = await crypto.subtle.generateKey(
-      { name: 'AES-GCM', length: 256 }, true, ['encrypt']
-    );
-    fragmentKey = bytesToBase64Url(await crypto.subtle.exportKey('raw', key));
-  } else {
-    const passphrase = document.getElementById('passphraseInput').value;
-    if (!passphrase) throw new Error(t('keyRequired'));
-    const salt = crypto.getRandomValues(new Uint8Array(16));
-    const material = await crypto.subtle.importKey(
-      'raw', new TextEncoder().encode(passphrase), 'PBKDF2', false, ['deriveKey']
-    );
-    const iterations = 210000;
-    key = await crypto.subtle.deriveKey(
-      { name: 'PBKDF2', salt: salt, iterations: iterations, hash: 'SHA-256' },
-      material,
-      { name: 'AES-GCM', length: 256 },
-      false,
-      ['encrypt']
-    );
-    metadata.salt = bytesToBase64Url(salt);
-    metadata.iterations = iterations;
-    fragmentKey = bytesToBase64Url(new TextEncoder().encode(passphrase));
-  }
-
-  const ciphertext = await crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, key, bytes);
-  return {
-    blob: new Blob([ciphertext], { type: 'application/octet-stream' }),
-    metadata: metadata,
-    keyFragment: '#key=' + fragmentKey,
-  };
-}
-
 export async function createUploadPayload(kind, value, filename, slug) {
-  if (document.getElementById('encryptToggle').checked &&
-      (!window.crypto || !window.crypto.subtle)) {
-    throw new Error('Encryption requires a secure context (HTTPS)');
-  }
-
   const formData = new FormData();
   formData.append('slug', slug);
 
@@ -82,20 +25,9 @@ export async function createUploadPayload(kind, value, filename, slug) {
   const remixedFrom = document.getElementById('remixedFrom');
   if (remixedFrom && remixedFrom.value) formData.append('remixedFrom', remixedFrom.value);
 
-  if (!document.getElementById('encryptToggle').checked) {
-    if (kind === 'code') formData.append('code', value);
-    else formData.append('file', value, filename);
-    return { formData, keyFragment: '' };
-  }
-
-  const encrypted = await encryptPayload(
-    kind === 'code' ? new Blob([value], { type: 'text/html' }) : value,
-    document.getElementById('keyMode').value
-  );
-  formData.append('encrypted', '1');
-  formData.append('encryption_metadata', JSON.stringify(encrypted.metadata));
-  formData.append('file', encrypted.blob, filename || 'encrypted.html');
-  return { formData, keyFragment: encrypted.keyFragment };
+  if (kind === 'code') formData.append('code', value);
+  else formData.append('file', value, filename);
+  return { formData };
 }
 
 export async function handleUpload(buildPayload, button, endpoint = '/api/upload') {
@@ -119,7 +51,7 @@ export async function handleUpload(buildPayload, button, endpoint = '/api/upload
 
     resultBox.hidden = false;
     resultBox.className = 'result-box';
-    resultUrl.value = data.url + (prepared.keyFragment || '');
+    resultUrl.value = data.url;
     copyBtn.disabled = false;
     resultActions.hidden = false;
     if (resultMeta) {
@@ -259,7 +191,7 @@ function buildFolderPayload() {
   for (const entry of folderEntries) {
     formData.append('files', entry.file, entry.path);
   }
-  return { formData, keyFragment: '' };
+  return { formData };
 }
 
 export function initUpload() {

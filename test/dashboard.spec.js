@@ -130,3 +130,17 @@ describe('Template library', () => {
     expect(await response.text()).toContain('Operations review');
   });
 });
+
+
+describe("Home surface guardrails", () => {
+  it("does not ship retired badge, encryption or upgrade surfaces", async () => {
+    const response = await fetchWorker(new Request("http://example.com/?lang=zh"));
+    expect(response.status).toBe(200);
+    const html = await response.text();
+    expect(html).not.toContain("badge-showcase");
+    expect(html).not.toContain("badge_demo");
+    expect(html).not.toContain("encryptToggle");
+    expect(html).not.toContain("upgradeModal");
+    expect(html).toContain("data-i18n=\"heroSubtitle\"");
+  });
+});

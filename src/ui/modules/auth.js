@@ -6,11 +6,9 @@ export async function loadCurrentUser() {
   try {
     const data = await get('/api/auth/me');
     state.user = data.user;
-    state.canEncrypt = data.canEncrypt === true;
     state.canUseLongExpiry = data.canUseLongExpiry === true;
   } catch {
     state.user = null;
-    state.canEncrypt = false;
     state.canUseLongExpiry = false;
   }
   renderAccount();
@@ -47,49 +45,23 @@ export function renderAccount() {
     folderSigned.hidden = !state.user;
   }
 
-  updateEncryptionControls();
   updateExpiryOptions();
   window.refreshGenerateButton?.();
-  
-  if (window.updateUpgradeVisibility) {
-    window.updateUpgradeVisibility(state.canEncrypt);
-  }
-}
-
-export function updateEncryptionControls() {
-  const toggle = document.getElementById('encryptToggle');
-  const status = document.getElementById('encryptStatus');
-  const details = document.getElementById('encryptDetails');
-  const passphrase = document.getElementById('passphraseInput');
-
-  toggle.disabled = !state.canEncrypt;
-
-  if (!state.user) {
-    status.textContent = t('encryptSignIn');
-  } else if (!state.canEncrypt) {
-    status.textContent = t('encryptPaidRequired');
-  } else {
-    status.textContent = t('encryptReady');
-  }
-
-  if (!state.canEncrypt) toggle.checked = false;
-  details.hidden = !toggle.checked;
-  passphrase.hidden = !toggle.checked || document.getElementById('keyMode').value !== 'passphrase';
 }
 
 function updateExpiryOptions() {
   const select = document.getElementById('expirySelect');
   if (!select) return;
-  const paid = state.canUseLongExpiry === true;
-  for (const option of select.querySelectorAll('[data-paid-only]')) {
-    option.hidden = !paid;
-    option.disabled = !paid;
+  const hasBenefits = state.canUseLongExpiry === true;
+  for (const option of select.querySelectorAll('[data-benefit-only]')) {
+    option.hidden = !hasBenefits;
+    option.disabled = !hasBenefits;
   }
-  if (!paid && (select.value === '0' || select.value === '2592000')) {
+  if (!hasBenefits && (select.value === '0' || select.value === '2592000')) {
     select.value = '604800';
   }
   const hint = document.getElementById('expiryHint');
-  if (hint) hint.hidden = paid;
+  if (hint) hint.hidden = hasBenefits;
 }
 
 export function updateAuthMode() {
@@ -119,7 +91,6 @@ export async function submitAuth(event) {
     }
     const data = await post('/api/auth/' + state.authMode, body);
     state.user = data.user;
-    state.canEncrypt = false;
     state.canUseLongExpiry = false;
     await loadCurrentUser();
     document.getElementById('authPassword').value = '';
@@ -139,7 +110,6 @@ export async function submitAuth(event) {
 export async function logout() {
   await fetch('/api/auth/logout', { method: 'POST' });
   state.user = null;
-  state.canEncrypt = false;
   state.canUseLongExpiry = false;
   renderAccount();
 }
@@ -175,8 +145,6 @@ export function initAuth() {
   document.getElementById('logoutBtn').addEventListener('click', logout);
   document.getElementById('copyInviteBtn').addEventListener('click', copyInvite);
   document.getElementById('shareInviteBtn').addEventListener('click', shareInvite);
-  document.getElementById('encryptToggle').addEventListener('change', updateEncryptionControls);
-  document.getElementById('keyMode').addEventListener('change', updateEncryptionControls);
   document.getElementById('accountModal').addEventListener('click', (event) => {
     if (event.target === event.currentTarget) closeAccountModal();
   });

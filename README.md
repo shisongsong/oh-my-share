@@ -8,18 +8,19 @@ Free, no-signup HTML & code sharing — for humans **and** AI agents.
 
 Paste code (or drag in a `.html` file) at **[openanthropic.com](https://openanthropic.com)**, get back a link like `https://openanthropic.com/view/<id>` that renders in any browser. AI agents get the same ability over **MCP**, a **JSON API**, and an **A2A** endpoint: send HTML in, shareable link out.
 
-中文简介：免费无注册的 HTML/代码分享工具，支持端到端加密、可编辑的永久链接、密码保护、过期时间与公开作品广场；同时内置 MCP 服务器与 A2A 端点，AI 代理可以直接发布内容。
+中文简介：免费无注册的 HTML/代码分享工具，支持可编辑链接、密码保护、过期时间、公开作品广场、个人工作台与模板库；同时内置 MCP 服务器与 A2A 端点，AI 代理可以直接发布内容。
 
 ---
 
 ## Features
 
 - **No account required** — paste and share, works on mobile
-- **Editable permanent links** — every share has an `editToken`; update the content at the same URL while you iterate
-- **Optional end-to-end encryption** — encrypted in the browser, the server only ever stores ciphertext (registered accounts include a 3-day encryption trial)
-- **Password protection** and **expiry** (1 hour – 90 days)
+- **Editable links** — every share has an `editToken`; update the content at the same URL while you iterate
+- **Password protection** and **expiry** (1 hour – 90 days; signed-in accounts with active benefits can use permanent links)
 - **Public gallery** — publish works to `/gallery`, searchable by keyword, sortable by newest/popular
-- **Abuse reporting** — reported content is unpublished immediately (HTTP 451) pending review, with an appeal path
+- **Creator workspace** — `/dashboard` lists works, views, 7-day views, filtering and bulk actions
+- **Template library** — `/templates` provides three distinct art directions plus copy-ready AI prompts
+- **Abuse review** — reports and scanner hits go to the admin queue for review instead of automatic takedown
 - **Referrer-Policy + sandboxed rendering** — shared pages are served with `no-referrer` and a sandbox CSP so they can't touch your session
 
 ## For humans
@@ -28,7 +29,7 @@ Paste code (or drag in a `.html` file) at **[openanthropic.com](https://openanth
 2. Paste code or drag a `.html` file in
 3. Copy the `/view/<id>` link
 
-Advanced options (password, expiry, title, tags, publish-to-gallery) are in the same editor. Use the returned `editToken` to update the share later at `POST /api/edit/<id>`.
+Advanced options (password, expiry, title, tags, publish-to-gallery) are in the same editor. Use the returned `editToken` to update the share later at `POST /api/edit/<id>`. Signed-in creators can manage everything at `/dashboard`.
 
 ## For AI agents
 
@@ -37,7 +38,7 @@ Three equivalent interfaces — no API key needed for the basic flows.
 ### 1. MCP server (streamable HTTP)
 
 Endpoint: **`https://openanthropic.com/mcp`**
-Listed in the official MCP Registry as [`com.openanthropic/oh-my-share`](https://registry.modelcontextprotocol.io/v0/servers/com.openanthropic%2Foh-my-share/versions/latest) (v2.3.0, domain-verified). No API key required — anonymous clients can call every tool (OAuth metadata is also advertised for clients that prefer it); requests are rate-limited per IP.
+Listed in the official MCP Registry as [`com.openanthropic/oh-my-share`](https://registry.modelcontextprotocol.io/v0/servers/com.openanthropic%2Foh-my-share/versions/latest) (v2.3.0, domain-verified). Anonymous clients can upload and search; `list_assets`, `upload_site` and `delete` require OAuth or an API key. Requests are rate-limited per IP.
 
 **Claude Code:**
 
@@ -60,10 +61,12 @@ claude mcp add --transport http oh-my-share https://openanthropic.com/mcp
 | Tool | Arguments | Description |
 |------|-----------|-------------|
 | `upload` | `content` (string), `language?`, `filename?`, `password?`, `expiresIn?` (`1h`/`24h`/`7d`/`30d`/`90d`, default `7d`) | Upload HTML or a code snippet; returns the share URL, id and edit token |
-| `list_assets` | – | List assets uploaded in the current session |
+| `list_assets` | – | List your own assets with publish state and total / 7-day views |
 | `view` | `id` | Fetch shared content by id |
 | `delete` | `id` | Delete an asset you own |
 | `get_info` | – | Service info (name, version, endpoints) |
+| `upload_site` | `files[]`, `title?`, `expiresIn?` | Publish a multi-file static site (auth required) |
+| `get_seo_spec` | `lang?` | Return the gallery SEO spec and copy-ready prompt |
 | `search_gallery` | `query`, `sort?` (`new`\|`hot`), `page?`, `limit?` (≤20) | Full-text search of the public gallery (title, description, tags, id) |
 
 ### 2. JSON API (CORS-open)
@@ -119,7 +122,7 @@ npx wrangler d1 migrations apply oh-my-share-db --remote
 # local development (uses the same bindings)
 npm run dev
 
-# tests (19 unit/integration tests, Cloudflare Workers pool)
+# tests (119 unit/integration tests, Cloudflare Workers pool)
 npm test
 
 # build + deploy
@@ -135,15 +138,15 @@ Notes for your own deployment:
 ## Architecture
 
 - **[Cloudflare Workers](https://developers.cloudflare.com/workers/)** — one worker: routing, SSR pages, MCP server, JSON API, A2A endpoint
-- **D1** (SQLite) — metadata: shares, sessions, subscriptions, gallery index, reports
+- **D1** (SQLite) — metadata: shares, sessions, benefits, gallery index, reports
 - **R2** — content objects (HTML/code/encrypted blobs)
-- **Web Crypto** — password hashing and client-side end-to-end encryption (keys never leave the browser except in the URL fragment)
+- **Web Crypto** — password hashing and legacy content decryption
 
 Agent-facing files: [`llms.txt`](https://openanthropic.com/llms.txt) · [`robots.txt`](https://openanthropic.com/robots.txt) · [sitemap](https://openanthropic.com/sitemap.xml) · [MCP server card](https://openanthropic.com/.well-known/mcp/server-card.json) · [A2A agent card](https://openanthropic.com/.well-known/agent-card.json)
 
 ## Contributing
 
-Issues and PRs are welcome. Run `npm test` before submitting — CI parity matters more than style nits.
+Issues and PRs are welcome. Read [`docs/quality-gates.md`](docs/quality-gates.md) and run `npm test` before submitting. PRs that add or change a user-facing surface should include desktop and mobile screenshots plus a short note on what was removed or replaced.
 
 ## License
 

@@ -251,11 +251,11 @@ ${renderNav(
             <div class="input-group">
               <label data-i18n="expiryLabel">${t.expiryLabel}</label>
               <select id="expirySelect">
-                <option value="0" data-paid-only data-i18n="expiryPermanent">${t.expiryPermanent}</option>
+                <option value="0" data-benefit-only data-i18n="expiryPermanent">${t.expiryPermanent}</option>
                 <option value="3600" data-i18n="expiry1h">${t.expiry1h}</option>
                 <option value="86400" data-i18n="expiry1d">${t.expiry1d}</option>
                 <option value="604800" selected data-i18n="expiry7d">${t.expiry7d}</option>
-                <option value="2592000" data-paid-only data-i18n="expiry30d">${t.expiry30d}</option>
+                <option value="2592000" data-benefit-only data-i18n="expiry30d">${t.expiry30d}</option>
               </select>
               <p class="option-hint" id="expiryHint" data-i18n="expiryFreeHint">${t.expiryFreeHint}</p>
             </div>
@@ -265,25 +265,6 @@ ${renderNav(
             </div>
           </div>
           <p class="option-hint folder-hide" data-i18n="passwordHint">${t.passwordHint}</p>
-          <div hidden>
-            <label class="check-row folder-hide">
-              <input type="checkbox" id="encryptToggle" disabled>
-              <span data-i18n="encryptLabel">${t.encryptLabel}</span>
-            </label>
-            <p class="option-hint folder-hide" id="encryptStatus" data-i18n="encryptSignIn">${t.encryptSignIn}</p>
-            <p class="option-hint folder-hide" data-i18n="trialHint">${t.trialHint}</p>
-            <div id="encryptDetails" class="folder-hide" hidden>
-              <label class="select-label" for="keyMode" data-i18n="keyModeLabel">${t.keyModeLabel}</label>
-              <select id="keyMode">
-                <option value="random" data-i18n="randomKey">${t.randomKey}</option>
-                <option value="passphrase" data-i18n="passphraseKey">${t.passphraseKey}</option>
-              </select>
-              <input type="password" id="passphraseInput" data-i18n="passphrasePlaceholder" autocomplete="new-password" hidden>
-            </div>
-            <div id="upgradeSection" class="upgrade-section folder-hide">
-              <button type="button" class="upgrade-btn" id="upgradeBtn" data-i18n="upgradeBtn">${t.upgradeBtn}</button>
-            </div>
-          </div>
         </details>
 
         <button class="btn btn-primary btn-upload" id="btn-file" type="button" disabled data-i18n="btnGenerate">${t.btnGenerate}</button>
@@ -440,37 +421,6 @@ ${renderFooter(lang)}
   </div>
 </div>
 
-<!-- Upgrade Modal -->
-<div class="modal" id="upgradeModal">
-  <div class="modal-content upgrade-modal">
-    <div class="modal-header">
-      <div class="modal-title" data-i18n="upgradeTitle"></div>
-      <button class="modal-close" onclick="closeUpgradeModal()">&times;</button>
-    </div>
-    <div class="upgrade-content">
-      <p class="upgrade-desc" data-i18n="upgradeDesc"></p>
-      <div class="pricing-card">
-        <div class="pricing-price">
-          <span class="pricing-main" id="pricingMain"></span>
-          <span class="pricing-alt" id="pricingAlt"></span>
-        </div>
-        <p class="pricing-features" data-i18n="pricingFeatures"></p>
-      </div>
-      <div class="payment-methods">
-        <div class="payment-method">
-          <h4 data-i18n="paymentPaypal"></h4>
-          <p data-i18n="paymentAccount"></p>
-        </div>
-        <div class="payment-method">
-          <h4 data-i18n="paymentAlipay"></h4>
-          <p data-i18n="paymentAccount"></p>
-        </div>
-      </div>
-      <p class="payment-note" data-i18n="paymentNote"></p>
-      <button class="btn upgrade-send-btn" id="upgradeSendBtn" data-i18n="upgradeSendEmail"></button>
-    </div>
-  </div>
-</div>
 
 <script id="i18n-data" type="application/json">${JSON.stringify(I18N)}</script>
 <script>var CURRENT_LANG = '${lang}';</script>

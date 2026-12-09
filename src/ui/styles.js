@@ -496,9 +496,7 @@ input[type=file] {
 }
 
 .upload-options .option-hint,
-.upload-options .check-row,
-.upload-options #encryptDetails,
-.upload-options .upgrade-section {
+.upload-options .check-row {
   margin-left: 2px;
   margin-right: 2px;
 }
@@ -507,39 +505,6 @@ input[type=file] {
   margin-top: var(--space-4);
   padding-top: var(--space-4);
   border-top: 1px dashed var(--color-hairline);
-}
-
-#encryptDetails {
-  margin-top: var(--space-3);
-}
-
-#passphraseInput {
-  margin-top: var(--space-3);
-}
-
-.upgrade-section {
-  margin-top: var(--space-4);
-  padding-top: var(--space-4);
-  border-top: 1px dashed var(--color-hairline);
-}
-
-.upgrade-btn {
-  width: 100%;
-  min-height: 42px;
-  padding: 10px var(--space-4);
-  background: var(--color-accent);
-  color: #fbf7ee;
-  border: 1px solid var(--color-accent);
-  border-radius: var(--radius-md);
-  font-family: var(--font-sans);
-  font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: background var(--duration-fast) ease;
-}
-
-.upgrade-btn:hover {
-  background: var(--color-accent-strong);
 }
 
 /* generate button */
@@ -1382,122 +1347,6 @@ input[type=file] {
 }
 
 /* ============================================ */
-/* Upgrade / pricing                            */
-/* ============================================ */
-.upgrade-section {
-  margin-top: var(--space-4);
-  padding-top: var(--space-4);
-  border-top: 1px dashed var(--color-hairline);
-}
-
-.upgrade-btn {
-  width: 100%;
-  min-height: 42px;
-  padding: 10px var(--space-4);
-  background: var(--gradient-primary);
-  color: #ffffff;
-  border: none;
-  border-radius: var(--radius-pill);
-  font-family: var(--font-sans);
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-  box-shadow: var(--shadow-btn);
-  transition: filter var(--duration-fast) ease, transform var(--duration-fast) ease;
-}
-
-.upgrade-btn:hover {
-  filter: brightness(1.05);
-  transform: translateY(-1px);
-}
-
-.upgrade-modal {
-  max-width: 440px;
-}
-
-.upgrade-content {
-  text-align: center;
-}
-
-.upgrade-desc {
-  font-size: 13.5px;
-  color: var(--color-text-secondary);
-  margin-bottom: var(--space-5);
-}
-
-.pricing-card {
-  background: var(--color-surface-2);
-  border: 1px solid var(--color-hairline);
-  border-radius: 16px;
-  padding: var(--space-6);
-  margin-bottom: var(--space-5);
-}
-
-.pricing-price {
-  display: flex;
-  align-items: baseline;
-  justify-content: center;
-  gap: var(--space-3);
-  margin-bottom: var(--space-2);
-}
-
-.pricing-main {
-  font-size: 36px;
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  color: var(--color-text);
-}
-
-.pricing-alt {
-  font-size: 14px;
-  color: var(--color-text-secondary);
-}
-
-.pricing-features {
-  font-size: 12.5px;
-  color: var(--color-text-secondary);
-}
-
-.payment-methods {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-3);
-  margin-bottom: var(--space-4);
-}
-
-.payment-method {
-  border: 1px solid var(--color-hairline);
-  border-radius: var(--radius-md);
-  padding: var(--space-4);
-  background: var(--color-surface);
-}
-
-.payment-method h4 {
-  font-size: 13.5px;
-  font-weight: 600;
-  margin-bottom: var(--space-1);
-  color: var(--color-text);
-}
-
-.payment-method p {
-  font-size: 12px;
-  color: var(--color-text-secondary);
-}
-
-.payment-note {
-  font-size: 12.5px;
-  color: var(--color-text-secondary);
-  margin-bottom: var(--space-4);
-  padding: var(--space-3);
-  background: var(--color-fill);
-  border-radius: var(--radius-sm);
-}
-
-.upgrade-send-btn {
-  width: 100%;
-}
-
-/* ============================================ */
 /* Password page (styles.js fallback)           */
 /* ============================================ */
 .password-page {
@@ -1628,9 +1477,6 @@ input[type=file] {
     flex-wrap: wrap;
   }
 
-  .payment-methods {
-    grid-template-columns: 1fr;
-  }
 
   .protection-row {
     grid-template-columns: 1fr;

@@ -11,7 +11,6 @@ function initialLang() {
 
 export const state = {
   user: null,
-  canEncrypt: false,
   canUseLongExpiry: false,
   lang: initialLang(),
   authMode: 'login',
