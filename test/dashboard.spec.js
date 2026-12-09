@@ -105,7 +105,10 @@ describe('Template library', () => {
     expect(response.status).toBe(200);
     const html = await response.text();
     expect(html).toContain('模板库');
-    expect(html).toContain('使用这个模板');
+    expect(html).toContain('复制 AI 定制提示词');
+    expect(html).toContain('data-copy-template=');
+    expect(html).toContain('id="template-prompts"');
+    expect(html).toContain('TEMPLATE HTML START');
     expect(html).toContain('srcdoc=');
     expect(html).toContain('/templates/report');
   });
