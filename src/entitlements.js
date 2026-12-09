@@ -29,6 +29,29 @@ export async function hasPaidEntitlement(env, userId, now = Math.floor(Date.now(
     return false;
   }
 }
+export async function hasPaidSubscription(env, userId, now = Math.floor(Date.now() / 1000)) {
+  const database = getDatabase(env);
+  if (!database || !userId) return false;
+  try {
+    const subscription = await database
+      .prepare(
+        `SELECT plan, status, current_period_end
+         FROM subscriptions
+         WHERE user_id = ?`
+      )
+      .bind(userId)
+      .first();
+    if (!subscription) return false;
+    if (!PAID_PLANS.has(subscription.plan) || subscription.status !== 'active') return false;
+    return subscription.current_period_end === null
+      || subscription.current_period_end === undefined
+      || Number(subscription.current_period_end) > now;
+  } catch (error) {
+    console.error('Paid subscription check failed:', error);
+    return false;
+  }
+}
+
 export async function startTrialSubscription(env, userId, now = Math.floor(Date.now() / 1000), days = 3) {
   const database = getDatabase(env);
   if (!database || !userId) return;

@@ -40,7 +40,7 @@ curl -F "file=@page.html" ${origin}/api/upload
 
 - File uploads up to 2 MB; pasted code up to 500 KB (UTF-8 bytes); access passwords up to 128 characters
 - Uploads: 10 per hour and 50 per day per IP; authenticated MCP uploads are counted per account instead
-- Expiry is permanent by default on the web form and REST API (\`expiresIn\` in seconds, 0 = permanent). The MCP \`upload\` tool defaults to 7d and accepts \`1h\`, \`24h\`, \`7d\`, \`30d\`, \`90d\`, \`permanent\`
+- Free/anonymous links default to 7 days and max out at 604800 seconds (\`7d\`). Permanent links and longer TTLs (\`30d\`, \`90d\`) require an active paid account. The MCP \`upload\` tool also defaults to 7d.
 - End-to-end encryption is a paid feature (new accounts get a 3-day trial). Encrypted and password-protected uploads cannot be published to the gallery
 
 ## Key endpoints
@@ -93,7 +93,7 @@ Oh My Share (${origin}) is a free, no-signup service for sharing single-file HTM
 
 ## What it does
 
-Upload an HTML file or paste a code snippet and get a permanent share link. The link renders the page directly, so there is no wrapping UI and no account required. Optional features include end-to-end encryption, access passwords, expiry dates, editable links, a public gallery of community-published works, and a community discussion board.
+Upload an HTML file or paste a code snippet and get a share link (free links default to 7 days). The link renders the page directly, so there is no wrapping UI and no account required. Optional features include end-to-end encryption, access passwords, expiry dates, editable links, a public gallery of community-published works, and a community discussion board.
 
 ## Publishing HTML in one call
 

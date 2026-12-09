@@ -1,6 +1,7 @@
 import { CONFIG } from '../config.js';
 import { generateEditToken } from '../crypto.js';
 import { getCurrentUser, isSameOriginRequest } from '../auth.js';
+import { hasPaidSubscription } from '../entitlements.js';
 import {
   checkRateLimit,
   generateId,
@@ -54,6 +55,7 @@ export async function handleSiteUpload(request, env) {
 
   const ip = getClientIp(request);
   const uploadBonus = Math.max(0, Math.min(100, Number(user.upload_bonus) || 0));
+  const canUseLongExpiry = await hasPaidSubscription(env, user.id);
   const hourLimit = await checkRateLimit(
     env,
     ip,
@@ -178,7 +180,8 @@ export async function handleSiteUpload(request, env) {
   const title = (form.get('title') || folderName).toString().trim().slice(0, 200);
   const description = (form.get('description') || '').toString().slice(0, 1000);
   const tags = (form.get('tags') || '').toString().slice(0, 500);
-  const expiresIn = Number.parseInt(form.get('expiresIn') || '0', 10);
+  let expiresIn = Number.parseInt(form.get('expiresIn') || '0', 10);
+  const expiryProvided = form.has('expiresIn');
 
   const database = getDatabase(env);
   const bucket = getBucket(env);
@@ -189,6 +192,13 @@ export async function handleSiteUpload(request, env) {
   const id = generateId();
   const editToken = generateEditToken();
   const now = Math.floor(Date.now() / 1000);
+  const MAX_FREE_EXPIRY = 7 * 86400;
+  if (!canUseLongExpiry) {
+    if (!expiryProvided) expiresIn = MAX_FREE_EXPIRY;
+    if (!Number.isFinite(expiresIn) || expiresIn <= 0 || expiresIn > MAX_FREE_EXPIRY) {
+      return json({ error: 'Free links expire within 7 days; permanent links require a paid account', code: 'errFreeExpiry' }, 403);
+    }
+  }
   const expiresAt = Number.isFinite(expiresIn) && expiresIn > 0 ? now + expiresIn : 0;
 
   // Folder uploads were not screened at all before, so a phishing kit could be

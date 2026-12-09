@@ -162,7 +162,7 @@ describe("Oh My Share worker", () => {
 			url: "https://example.com/view/demo-page",
 			id: "demo-page",
 			editToken: expect.stringMatching(/^edt_/),
-			expiresAt: null,
+			expiresAt: expect.any(Number),
 		});
 		expect(uploadEnv.files.get("demo-page")).toEqual({ filename: "pasted-code.html" });
 		expect(uploadEnv.objects.get("demo-page")).toBe("<!doctype html><h1>Share</h1>");

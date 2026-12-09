@@ -240,12 +240,13 @@ ${renderNav(
             <div class="input-group">
               <label data-i18n="expiryLabel">${t.expiryLabel}</label>
               <select id="expirySelect">
-                <option value="0" data-i18n="expiryPermanent">${t.expiryPermanent}</option>
+                <option value="0" data-paid-only data-i18n="expiryPermanent">${t.expiryPermanent}</option>
                 <option value="3600" data-i18n="expiry1h">${t.expiry1h}</option>
                 <option value="86400" data-i18n="expiry1d">${t.expiry1d}</option>
-                <option value="604800" data-i18n="expiry7d">${t.expiry7d}</option>
-                <option value="2592000" data-i18n="expiry30d">${t.expiry30d}</option>
+                <option value="604800" selected data-i18n="expiry7d">${t.expiry7d}</option>
+                <option value="2592000" data-paid-only data-i18n="expiry30d">${t.expiry30d}</option>
               </select>
+              <p class="option-hint" id="expiryHint" data-i18n="expiryFreeHint">${t.expiryFreeHint}</p>
             </div>
             <div class="input-group folder-hide">
               <label><span data-i18n="sharePasswordLabel">${t.sharePasswordLabel}</span><span class="optional" data-i18n="optional">${t.optional}</span></label>

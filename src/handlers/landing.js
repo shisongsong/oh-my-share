@@ -253,7 +253,7 @@ const LANDING_PAGES = {
       <h2>Why Oh My Share?</h2>
       <ul>
         <li><strong>No signup</strong> — start sharing immediately</li>
-        <li><strong>Permanent links</strong> — shares don't expire by default</li>
+        <li><strong>7-day links</strong> — free shares expire after 7 days by default</li>
         <li><strong>Edit capability</strong> — update your shared code anytime</li>
       </ul>
       <a href="/" class="btn landing-cta">Share Your Code <span aria-hidden="true">→</span></a>
@@ -277,7 +277,7 @@ const LANDING_PAGES = {
       <h2>为什么选择 Oh My Share？</h2>
       <ul>
         <li><strong>无需注册</strong> — 立即开始分享</li>
-        <li><strong>永久链接</strong> — 默认永不过期</li>
+        <li><strong>7 天链接</strong> — 免费分享默认 7 天后失效</li>
         <li><strong>可随时编辑</strong> — 已分享的内容也能更新</li>
       </ul>
       <a href="/?lang=zh" class="btn landing-cta">分享代码 <span aria-hidden="true">→</span></a>
@@ -366,7 +366,7 @@ const LANDING_PAGES = {
         <li>Sharing a working demo directly in chat, Slack, or a GitHub issue</li>
       </ul>
       <h2>Free Forever</h2>
-      <p>Unlimited publishes, permanent links, watermark-free signed-in uploads, no ads inside your content. Files are served with a sandboxed content-security policy so viewers are protected too.</p>
+      <p>Free publishing with 7-day links, watermark-free signed-in uploads, no ads inside your content. Files are served with a sandboxed content-security policy so viewers are protected too.</p>
       <a href="/" class="btn landing-cta">Publish Your AI HTML <span aria-hidden="true">→</span></a>
       `,
     },
@@ -401,7 +401,7 @@ const LANDING_PAGES = {
         <li>在聊天、Slack 或 GitHub Issue 里直接分享可运行 Demo</li>
       </ul>
       <h2>永久免费</h2>
-      <p>无限发布、永久链接、登录上传可去水印、内容里不塞广告。文件以沙箱 CSP 提供，同时保护访问者安全。</p>
+      <p>免费发布、默认 7 天链接、登录上传可去水印、内容里不塞广告。文件以沙箱 CSP 提供，同时保护访问者安全。</p>
       <a href="/?lang=zh" class="btn landing-cta">发布我的 AI HTML <span aria-hidden="true">→</span></a>
       `,
     },

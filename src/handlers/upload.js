@@ -1,6 +1,6 @@
 import { CONFIG } from '../config.js';
 import { getCurrentUser } from '../auth.js';
-import { hasPaidEntitlement } from '../entitlements.js';
+import { hasPaidEntitlement, hasPaidSubscription } from '../entitlements.js';
 import { parseEncryptionMetadata } from '../encryption.js';
 import { hashPagePassword, generateEditToken } from '../crypto.js';
 import {
@@ -28,6 +28,7 @@ export async function handleUpload(request, env) {
   const ip = getClientIp(request);
   const currentUser = await getCurrentUser(request, env);
   const uploadBonus = Math.max(0, Math.min(100, Number(currentUser?.upload_bonus) || 0));
+  const canUseLongExpiry = currentUser ? await hasPaidSubscription(env, currentUser.id) : false;
 
   const hourLimit = await checkRateLimit(
     env,
@@ -89,7 +90,7 @@ export async function handleUpload(request, env) {
   }
 
   // Extract data from either FormData or JSON
-  let file, code, customSlug, encryptionRequested, title, description, tags, password, expiresIn, encryptionMetadataData, publishRequested, remixedFrom;
+  let file, code, customSlug, encryptionRequested, title, description, tags, password, expiresIn, expiryProvided = false, encryptionMetadataData, publishRequested, remixedFrom;
   
   if (isJson) {
     file = jsonData.file;
@@ -101,6 +102,7 @@ export async function handleUpload(request, env) {
     tags = (jsonData.tags || '').toString().slice(0, 500);
     password = (jsonData.password || '').toString();
     expiresIn = parseInt(jsonData.expiresIn || '0', 10);
+    expiryProvided = Object.prototype.hasOwnProperty.call(jsonData, 'expiresIn');
     encryptionMetadataData = jsonData.encryption_metadata || jsonData.encryptionMetadata;
     publishRequested = jsonData.published === true || jsonData.published === '1';
     remixedFrom = (jsonData.remixedFrom || jsonData.remixed_from || '').toString();
@@ -114,6 +116,7 @@ export async function handleUpload(request, env) {
     tags = (formData.get('tags') || '').toString().slice(0, 500);
     password = (formData.get('password') || '').toString();
     expiresIn = parseInt(formData.get('expiresIn') || '0', 10);
+    expiryProvided = formData.has('expiresIn');
     encryptionMetadataData = formData.get('encryption_metadata') || formData.get('encryptionMetadata');
     publishRequested = formData.get('published') === '1';
     remixedFrom = (formData.get('remixedFrom') || '').toString();
@@ -222,6 +225,13 @@ export async function handleUpload(request, env) {
   }
 
   // 处理过期时间
+  const MAX_FREE_EXPIRY = 7 * 86400;
+  if (!canUseLongExpiry) {
+    if (!expiryProvided) expiresIn = MAX_FREE_EXPIRY;
+    if (!Number.isFinite(expiresIn) || expiresIn <= 0 || expiresIn > MAX_FREE_EXPIRY) {
+      return json({ error: 'Free links expire within 7 days; permanent links require a paid account', code: 'errFreeExpiry' }, 403);
+    }
+  }
   let expiresAt = 0;
   if (expiresIn > 0) {
     expiresAt = createdAt + expiresIn;

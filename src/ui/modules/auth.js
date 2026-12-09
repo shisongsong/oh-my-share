@@ -8,9 +8,11 @@ export async function loadCurrentUser() {
     const data = await get('/api/auth/me');
     state.user = data.user;
     state.canEncrypt = data.canEncrypt === true;
+    state.canUseLongExpiry = data.canUseLongExpiry === true;
   } catch {
     state.user = null;
     state.canEncrypt = false;
+    state.canUseLongExpiry = false;
   }
   renderAccount();
 }
@@ -48,6 +50,7 @@ export function renderAccount() {
   }
 
   updateEncryptionControls();
+  updateExpiryOptions();
   window.refreshGenerateButton?.();
   
   if (window.updateUpgradeVisibility) {
@@ -74,6 +77,21 @@ export function updateEncryptionControls() {
   if (!state.canEncrypt) toggle.checked = false;
   details.hidden = !toggle.checked;
   passphrase.hidden = !toggle.checked || document.getElementById('keyMode').value !== 'passphrase';
+}
+
+function updateExpiryOptions() {
+  const select = document.getElementById('expirySelect');
+  if (!select) return;
+  const paid = state.canUseLongExpiry === true;
+  for (const option of select.querySelectorAll('[data-paid-only]')) {
+    option.hidden = !paid;
+    option.disabled = !paid;
+  }
+  if (!paid && (select.value === '0' || select.value === '2592000')) {
+    select.value = '604800';
+  }
+  const hint = document.getElementById('expiryHint');
+  if (hint) hint.hidden = paid;
 }
 
 export function updateAuthMode() {
@@ -104,6 +122,7 @@ export async function submitAuth(event) {
     const data = await post('/api/auth/' + state.authMode, body);
     state.user = data.user;
     state.canEncrypt = false;
+    state.canUseLongExpiry = false;
     await loadCurrentUser();
     document.getElementById('authPassword').value = '';
   } catch (error) {
@@ -117,6 +136,7 @@ export async function logout() {
   await fetch('/api/auth/logout', { method: 'POST' });
   state.user = null;
   state.canEncrypt = false;
+  state.canUseLongExpiry = false;
   renderAccount();
 }
 

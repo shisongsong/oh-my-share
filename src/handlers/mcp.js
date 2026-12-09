@@ -1,4 +1,5 @@
 import { json, checkRateLimit, generateId, getClientIp } from '../security.js';
+import { hasPaidSubscription } from '../entitlements.js';
 import { CONFIG } from '../config.js';
 import { validateToken } from './oauth-token.js';
 import { bytesToBase64Url, generateEditToken, hashPagePassword, sha256 } from '../crypto.js';
@@ -15,7 +16,7 @@ export const TOOLS = [
   {
     name: 'upload',
     description:
-      'Upload one HTML/code payload and get a public share URL plus an edit token. Each call creates a new asset unless idempotencyKey is reused. Anonymous uploads are rate-limited to 10/hour and 50/day per IP; authenticated uploads are limited per account. Content is public unless password-protected and expires after expiresIn (default 7d). Use upload_site for multi-file sites, view to read back, list_assets for your own files, or delete to remove one.',
+      'Upload one HTML/code payload and get a public share URL plus an edit token. Each call creates a new asset unless idempotencyKey is reused. Anonymous uploads are rate-limited to 10/hour and 50/day per IP; authenticated uploads are limited per account. Content is public unless password-protected and expires after expiresIn (default 7d; free/anonymous max 7d). Use upload_site for multi-file sites, view to read back, list_assets for your own files, or delete to remove one.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -38,7 +39,7 @@ export const TOOLS = [
         },
         expiresIn: {
           type: 'string',
-          description: 'Retention: 1h, 24h, 7d, 30d, 90d, or 0 for permanent. Default 7d.',
+          description: 'Retention: 1h, 24h, 7d, 30d, 90d, or 0 for permanent. Default 7d. Permanent and >7d require a paid account.',
           default: '7d',
         },
         idempotencyKey: {
@@ -81,7 +82,7 @@ export const TOOLS = [
         tags: { type: 'string', description: 'Optional comma-separated tags.' },
         expiresIn: {
           type: 'string',
-          description: 'Retention: 1h, 24h, 7d, 30d, 90d, or 0 for permanent. Default 7d.',
+          description: 'Retention: 1h, 24h, 7d, 30d, 90d, or 0 for permanent. Default 7d. Permanent and >7d require a paid account.',
           default: '7d',
         },
         idempotencyKey: {
@@ -232,6 +233,20 @@ async function getAuthContext(request, env) {
 // MCP exposes human-friendly TTLs ("1h", "7d"); the REST API uses seconds.
 const EXPIRY_TTL = { '1h': 3600, '24h': 86400, '7d': 604800, '30d': 2592000, '90d': 7776000 };
 
+async function checkExpiryEntitlement(env, auth, ttl) {
+  if (!auth) {
+    if (ttl === 0 || ttl > 604800) {
+      return errorResult('errFreeExpiry', 'Free links expire within 7 days; permanent links require a paid account.');
+    }
+    return null;
+  }
+  const paid = await hasPaidSubscription(env, auth.userId);
+  if (!paid && (ttl === 0 || ttl > 604800)) {
+    return errorResult('errFreeExpiry', 'Free links expire within 7 days; permanent links require a paid account.');
+  }
+  return null;
+}
+
 function parseExpiresIn(value) {
   if (value === undefined || value === null || value === '') return 604800;
   if (typeof value === 'number' && Number.isFinite(value)) return Math.max(0, Math.floor(value));
@@ -377,6 +392,8 @@ async function handleToolCall(name, args, env, auth, ip, request, origin) {
       const ownerId = auth ? auth.userId : null;
       const createdAt = Math.floor(Date.now() / 1000);
       const ttl = parseExpiresIn(expiresIn);
+      const expiryError = await checkExpiryEntitlement(env, auth, ttl);
+      if (expiryError) return expiryError;
       const expiresAt = ttl > 0 ? createdAt + ttl : null;
       const cleanFilename = cleanText(filename, 200) || null;
       const cleanTitle = cleanText(title, 200);
@@ -519,6 +536,8 @@ async function handleToolCall(name, args, env, auth, ip, request, origin) {
       const editToken = generateEditToken();
       const now = Math.floor(Date.now() / 1000);
       const ttl = parseExpiresIn(expiresIn);
+      const expiryError = await checkExpiryEntitlement(env, auth, ttl);
+      if (expiryError) return expiryError;
       const expiresAt = ttl > 0 ? now + ttl : null;
       const siteTitle = cleanText(title, 200) || 'site';
       const cleanDescription = cleanText(description, 1000);

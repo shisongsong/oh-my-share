@@ -31,7 +31,7 @@ const GUIDES = {
               list: [
                 '文件上传上限 2 MB；粘贴代码上限 500 KB（按 UTF-8 字节计算）',
                 '高级选项里可设置访问密码（最长 128 位）和有效期',
-                '有效期四档：永久 / 1 小时 / 1 天 / 7 天 / 30 天，默认永久',
+                '免费链接可选 1 小时 / 1 天 / 7 天，默认 7 天；永久和 30 天仅付费账户可选',
                 '上传后会返回编辑密钥，凭它可以随时改内容、改标题或删除',
               ],
             },
@@ -48,8 +48,8 @@ const GUIDES = {
               code: '```json\n{\n  "url": "https://openanthropic.com/view/a1b2c3d4e5",\n  "id": "a1b2c3d4e5",\n  "editToken": "edt_9f8e7d6c5b4a3210",\n  "expiresAt": null\n}\n```' },
             {
               list: [
-                'JSON 字段：code、slug（自定义链接后缀）、title、description、tags、password、expiresIn（单位秒，0 表示永久）',
-                'expiresIn 省略时按 0 处理，即永久有效',
+                'JSON 字段：code、slug（自定义链接后缀）、title、description、tags、password、expiresIn（秒；免费最长 604800，0 和更长时效仅付费账户）',
+                '免费用户省略 expiresIn 时默认 604800（7 天）',
                 'slug 只允许字母、数字和连字符，且不能与已有链接冲突',
                 '管理页面地址是 /edit/<id>?token=<editToken>',
               ],
@@ -62,8 +62,8 @@ const GUIDES = {
             { p: '接入 MCP 后可以直接对助手说「把这个 HTML 分享成链接」，它会调用 upload 工具并把链接回给你。匿名上传不需要任何凭据。' },
             {
               code: '```bash\nclaude mcp add --transport http oh-my-share https://openanthropic.com/mcp\n```' },
-            { code: '```json\n{"jsonrpc":"2.0","id":1,"method":"tools/call",\n "params":{"name":"upload","arguments":{"content":"<h1>Hello</h1>","expiresIn":"permanent"}}}\n```' },
-            { note: '注意：MCP 的 expiresIn 默认是 7d，与网页端默认的「永久」不同。想要永久链接，必须显式传 expiresIn: "permanent"（也可传 0 / never）。可选值：1h、24h、7d、30d、90d。' },
+            { code: '```json\n{"jsonrpc":"2.0","id":1,"method":"tools/call",\n "params":{"name":"upload","arguments":{"content":"<h1>Hello</h1>","expiresIn":"7d"}}}\n```' },
+            { note: '注意：MCP 的 expiresIn 默认是 7d，与网页端不同，免费链接默认和最长都是 7d；永久链接和更长时效需要付费账户。可选值：1h、24h、7d；付费账户还可用 30d、90d、permanent。' },
           ],
         },
         {
@@ -90,7 +90,7 @@ const GUIDES = {
       ],
       faq: [
         ['如何在线分享 HTML 文件？', '把 .html 文件拖到上传框，或粘贴 HTML 源码，点生成即可得到公开链接，无需注册。'],
-        ['分享的链接会过期吗？', '网页和 REST 上传默认永久有效；MCP 的 upload 工具默认 7 天过期，需要永久请显式传 expiresIn: "permanent"。'],
+        ['分享的链接会过期吗？', '免费用户默认 7 天、最长 7 天；永久链接和更长时间需要付费账户。MCP 的 upload 工具也默认 7 天。'],
         ['可以给链接加密码吗？', '可以。高级选项里设置访问密码（最长 128 位），查看者需要输入密码才能打开。'],
         ['如何修改或删除已经分享的内容？', '上传时返回的 editToken 就是管理凭据，访问 /edit/<id>?token=<editToken> 即可编辑或删除，链接地址不变。'],
         ['为什么对方打开时图片显示不出来？', '因为用了本地相对路径。上传前把图片、CSS、JS 引用改为完整的 https 地址。'],
@@ -117,7 +117,7 @@ const GUIDES = {
               list: [
                 'File uploads up to 2 MB; pasted code up to 500 KB (measured in UTF-8 bytes)',
                 'Optional access password (up to 128 characters) and expiry in the advanced options',
-                'Expiry choices: permanent / 1 hour / 1 day / 7 days / 30 days — permanent by default',
+                'Free links: 1 hour / 1 day / 7 days, 7 days by default. Permanent and 30-day links require a paid account.',
                 'Every upload returns an edit token, which is how you update the content, retitle it, or delete it',
               ],
             },
@@ -134,8 +134,8 @@ const GUIDES = {
               code: '```json\n{\n  "url": "https://openanthropic.com/view/a1b2c3d4e5",\n  "id": "a1b2c3d4e5",\n  "editToken": "edt_9f8e7d6c5b4a3210",\n  "expiresAt": null\n}\n```' },
             {
               list: [
-                'JSON fields: code, slug (custom suffix), title, description, tags, password, expiresIn (seconds, 0 = permanent)',
-                'Omitting expiresIn means 0, i.e. permanent',
+                'JSON fields: code, slug (custom suffix), title, description, tags, password, expiresIn (seconds; free max 604800; 0 or longer requires a paid account)',
+                'Free uploads that omit expiresIn default to 604800 (7 days)',
                 'slugs accept letters, digits and hyphens, and must not collide with an existing link',
                 'The manage page lives at /edit/<id>?token=<editToken>',
               ],
@@ -148,8 +148,8 @@ const GUIDES = {
             { p: 'With the MCP server connected, just say "share this HTML as a link" — the assistant calls the upload tool and hands the link back. Anonymous uploads need no credentials at all.' },
             {
               code: '```bash\nclaude mcp add --transport http oh-my-share https://openanthropic.com/mcp\n```' },
-            { code: '```json\n{"jsonrpc":"2.0","id":1,"method":"tools/call",\n "params":{"name":"upload","arguments":{"content":"<h1>Hello</h1>","expiresIn":"permanent"}}}\n```' },
-            { note: 'Watch out: the MCP upload tool defaults to 7d, unlike the web form which defaults to permanent. Pass expiresIn: "permanent" (or 0 / never) if you want a permanent link. Accepted values: 1h, 24h, 7d, 30d, 90d.' },
+            { code: '```json\n{"jsonrpc":"2.0","id":1,"method":"tools/call",\n "params":{"name":"upload","arguments":{"content":"<h1>Hello</h1>","expiresIn":"7d"}}}\n```' },
+            { note: 'Watch out: the MCP upload tool defaults to 7d, and free links max out at 7d. Permanent links and longer TTLs require a paid account. Accepted values: 1h, 24h, 7d; paid accounts can also use 30d, 90d, permanent.' },
           ],
         },
         {
@@ -176,7 +176,7 @@ const GUIDES = {
       ],
       faq: [
         ['How do I share an HTML file online?', 'Drag the .html file into the upload box, or paste the source and click generate. You get a public link without registering.'],
-        ['Do the links expire?', 'Web and REST uploads are permanent by default. The MCP upload tool defaults to 7d — pass expiresIn: "permanent" for a permanent link.'],
+        ['Do the links expire?', 'Free links default to 7 days and max out at 7 days. Permanent links require a paid account; the MCP upload tool also defaults to 7d.'],
         ['Can I password-protect a link?', 'Yes. Set an access password (up to 128 characters) in the advanced options; viewers must enter it before the page renders.'],
         ['How do I edit or delete content I shared?', 'The editToken returned at upload time is the credential. Open /edit/<id>?token=<editToken> to update or delete — the public URL stays the same.'],
         ['Why are images missing on the shared page?', 'They use local relative paths. Upload after switching image, CSS and JS references to absolute https URLs.'],
@@ -214,7 +214,7 @@ const GUIDES = {
             {
               list: [
                 '匿名可用，限速每小时 10 次、每天 50 次',
-                'expiresIn 单位是秒，传 0 或省略即永久有效',
+                'expiresIn 单位是秒；免费链接默认且最长 604800（7 天）',
                 '文件上传走 -F "file=@x.html"，上限 2 MB',
                 '端到端加密属于付费功能，注册后赠送 3 天试用',
               ],
@@ -227,7 +227,7 @@ const GUIDES = {
             { p: '把服务接入 Claude 或 Cursor 之后，你只需要说「把这个 HTML 发布成链接」，助手自己完成上传并回传链接。' },
             { code: '```bash\nclaude mcp add --transport http oh-my-share https://openanthropic.com/mcp\n```' },
             { code: '```json\n{"jsonrpc":"2.0","id":1,"method":"tools/call",\n "params":{"name":"upload","arguments":{"content":"<h1>Report</h1>","filename":"report.html","expiresIn":"30d"}}}\n```' },
-            { note: 'MCP 的 expiresIn 默认是 7d，要永久链接必须显式传 "permanent"。匿名上传无需任何凭据；只有列出和删除自己内容才需要 OAuth 或 API Key。' },
+            { note: 'MCP 的 expiresIn 默认是 7d；免费链接最长 7 天，永久链接需付费账户。匿名上传无需任何凭据；只有列出和删除自己内容才需要 OAuth 或 API Key。' },
           ],
         },
         {
@@ -280,7 +280,7 @@ const GUIDES = {
             {
               list: [
                 'Anonymous access: 10 uploads per hour, 50 per day',
-                'expiresIn is in seconds — pass 0 or omit it for a permanent link',
+                'expiresIn is in seconds; free links default to and max out at 604800 (7 days)',
                 'File uploads use -F "file=@x.html" and are capped at 2 MB',
                 'End-to-end encryption is a paid feature; new accounts get a 3-day trial',
               ],
@@ -354,8 +354,8 @@ const GUIDES = {
               list: [
                 '内部数据：设置访问密码，收到链接的人需要输入才能打开（最长 128 位）',
                 '临时演示：网页端有效期选 7 天或 30 天，到期自动下线',
-                'REST 调用时 expiresIn 单位是秒，传 0 或省略即永久',
-                'MCP 调用默认 7 天，过期时间用 expiresIn 指定，可选 1h / 24h / 7d / 30d / 90d / permanent',
+                'REST 调用时 expiresIn 单位是秒；免费链接默认 7 天、最长 7 天',
+                'MCP 调用默认 7 天；免费链接可选 1h / 24h / 7d，永久及更长时效需付费账户',
               ],
             },
             { note: '端到端加密（文件在浏览器里加密后再上传，服务器拿不到密钥）是付费功能，注册后可试用 3 天。加密内容无法发布到公开的作品广场。' },
@@ -415,7 +415,7 @@ const GUIDES = {
               list: [
                 'Internal data: set an access password so viewers must type it (up to 128 characters)',
                 'Temporary demo: pick a 7-day or 30-day expiry in the web form so it disappears on its own',
-                'Over REST, expiresIn is in seconds — pass 0 or omit it for permanent',
+                'Over REST, expiresIn is in seconds; free links default to 7 days and max out at 7 days',
                 'Over MCP the default is 7d; set it explicitly with 1h / 24h / 7d / 30d / 90d / permanent',
               ],
             },
@@ -471,7 +471,7 @@ const GUIDES = {
             { p: '单文件作品集最省事：一个 HTML 承载全部内容，不用配域名、不用备案，改完直接更新同一个链接。' },
             {
               list: [
-                '链接默认永久有效，可以直接写进简历或邮件签名',
+                '免费链接默认 7 天；要长期放在简历或签名里，需要付费账户的永久链接',
                 '用返回的 editToken 更新内容，链接地址始终不变',
                 '登录后可以把作品发布到作品广场，获得公开作品页、浏览量与点赞',
               ],
@@ -481,7 +481,7 @@ const GUIDES = {
         {
           h2: '场景三：一次性活动页与邀请函',
           body: [
-            { p: '活动通知、请柬、投票页这类内容，最合适的是设置有效期：活动结束链接自动失效。网页端有效期四档为永久 / 1 小时 / 1 天 / 7 天 / 30 天。' },
+            { p: '活动通知、请柬、投票页这类内容，最合适的是设置有效期：活动结束链接自动失效。免费链接可选 1 小时 / 1 天 / 7 天，默认 7 天；永久和 30 天仅付费账户可选。' },
             {
               code: '```bash\n# REST 调用：expiresIn 单位秒，604800 = 7 天\ncurl -X POST https://openanthropic.com/api/upload \\\n  -H "Content-Type: application/json" \\\n  -d "{\\"code\\":\\"<h1>Invitation</h1>\\",\\"expiresIn\\":604800,\\"password\\":\\"guest-only\\"}"\n```' },
           ],
@@ -526,7 +526,7 @@ const GUIDES = {
             { p: 'A single-file portfolio is the easiest kind to maintain: one HTML file carrying everything, no domain, no deployment — update it and the same link serves the new version.' },
             {
               list: [
-                'Links are permanent by default, so they are safe to put in a résumé or email signature',
+                'Free links last 7 days by default; permanent links require a paid account if you need a résumé or signature URL',
                 'Update content with the returned editToken; the URL never changes',
                 'Sign in and publish to the gallery for a public page with view and like counts',
               ],
@@ -536,7 +536,7 @@ const GUIDES = {
         {
           h2: 'Use case 3: one-off event pages',
           body: [
-            { p: 'Announcements, invitations, voting pages — give them an expiry so the link dies when the event is over. The web form offers permanent / 1 hour / 1 day / 7 days / 30 days.' },
+            { p: 'Announcements, invitations, voting pages — give them an expiry so the link dies when the event is over. Free links offer 1 hour / 1 day / 7 days and default to 7 days; permanent and 30-day links require a paid account.' },
             {
               code: '```bash\n# Over REST expiresIn is in seconds; 604800 = 7 days\ncurl -X POST https://openanthropic.com/api/upload \\\n  -H "Content-Type: application/json" \\\n  -d "{\\"code\\":\\"<h1>Invitation</h1>\\",\\"expiresIn\\":604800,\\"password\\":\\"guest-only\\"}"\n```' },
           ],
