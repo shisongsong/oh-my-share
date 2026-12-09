@@ -474,6 +474,27 @@ input[type=file] {
   margin-bottom: 0;
 }
 
+.seo-agent-box {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 12px 14px;
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-2);
+}
+.seo-agent-box > div:first-child { flex: 1 1 320px; min-width: 0; }
+.seo-agent-box strong { font-size: 13.5px; }
+.seo-agent-box .option-hint { margin-top: 3px; }
+.seo-agent-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.seo-agent-actions .action-btn { flex: 0 1 auto; text-decoration: none; }
+@media (max-width: 600px) {
+  .seo-agent-actions { width: 100%; }
+  .seo-agent-actions .action-btn { flex: 1 1 auto; }
+}
+
 .upload-options .option-hint,
 .upload-options .check-row,
 .upload-options #encryptDetails,

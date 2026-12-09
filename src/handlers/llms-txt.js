@@ -46,6 +46,7 @@ curl -F "file=@page.html" ${origin}/api/upload
 ## Key endpoints
 
 - Upload (REST): POST ${origin}/api/upload — returns JSON with the share link
+- Gallery SEO spec: GET ${origin}/seo-spec?lang=zh|en (Markdown) and GET ${origin}/api/seo-spec?lang=zh|en (JSON spec + copy-ready prompt)
 - View: GET ${origin}/view/<id> — renders the page
 - Community feed: ${origin}/gallery — published works with author profiles and likes, searchable (?q=), sorted by new/hot
 - Discussions: ${origin}/community — community discussion board; posts listed with authors and comment counts, sorted by new/hot
@@ -129,6 +130,7 @@ ${origin}/mcp is a Streamable HTTP MCP endpoint exposing seven tools:
 - \`upload_site\` (authentication required) — publish a multi-file static site (root \`index.html\`, 200 files / 20 MB) at \`/s/<id>/\`
 - \`view\` (anonymous) — read shared content by id
 - \`get_info\` (anonymous) — server version and limits
+- \`get_seo_spec\` (anonymous) — gallery SEO spec + copy-ready agent prompt
 - \`search_gallery\` (anonymous) — search the public gallery
 - \`list_assets\` (authentication required) — list your own uploads
 - \`delete\` (authentication required) — delete one of your uploads

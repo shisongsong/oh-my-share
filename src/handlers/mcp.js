@@ -7,6 +7,7 @@ import { contentTypeFor, deleteSiteObjects, normalizeSitePath, siteKey } from '.
 import { queryGallery } from './gallery.js';
 import { screenUpload, screenDocuments } from '../moderation.js';
 import { flagFile, notifyAdmin, pendingAlertText } from '../moderation-ops.js';
+import { buildSeoPrompt, buildSeoSpec, SEO_SPEC_VERSION } from '../seo-spec.js';
 
 const MCP_VERSION = '2026-07-28';
 const SERVER_VERSION = '2.3.0';
@@ -194,6 +195,28 @@ export const TOOLS = [
     },
     annotations: {
       title: 'Search Gallery',
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+    },
+  },
+  {
+    name: 'get_seo_spec',
+    description:
+      'Return the Oh My Share gallery SEO specification and a ready-to-copy prompt for preparing a user page. Read-only and cheap; use it before generating or publishing a gallery HTML page. The prompt covers title, description, canonical, Open Graph, JSON-LD, headings, alt text and upload metadata. The platform preserves user tags and does not rewrite page content.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        lang: {
+          type: 'string',
+          enum: ['en', 'zh'],
+          default: 'en',
+          description: 'Language for the spec and prompt. Default en.',
+        },
+      },
+    },
+    annotations: {
+      title: 'Get Gallery SEO Spec',
       readOnlyHint: true,
       destructiveHint: false,
       idempotentHint: true,
@@ -751,7 +774,7 @@ async function handleToolCall(name, args, env, auth, ip, request, origin) {
           mcp: 'POST /mcp',
           oauth: 'POST /oauth/token',
         },
-        tools: ['upload', 'upload_site', 'view', 'list_assets', 'delete', 'search_gallery', 'get_info'],
+        tools: ['upload', 'upload_site', 'view', 'list_assets', 'delete', 'search_gallery', 'get_info', 'get_seo_spec'],
         features: [
           'multi-file static sites',
           'retry-safe idempotencyKey',
@@ -779,6 +802,17 @@ async function handleToolCall(name, args, env, auth, ip, request, origin) {
           dailyGlobalUploadCap: CONFIG.GLOBAL_DAILY_UPLOAD_CAP,
         },
         sourceTracking: 'New uploads record source (mcp/api/web/a2a) and a truncated user agent.',
+      };
+    }
+
+    case 'get_seo_spec': {
+      const lang = args?.lang === 'zh' ? 'zh' : 'en';
+      return {
+        version: SEO_SPEC_VERSION,
+        specUrl: `${origin}/seo-spec?lang=${lang}`,
+        promptUrl: `${origin}/api/seo-spec?lang=${lang}`,
+        spec: buildSeoSpec(origin, lang),
+        prompt: buildSeoPrompt(origin, lang),
       };
     }
 
@@ -910,7 +944,7 @@ export async function handleMcp(request, env) {
           version: SERVER_VERSION,
         },
         instructions:
-          'Publish one HTML/code payload with upload, or a multi-file static site with upload_site (auth required). Both return an id, share URL and editToken; pass an idempotencyKey so retries after a timeout return the original asset instead of duplicating it. Anonymous single-file uploads are allowed (10/hour, 50/day, 7d default expiry, badge on the link); authenticated uploads are badge-free and can use upload_site (200 files, 20 MB total). Use view to read an asset back, list_assets for your own uploads, search_gallery for public works, and delete to remove one. Call get_info for limits and capabilities.',
+          'Publish one HTML/code payload with upload, or a multi-file static site with upload_site (auth required). Both return an id, share URL and editToken; pass an idempotencyKey so retries after a timeout return the original asset instead of duplicating it. Anonymous single-file uploads are allowed (10/hour, 50/day, 7d default expiry, badge on the link); authenticated uploads are badge-free and can use upload_site (200 files, 20 MB total). Use view to read an asset back, list_assets for your own uploads, search_gallery for public works, and delete to remove one. Call get_info for limits and capabilities. Before preparing a gallery page, call get_seo_spec for the required metadata and a copy-ready agent prompt.',
         authentication: {
           type: 'oauth2',
           apiKey: {

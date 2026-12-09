@@ -4,6 +4,7 @@ import { initAuth } from './modules/auth.js';
 import { initUpload } from './modules/upload.js';
 import { initTabs, initCopyButton, initUpgradeModal } from './modules/ui.js';
 import { initShare } from './modules/share.js';
+import { initSeoPrompt } from './modules/seo-prompt.js';
 import { initWebMcp } from './modules/webmcp.js';
 import { initGreeting } from './modules/greeting.js';
 
@@ -17,6 +18,7 @@ initGreeting();
 initCopyButton();
 initUpgradeModal();
 initShare();
+initSeoPrompt();
 initWebMcp();
 
 if (window.updatePricingDisplay) {

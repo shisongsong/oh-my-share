@@ -175,3 +175,33 @@ describe("Invite page", () => {
 		expect(html).toContain('href="/invite"');
 	});
 });
+
+describe("Gallery SEO spec", () => {
+	it("serves a spec and a copy-ready prompt through HTTP and MCP", async () => {
+		const spec = await fetchWorker(new Request("http://example.com/seo-spec?lang=zh"));
+		expect(spec.status).toBe(200);
+		expect(await spec.text()).toContain("Gallery SEO Spec");
+
+		const api = await fetchWorker(new Request("http://example.com/api/seo-spec"));
+		expect(api.status).toBe(200);
+		const body = await api.json();
+		expect(body.prompt).toContain("{{PUBLIC_URL}}");
+		expect(body.spec).toContain("Gallery SEO Spec");
+
+		const rpc = await fetchWorker(
+			new Request("http://example.com/mcp", {
+				method: "POST",
+				headers: { "Content-Type": "application/json", Accept: "application/json, text/event-stream" },
+				body: JSON.stringify({
+					jsonrpc: "2.0",
+					id: 1,
+					method: "tools/call",
+					params: { name: "get_seo_spec", arguments: { lang: "en" } },
+				}),
+			})
+		);
+		expect(rpc.status).toBe(200);
+		const result = await rpc.json();
+		expect(result.result.structuredContent.prompt).toContain("{{PUBLIC_URL}}");
+	});
+});

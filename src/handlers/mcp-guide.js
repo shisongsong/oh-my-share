@@ -102,6 +102,7 @@ const TOOLS = [
   { name: 'upload_site', desc: { en: 'Publish a multi-file static site', zh: '发布多文件静态站点' }, params: { en: 'files*, title, description, tags, expiresIn ≤200 files / 20MB', zh: 'files*, title, description, tags, expiresIn ≤200 文件 / 20MB' }, auth: 'oauth' },
   { name: 'view', desc: { en: 'Read a shared page by id', zh: '按 id 读取分享内容' }, params: { en: 'id*', zh: 'id*' }, auth: 'anon' },
   { name: 'get_info', desc: { en: 'Server info, version and limits', zh: '服务器信息、版本与限制' }, params: { en: '—', zh: '—' }, auth: 'anon' },
+  { name: 'get_seo_spec', desc: { en: 'Gallery SEO spec and copy-ready prompt', zh: '广场 SEO 规范与可复制提示词' }, params: { en: 'lang (en/zh)', zh: 'lang（en/zh）' }, auth: 'anon' },
   { name: 'search_gallery', desc: { en: 'Search the public gallery', zh: '搜索公开作品广场' }, params: { en: 'query, sort, page, limit ≤20', zh: 'query, sort, page, limit ≤20' }, auth: 'anon' },
   { name: 'list_assets', desc: { en: 'List your own uploads', zh: '列出你上传的内容' }, params: { en: '—', zh: '—' }, auth: 'oauth' },
   { name: 'delete', desc: { en: 'Delete one of your uploads', zh: '删除你上传的内容' }, params: { en: 'id*', zh: 'id*' }, auth: 'oauth' },

@@ -56,6 +56,7 @@ Content-Type: application/json
 | \`upload_site\` | **required** | \`files\`* (array of \`{path, content}\`), \`title\`, \`description\`, \`tags\`, \`expiresIn\`, \`idempotencyKey\` | Publish a multi-file static site with a root \`index.html\`. Limits: 200 files, 20 MB total, 5 MB per file. Returns a \`/s/<id>/\` URL |
 | \`view\` | anonymous | \`id\`* | Read shared content by id |
 | \`get_info\` | anonymous | — | Server version and limits |
+| \`get_seo_spec\` | anonymous | \`lang\` (\`en\` / \`zh\`) | Gallery SEO spec and copy-ready prompt |
 | \`search_gallery\` | anonymous | \`query\`, \`sort\`, \`page\`, \`limit\` (\u2264 20) | Search public works |
 | \`list_assets\` | **required** | — | List the caller's uploads |
 | \`delete\` | **required** | \`id\`* | Delete one of the caller's uploads |

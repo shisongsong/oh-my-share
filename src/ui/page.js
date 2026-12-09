@@ -233,6 +233,16 @@ ${renderNav(
               </label>
               <p class="option-hint" data-i18n="publishGalleryHint">${t.publishGalleryHint}</p>
             </div>
+            <div class="seo-agent-box folder-hide">
+              <div>
+                <strong data-i18n="seoAgentTitle">${t.seoAgentTitle}</strong>
+                <p class="option-hint" data-i18n="seoAgentDesc">${t.seoAgentDesc}</p>
+              </div>
+              <div class="seo-agent-actions">
+                <button class="action-btn" id="copySeoPrompt" type="button" data-i18n="seoAgentCopy">${t.seoAgentCopy}</button>
+                <a class="action-btn" href="/seo-spec" target="_blank" rel="noopener" data-i18n="seoAgentSpec">${t.seoAgentSpec}</a>
+              </div>
+            </div>
             <div class="input-group folder-hide">
               <label><span data-i18n="slugLabel">${t.slugLabel}</span><span class="optional" data-i18n="optional">${t.optional}</span></label>
               <input type="text" id="slug-file" data-i18n="slugPlaceholderFile" placeholder="${t.slugPlaceholderFile}">

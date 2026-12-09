@@ -27,6 +27,18 @@ export function handleApiCatalog(request) {
       },
     },
     {
+      anchor: `${origin}/api/seo-spec`,
+      'service-desc': {
+        href: `${origin}/seo-spec`,
+        title: 'Gallery SEO specification and agent prompt',
+        type: 'text/markdown',
+      },
+      'service-doc': {
+        href: `${origin}/seo-spec`,
+        title: 'Oh My Share Gallery SEO Spec',
+      },
+    },
+    {
       anchor: `${origin}/api/assets`,
       'service-desc': {
         href: `${origin}/robots.txt`,
