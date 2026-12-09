@@ -18,7 +18,8 @@ beforeAll(async () => {
 			email TEXT NOT NULL UNIQUE COLLATE NOCASE,
 			password_hash TEXT NOT NULL,
 			password_salt TEXT NOT NULL,
-			created_at INTEGER NOT NULL
+			created_at INTEGER NOT NULL,
+			upload_bonus INTEGER NOT NULL DEFAULT 0
 		)`
 	).run();
 	await env.DB.prepare(
@@ -150,17 +151,17 @@ describe("Referral rewards", () => {
 			.first();
 		expect(referral).toBeTruthy();
 		const invitee = await env.DB.prepare(
-			"SELECT current_period_end FROM subscriptions WHERE user_id = ?"
+			"SELECT upload_bonus FROM users WHERE id = ?"
 		)
 			.bind(referral.invitee_id)
 			.first();
 		const inviter = await env.DB.prepare(
-			"SELECT current_period_end FROM subscriptions WHERE user_id = ?"
+			"SELECT upload_bonus FROM users WHERE id = ?"
 		)
 			.bind(inviterId)
 			.first();
-		expect(Number(invitee.current_period_end)).toBeGreaterThan(now + 9 * 86400);
-		expect(Number(inviter.current_period_end)).toBeGreaterThan(now + 9 * 86400);
+		expect(Number(invitee.upload_bonus)).toBe(20);
+		expect(Number(inviter.upload_bonus)).toBe(20);
 	});
 });
 

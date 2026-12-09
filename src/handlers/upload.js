@@ -26,12 +26,14 @@ function rateLimitResponse(message, retryAfter = 0) {
 
 export async function handleUpload(request, env) {
   const ip = getClientIp(request);
+  const currentUser = await getCurrentUser(request, env);
+  const uploadBonus = Math.max(0, Math.min(100, Number(currentUser?.upload_bonus) || 0));
 
   const hourLimit = await checkRateLimit(
     env,
     ip,
     'upload-h',
-    CONFIG.RATE_UPLOAD_PER_HOUR,
+    CONFIG.RATE_UPLOAD_PER_HOUR + uploadBonus,
     3600
   );
   if (!hourLimit.allowed) {
@@ -45,7 +47,7 @@ export async function handleUpload(request, env) {
     env,
     ip,
     'upload-d',
-    CONFIG.RATE_UPLOAD_PER_DAY,
+    CONFIG.RATE_UPLOAD_PER_DAY + uploadBonus,
     86400
   );
   if (!dayLimit.allowed) {
@@ -117,10 +119,8 @@ export async function handleUpload(request, env) {
     remixedFrom = (formData.get('remixedFrom') || '').toString();
   }
 
-  let currentUser = null;
   let encryptionMetadata = null;
   if (encryptionRequested) {
-    currentUser = await getCurrentUser(request, env);
     if (!currentUser) return json({ error: 'Authentication required' }, 401);
 
     const canEncrypt = await hasPaidEntitlement(env, currentUser.id);
@@ -128,8 +128,6 @@ export async function handleUpload(request, env) {
 
     encryptionMetadata = parseEncryptionMetadata(encryptionMetadataData);
     if (!encryptionMetadata) return json({ error: 'Invalid encryption metadata' }, 400);
-  } else {
-    currentUser = await getCurrentUser(request, env);
   }
 
   if (publishRequested) {

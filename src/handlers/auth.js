@@ -111,7 +111,7 @@ export async function handleRegister(request, env) {
     .bind(id, email, passwordData.hash, passwordData.salt, createdAt)
     .run();
 
-  await startTrialSubscription(env, id, createdAt, inviter ? 10 : 3);
+  await startTrialSubscription(env, id, createdAt);
   if (inviter) {
     await recordReferral(env, inviter.id, id, createdAt);
   }

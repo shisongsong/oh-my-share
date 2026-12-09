@@ -53,11 +53,12 @@ export async function handleSiteUpload(request, env) {
   }
 
   const ip = getClientIp(request);
+  const uploadBonus = Math.max(0, Math.min(100, Number(user.upload_bonus) || 0));
   const hourLimit = await checkRateLimit(
     env,
     ip,
     'upload-h',
-    CONFIG.RATE_UPLOAD_PER_HOUR,
+    CONFIG.RATE_UPLOAD_PER_HOUR + uploadBonus,
     3600
   );
   if (!hourLimit.allowed) {
@@ -72,7 +73,7 @@ export async function handleSiteUpload(request, env) {
     env,
     ip,
     'upload-d',
-    CONFIG.RATE_UPLOAD_PER_DAY,
+    CONFIG.RATE_UPLOAD_PER_DAY + uploadBonus,
     86400
   );
   if (!dayLimit.allowed) {
