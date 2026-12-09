@@ -12,7 +12,7 @@ import { renderDocument } from '../ui/render-document.js';
 import { getCurrentUser } from '../auth.js';
 
 const BASE_URL = 'https://openanthropic.com';
-const UPDATED = '2026-10-17';
+const UPDATED = '2026-12-08';
 
 const GUIDES = {
   'how-to-share-html-file-online': {
@@ -82,7 +82,7 @@ const GUIDES = {
               list: [
                 '匿名用户：每小时 10 次上传，每天 50 次（网页与 REST 共用这个额度）',
                 '超限会返回 429，并带上 Retry-After 提示',
-                '需要更高额度可以注册账号；端到端加密属于付费功能，注册后会赠送 3 天试用',
+                '注册后享 3 个月完整权益；完成 /benefits 里的任务可延长，最长 1 年',
               ],
             },
           ],
@@ -94,7 +94,7 @@ const GUIDES = {
         ['可以给链接加密码吗？', '可以。高级选项里设置访问密码（最长 128 位），查看者需要输入密码才能打开。'],
         ['如何修改或删除已经分享的内容？', '上传时返回的 editToken 就是管理凭据，访问 /edit/<id>?token=<editToken> 即可编辑或删除，链接地址不变。'],
         ['为什么对方打开时图片显示不出来？', '因为用了本地相对路径。上传前把图片、CSS、JS 引用改为完整的 https 地址。'],
-        ['能拿到 HTML 源码吗？', '普通分享没有公开的源码接口，但可以用 MCP 的 view 工具按 id 读取；加密内容可通过 /api/content/<id> 拿到密文。'],
+        ['能拿到 HTML 源码吗？', '普通分享没有公开的源码接口；可以用 MCP 的 view 工具按 id 读取内容。'],
       ],
       related: [
         { href: '/guides/share-ai-generated-html', label: '发布 AI 生成的 HTML' },
@@ -168,7 +168,7 @@ const GUIDES = {
               list: [
                 'Anonymous: 10 uploads per hour and 50 per day, shared across the web form and the REST endpoint',
                 'Over the limit you get 429 with a Retry-After hint',
-                'Create an account for higher quotas; end-to-end encryption is a paid feature and new accounts get a 3-day trial',
+                'Create an account for 3 months of full benefits; complete the tasks at /benefits to extend up to 1 year',
               ],
             },
           ],
@@ -180,7 +180,7 @@ const GUIDES = {
         ['Can I password-protect a link?', 'Yes. Set an access password (up to 128 characters) in the advanced options; viewers must enter it before the page renders.'],
         ['How do I edit or delete content I shared?', 'The editToken returned at upload time is the credential. Open /edit/<id>?token=<editToken> to update or delete — the public URL stays the same.'],
         ['Why are images missing on the shared page?', 'They use local relative paths. Upload after switching image, CSS and JS references to absolute https URLs.'],
-        ['Can I get the HTML source back?', 'Regular shares have no public source endpoint, but the MCP view tool returns content by id. Encrypted uploads expose their ciphertext at /api/content/<id>.'],
+        ['Can I get the HTML source back?', 'Regular shares have no public source endpoint; the MCP view tool returns content by id.'],
       ],
       related: [
         { href: '/guides/share-ai-generated-html', label: 'Publish AI-generated HTML' },
@@ -216,7 +216,7 @@ const GUIDES = {
                 '匿名可用，限速每小时 10 次、每天 50 次',
                 'expiresIn 单位是秒；免费链接默认且最长 604800（7 天）',
                 '文件上传走 -F "file=@x.html"，上限 2 MB',
-                '端到端加密属于付费功能，注册后赠送 3 天试用',
+                '注册后享 3 个月完整权益；任务可延长，最长 1 年',
               ],
             },
           ],
@@ -241,13 +241,13 @@ const GUIDES = {
                 '需要长期公开并统计浏览量时，登录后把作品发布到作品广场',
               ],
             },
-            { note: '加密或密码保护的内容无法发布到作品广场——加密功能是付费项，密码保护的内容本身也不适合公开。' },
+            { note: '密码保护的内容不适合公开，因此不会发布到作品广场。' },
           ],
         },
       ],
       faq: [
         ['AI 生成的 HTML 怎么分享给别人？', '复制源码粘贴到上传框，或用 REST API（字段 code）/ MCP upload 工具一次调用上传，然后把返回的 url 发出去。'],
-        ['需要注册账号吗？', '不需要。匿名上传即可；只有管理自己的内容、发布到作品广场或使用加密功能才需要登录。'],
+        ['需要注册账号吗？', '不需要。匿名上传即可；只有管理自己的内容或发布到作品广场才需要登录。'],
         ['上传有限制吗？', '匿名用户每小时 10 次、每天 50 次；文件 2 MB、粘贴代码 500 KB。'],
         ['生成的页面会被平台改动吗？', '不会。/view/<id> 直接渲染你的 HTML，不插入广告或外框，但会套一层沙箱 CSP。'],
       ],
@@ -282,7 +282,7 @@ const GUIDES = {
                 'Anonymous access: 10 uploads per hour, 50 per day',
                 'expiresIn is in seconds; free links default to and max out at 604800 (7 days)',
                 'File uploads use -F "file=@x.html" and are capped at 2 MB',
-                'End-to-end encryption is a paid feature; new accounts get a 3-day trial',
+                'Registered accounts get 3 months of full benefits; tasks can extend this up to 1 year',
               ],
             },
           ],
@@ -304,16 +304,16 @@ const GUIDES = {
                 'Insist on a single file — CDN dependencies break for the recipient',
                 'Design mobile-first: shared links are usually opened on a phone',
                 'For anything interactive, set a password or an expiry so it is not exposed forever',
-                'Sign in and publish to the gallery when you want a permanent public page with view counts',
+                'Sign in and publish to the gallery when you want a public page with view counts; active benefits allow a permanent link',
               ],
             },
-            { note: 'Encrypted or password-protected uploads cannot be published to the gallery — encryption is a paid feature, and password-protected content is not meant to be public anyway.' },
+            { note: 'Password-protected content is not meant to be public, so it cannot be published to the gallery.' },
           ],
         },
       ],
       faq: [
         ['How do I share HTML that ChatGPT or Claude generated?', 'Copy the source into the paste box, or call the REST API (field: code) / MCP upload tool once, then send the returned url.'],
-        ['Do I need an account?', 'No. Anonymous uploads work; signing in is only needed to manage your own content, publish to the gallery, or use encryption.'],
+        ['Do I need an account?', 'No. Anonymous uploads work; signing in is only needed to manage your own content or publish to the gallery.'],
         ['What are the limits?', '10 uploads per hour and 50 per day for anonymous users; 2 MB per file, 500 KB per pasted code.'],
         ['Will the platform modify my HTML?', 'No. /view/<id> renders your HTML as-is with no ads or framing, wrapped in a sandbox CSP.'],
       ],
@@ -355,10 +355,10 @@ const GUIDES = {
                 '内部数据：设置访问密码，收到链接的人需要输入才能打开（最长 128 位）',
                 '临时演示：网页端有效期选 7 天或 30 天，到期自动下线',
                 'REST 调用时 expiresIn 单位是秒；免费链接默认 7 天、最长 7 天',
-                'MCP 调用默认 7 天；免费链接可选 1h / 24h / 7d，永久及更长时效需登录且有有效权益的账户',
+                'MCP 调用默认 7 天；登录且权益有效时可用 30d、90d、permanent',
               ],
             },
-            { note: '端到端加密（文件在浏览器里加密后再上传，服务器拿不到密钥）是付费功能，注册后可试用 3 天。加密内容无法发布到公开的作品广场。' },
+            { note: '需要保护的内容可以设置访问密码；密码保护的内容不会发布到公开作品广场。' },
           ],
         },
         {
@@ -379,7 +379,7 @@ const GUIDES = {
         ['Claude Artifact 可以分享给别人吗？', '可以。Artifact 本身就是单文件 HTML，导出后上传即可得到公开链接。'],
         ['分享链接需要登录吗？', '不需要，匿名上传即可。只有管理自己的内容才需要账号。'],
         ['分享后还能修改吗？', '可以。用返回的 editToken 打开 /edit/<id>?token=<editToken> 即可更新内容，链接地址保持不变。'],
-        ['可以加密分享吗？', '可以，端到端加密是付费功能（新账号试用 3 天）。密钥只存在于生成的链接里，服务器无法读取内容。'],
+        ['可以给链接加密码吗？', '可以。设置访问密码后，查看者需要输入密码才能打开；密码保护的内容不能发布到公开作品广场。'],
       ],
       related: [
         { href: '/guides/share-ai-generated-html', label: '发布 AI 生成的 HTML' },
@@ -416,10 +416,10 @@ const GUIDES = {
                 'Internal data: set an access password so viewers must type it (up to 128 characters)',
                 'Temporary demo: pick a 7-day or 30-day expiry in the web form so it disappears on its own',
                 'Over REST, expiresIn is in seconds; free links default to 7 days and max out at 7 days',
-                'Over MCP the default is 7d; set it explicitly with 1h / 24h / 7d / 30d / 90d / permanent',
+                'Over MCP the default is 7d; signed-in accounts with active benefits can also use 30d / 90d / permanent',
               ],
             },
-            { note: 'End-to-end encryption (encrypted in your browser before upload, key never reaches the server) is a paid feature with a 3-day trial for new accounts. Encrypted uploads cannot be published to the public gallery.' },
+            { note: 'Use an access password when the page should not be public; password-protected works are not published to the gallery.' },
           ],
         },
         {
@@ -440,7 +440,7 @@ const GUIDES = {
         ['Can I share a Claude artifact with someone else?', 'Yes. An artifact is a single HTML file — export it, upload it, and you have a link anyone can open.'],
         ['Do I need an account to share?', 'No. Anonymous uploads are enough; an account is only needed to manage your own files.'],
         ['Can I update it after sharing?', 'Yes. Open /edit/<id>?token=<editToken> with the editToken returned at upload — the public URL stays the same.'],
-        ['Can the link be encrypted?', 'Yes, as a paid feature (3-day trial for new accounts). The key exists only inside the link; the server cannot read the content.'],
+        ['Can I password-protect a link?', 'Yes. Set an access password; viewers must enter it before the page renders. Password-protected works cannot be published to the public gallery.'],
       ],
       related: [
         { href: '/guides/share-ai-generated-html', label: 'Publish AI-generated HTML' },
@@ -471,7 +471,7 @@ const GUIDES = {
             { p: '单文件作品集最省事：一个 HTML 承载全部内容，不用配域名、不用备案，改完直接更新同一个链接。' },
             {
               list: [
-                '免费链接默认 7 天；要长期放在简历或签名里，需要登录且有有效权益的账户的永久链接',
+                '免费匿名链接默认 7 天；登录且权益有效时可选择永久链接，适合放进简历或签名',
                 '用返回的 editToken 更新内容，链接地址始终不变',
                 '登录后可以把作品发布到作品广场，获得公开作品页、浏览量与点赞',
               ],
@@ -489,7 +489,7 @@ const GUIDES = {
         {
           h2: '不想公开给别人看的内容',
           body: [
-            { p: '上传时勾选端到端加密，文件会在你的浏览器里用随机密钥加密后再上传，服务器只存密文。密钥包含在生成的链接里，所以链接泄露即内容泄露——适合临时分享，不适合长期公开。加密是付费功能，注册后可试用 3 天。' },
+            { p: '需要限制访问时，设置访问密码即可；密码保护的内容不会出现在公开作品广场。' },
             { p: '另外，带访问密码的内容同样无法发布到作品广场，因为密码保护本身就不适合公开。' },
           ],
         },
@@ -526,7 +526,7 @@ const GUIDES = {
             { p: 'A single-file portfolio is the easiest kind to maintain: one HTML file carrying everything, no domain, no deployment — update it and the same link serves the new version.' },
             {
               list: [
-                'Free links last 7 days by default; permanent links require a signed-in account with active benefits if you need a résumé or signature URL',
+                'Free anonymous links last 7 days; signed-in accounts with active benefits can choose a permanent link for a résumé or signature',
                 'Update content with the returned editToken; the URL never changes',
                 'Sign in and publish to the gallery for a public page with view and like counts',
               ],
@@ -544,7 +544,7 @@ const GUIDES = {
         {
           h2: 'When the content should not be public',
           body: [
-            { p: 'Tick end-to-end encryption at upload: the file is encrypted in your browser with a random key before it reaches the server, which stores only ciphertext. The key lives inside the generated link, so a leaked link means leaked content — this suits temporary sharing, not permanent publication. Encryption is a paid feature with a 3-day trial for new accounts.' },
+            { p: 'Set an access password when the page should not be public; password-protected works stay out of the public gallery.' },
             { p: 'Note that password-protected uploads also cannot be published to the gallery, for the obvious reason.' },
           ],
         },

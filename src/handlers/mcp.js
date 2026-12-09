@@ -781,7 +781,6 @@ async function handleToolCall(name, args, env, auth, ip, request, origin) {
           'password protection',
           'expiration',
           'edit tokens',
-          'encrypted sharing',
           'OAuth and API keys',
         ],
         limits: {

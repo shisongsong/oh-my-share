@@ -5,7 +5,7 @@ export function handleAgentCard(request) {
   const card = {
     name: 'Oh My Share',
     description:
-      'HTML and code sharing with end-to-end encryption. Publish HTML via SendMessage, search the public gallery, and get share links back.',
+      'HTML and code sharing. Publish HTML via SendMessage, search the public gallery, and get share links back.',
     version: '2.3.0',
     supportedInterfaces: [
       {
@@ -56,13 +56,6 @@ export function handleAgentCard(request) {
         description: 'Learn how to publish and share via Oh My Share',
         tags: ['info', 'help'],
         examples: ['help'],
-      },
-      {
-        id: 'encrypted-share',
-        name: 'Encrypted Sharing',
-        description: 'Share content with password protection and expiration via the web app or MCP',
-        tags: ['encrypt', 'password', 'expire'],
-        examples: ['Share with password protection'],
       },
     ],
   };

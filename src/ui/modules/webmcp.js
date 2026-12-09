@@ -89,14 +89,14 @@ export function initWebMcp() {
     execute: async () => {
       return {
         name: 'Oh My Share',
-        description: 'HTML and code sharing with end-to-end encryption',
+        description: 'HTML and code sharing',
         endpoints: {
           upload: '/api/upload',
           assets: '/api/assets',
           view: '/view/{id}',
           auth: '/api/auth/login',
         },
-        features: ['password protection', 'expiration', 'edit tokens', 'encrypted sharing'],
+        features: ['password protection', 'expiration', 'edit tokens', 'public gallery'],
       };
     },
     signal,

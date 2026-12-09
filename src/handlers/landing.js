@@ -319,7 +319,7 @@ const LANDING_PAGES = {
       <h2>Oh My Share 与 CodePen 对比</h2>
       <table>
         <tr><th>功能</th><th>Oh My Share</th><th>CodePen</th></tr>
-        <tr><td>免费额度</td><td>无限制</td><td>有限制</td></tr>
+        <tr><td>免费使用</td><td>匿名可用</td><td>有限制</td></tr>
         <tr><td>无需注册</td><td>是</td><td>否</td></tr>
         <tr><td>即时分享</td><td>一键完成</td><td>多个步骤</td></tr>
       </table>
@@ -400,7 +400,7 @@ const LANDING_PAGES = {
         <li>正式上线前的原型工具</li>
         <li>在聊天、Slack 或 GitHub Issue 里直接分享可运行 Demo</li>
       </ul>
-      <h2>永久免费</h2>
+      <h2>免费使用</h2>
       <p>免费发布、默认 7 天链接、登录上传可去水印、内容里不塞广告。文件以沙箱 CSP 提供，同时保护访问者安全。</p>
       <a href="/?lang=zh" class="btn landing-cta">发布我的 AI HTML <span aria-hidden="true">→</span></a>
       `,

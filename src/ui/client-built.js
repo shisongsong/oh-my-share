@@ -742,7 +742,7 @@ function W() {
 		},
 		execute: async () => ({
 			name: "Oh My Share",
-			description: "HTML and code sharing with end-to-end encryption",
+			description: "HTML and code sharing",
 			endpoints: {
 				upload: "/api/upload",
 				assets: "/api/assets",
@@ -753,7 +753,7 @@ function W() {
 				"password protection",
 				"expiration",
 				"edit tokens",
-				"encrypted sharing"
+				"public gallery"
 			]
 		}),
 		signal: t

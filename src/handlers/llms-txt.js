@@ -3,7 +3,7 @@ export function handleLlmsTxt(request) {
 
   const content = `# Oh My Share
 
-> Free, no-signup HTML/code sharing. POST HTML, get a link that renders in any browser. Optional end-to-end encryption, stable editable links, expiry dates, and a public gallery.
+> Free, no-signup HTML/code sharing. POST HTML, get a link that renders in any browser. Stable editable links, expiry dates, a public gallery, and 3 months of full benefits for registered accounts.
 
 Oh My Share publishes single-file HTML pages for humans and agents. Anonymous upload requires no account. Built on Cloudflare Workers.
 
@@ -40,8 +40,8 @@ curl -F "file=@page.html" ${origin}/api/upload
 
 - File uploads up to 2 MB; pasted code up to 500 KB (UTF-8 bytes); access passwords up to 128 characters
 - Uploads: 10 per hour and 50 per day per IP; authenticated MCP uploads are counted per account instead
-- Free/anonymous links default to 7 days and max out at 604800 seconds (\`7d\`). Permanent links and longer TTLs (\`30d\`, \`90d\`) require an active signed-in account with active benefits. The MCP \`upload\` tool also defaults to 7d.
-- End-to-end encryption is a paid feature (new accounts get a 3-day trial). Encrypted and password-protected uploads cannot be published to the gallery
+- Free/anonymous links default to 7 days and max out at 604800 seconds (\`7d\`). Registered accounts get 3 months of full benefits; active benefits unlock permanent links and longer TTLs (\`30d\`, \`90d\`). The MCP \`upload\` tool also defaults to 7d.
+- Password-protected uploads cannot be published to the gallery
 
 ## Key endpoints
 
@@ -90,11 +90,11 @@ export function handleLlmsFullTxt(request) {
 
   const content = `# Oh My Share — full text
 
-Oh My Share (${origin}) is a free, no-signup service for sharing single-file HTML pages and code snippets. You POST HTML, you get back a URL that renders in any browser. It runs on Cloudflare Workers with R2 object storage and a D1 database. Content can optionally be encrypted in the browser before upload, in which case the server never sees the key — that option is a paid feature and new accounts get a 3-day trial.
+Oh My Share (${origin}) is a free, no-signup service for sharing single-file HTML pages and code snippets. You POST HTML, you get back a URL that renders in any browser. It runs on Cloudflare Workers with R2 object storage and a D1 database. Registered accounts get 3 months of full benefits; completing tasks at /benefits can extend this up to 1 year.
 
 ## What it does
 
-Upload an HTML file or paste a code snippet and get a share link (free links default to 7 days). The link renders the page directly, so there is no wrapping UI and no account required. Optional features include end-to-end encryption, access passwords, expiry dates, editable links, a public gallery of community-published works, and a community discussion board.
+Upload an HTML file or paste a code snippet and get a share link (free links default to 7 days). The link renders the page directly, so there is no wrapping UI and no account required. Optional features include access passwords, expiry dates, editable links, a public gallery of community-published works, and a community discussion board.
 
 ## Publishing HTML in one call
 
@@ -120,7 +120,7 @@ Both return JSON containing the new share link.
 
 GET ${origin}/view/<id> renders the shared page. Shared pages render as ordinary web pages but are served with \`X-Robots-Tag: noindex\`, because the same content becomes the canonical, indexable copy on its gallery page \`${origin}/gallery/<id>\` once the author publishes it.
 
-There is no public raw-source endpoint for ordinary uploads. Agents read content back with the MCP \`view\` tool (anonymous, takes an id). The path \`/api/content/<id>\` exists only to serve the ciphertext of encrypted uploads.
+There is no public raw-source endpoint for ordinary uploads. Agents read content back with the MCP \`view\` tool (anonymous, takes an id).
 
 ## The MCP server
 
