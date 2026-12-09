@@ -118,7 +118,7 @@ describe('Template library', () => {
     expect(response.status).toBe(200);
     const html = await response.text();
     expect(html).toContain('id="panel-code" class="upload-panel active"');
-    expect(html).toContain('周报 / 数据摘要');
+    expect(html).toContain('运营周报 / Signal');
     expect(html).toContain('noindex, nofollow');
     expect(html).not.toContain('id="remixedFrom"');
   });
@@ -127,6 +127,6 @@ describe('Template library', () => {
     const response = await fetchWorker(new Request('http://example.com/templates/report'));
     expect(response.status).toBe(200);
     expect(response.headers.get('content-type')).toContain('text/html');
-    expect(await response.text()).toContain('Weekly report');
+    expect(await response.text()).toContain('Operations review');
   });
 });
