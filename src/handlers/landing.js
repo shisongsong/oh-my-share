@@ -372,7 +372,7 @@ const LANDING_PAGES = {
     },
     zh: {
       title: '发布 AI 生成的 HTML - ChatGPT/Claude 代码一键变链接',
-      description: 'AI 生成的 HTML 不用再复制来复制去？粘贴即得可分享链接，1 秒发布。免费、免注册。',
+      description: 'AI 生成的 HTML 不用再复制来复制去？粘贴即得可分享链接，1 秒发布。免费、免注册，登录后上传还能去水印。',
       keywords: '发布 AI HTML, ChatGPT HTML 分享, Claude 生成网页托管, AI 代码分享, AI 网页一键发布',
       h1: '发布 AI 生成的 HTML',
       subtitle: 'ChatGPT、Claude、Gemini 写好代码，你只需一秒拿到可分享链接。免费、免注册；登录后上传可去水印。',

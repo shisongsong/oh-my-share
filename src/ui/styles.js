@@ -600,9 +600,11 @@ input[type=file] {
 
 .result-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-2);
   margin-top: var(--space-3);
 }
+.result-actions a.action-btn { text-decoration: none; }
 
 .result-hint {
   font-size: 12px;

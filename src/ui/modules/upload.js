@@ -108,6 +108,10 @@ export async function handleUpload(buildPayload, button, endpoint = '/api/upload
 
   const resultBox = document.getElementById('resultBox');
   const resultUrl = document.getElementById('resultUrl');
+  const resultMeta = document.getElementById('resultMeta');
+  const resultActions = document.getElementById('resultActions');
+  const manageResult = document.getElementById('manageResult');
+  const copyBtn = document.getElementById('copyBtn');
 
   try {
     const prepared = await buildPayload();
@@ -116,10 +120,36 @@ export async function handleUpload(buildPayload, button, endpoint = '/api/upload
     resultBox.hidden = false;
     resultBox.className = 'result-box';
     resultUrl.value = data.url + (prepared.keyFragment || '');
+    copyBtn.disabled = false;
+    resultActions.hidden = false;
+    if (resultMeta) {
+      resultMeta.hidden = false;
+      if (data.expiresAt) {
+        const date = new Intl.DateTimeFormat(document.documentElement.lang || 'en', {
+          year: 'numeric', month: 'short', day: 'numeric',
+        }).format(new Date(Number(data.expiresAt) * 1000));
+        resultMeta.textContent = t('resultExpires').replace('{date}', date);
+      } else {
+        resultMeta.textContent = t('resultPermanent');
+      }
+    }
+    if (manageResult) {
+      if (data.editToken && data.id) {
+        manageResult.hidden = false;
+        manageResult.href = '/edit/' + encodeURIComponent(data.id)
+          + '?token=' + encodeURIComponent(data.editToken);
+      } else {
+        manageResult.hidden = true;
+      }
+    }
   } catch (error) {
     resultBox.hidden = false;
     resultBox.className = 'result-box error';
     resultUrl.value = '❌ ' + error.message;
+    if (resultMeta) resultMeta.hidden = true;
+    if (resultActions) resultActions.hidden = true;
+    if (manageResult) manageResult.hidden = true;
+    if (copyBtn) copyBtn.disabled = true;
   } finally {
     button.innerHTML = originalHTML;
     button.dataset.loading = 'false';

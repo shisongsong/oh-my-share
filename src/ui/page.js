@@ -282,9 +282,11 @@ ${renderNav(
             <input type="text" id="resultUrl" readonly>
             <button class="action-btn" id="copyBtn" data-i18n="copyBtn">${t.copyBtn}</button>
           </div>
-          <div class="result-actions">
+          <p class="result-hint" id="resultMeta" hidden></p>
+          <div class="result-actions" id="resultActions">
             <button class="action-btn primary" id="shareBtn" data-i18n="shareBtn">${t.shareBtn}</button>
             <button class="action-btn" id="imgBtn" data-i18n="btnImage">${t.btnImage}</button>
+            <a class="action-btn" id="manageResult" href="#" target="_blank" rel="noopener" hidden>${t.manageBtn}</a>
             <button class="action-btn" onclick="location.reload()" data-i18n="newShare">${t.newShare}</button>
           </div>
         </div>

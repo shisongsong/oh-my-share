@@ -327,12 +327,22 @@ async function D(e, t, n, r) {
 async function O(e, t, n = "/api/upload") {
 	let i = t.innerHTML;
 	t.innerHTML = "<div class=\\"spinner\\"></div> " + r("btnGenerating"), t.disabled = !0, t.dataset.loading = "true";
-	let a = document.getElementById("resultBox"), o = document.getElementById("resultUrl");
+	let a = document.getElementById("resultBox"), o = document.getElementById("resultUrl"), s = document.getElementById("resultMeta"), c = document.getElementById("resultActions"), u = document.getElementById("manageResult"), d = document.getElementById("copyBtn");
 	try {
-		let t = await e(), r = await l(n, t.formData);
-		a.hidden = !1, a.className = "result-box", o.value = r.url + (t.keyFragment || "");
+		let t = await e(), i = await l(n, t.formData);
+		if (a.hidden = !1, a.className = "result-box", o.value = i.url + (t.keyFragment || ""), d.disabled = !1, c.hidden = !1, s) {
+			if (s.hidden = !1, i.expiresAt) {
+				let e = new Intl.DateTimeFormat(document.documentElement.lang || "en", {
+					year: "numeric",
+					month: "short",
+					day: "numeric"
+				}).format(/* @__PURE__ */ new Date(Number(i.expiresAt) * 1e3));
+				s.textContent = r("resultExpires").replace("{date}", e);
+			} else s.textContent = r("resultPermanent");
+		}
+		u && (i.editToken && i.id ? (u.hidden = !1, u.href = "/edit/" + encodeURIComponent(i.id) + "?token=" + encodeURIComponent(i.editToken)) : u.hidden = !0);
 	} catch (e) {
-		a.hidden = !1, a.className = "result-box error", o.value = "❌ " + e.message;
+		a.hidden = !1, a.className = "result-box error", o.value = "❌ " + e.message, s && (s.hidden = !0), c && (c.hidden = !0), u && (u.hidden = !0), d && (d.disabled = !0);
 	} finally {
 		t.innerHTML = i, t.dataset.loading = "false", window.refreshGenerateButton?.();
 	}
