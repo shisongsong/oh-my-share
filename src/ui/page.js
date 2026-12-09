@@ -323,43 +323,7 @@ ${renderNav(
   </div>
 </section>
 
-<section class="badge-showcase" aria-labelledby="badgeShowcaseTitle">
-  <div class="badge-inner">
-    <div class="badge-copy">
-      <h2 id="badgeShowcaseTitle" data-i18n="badgeTitle">${t.badgeTitle}</h2>
-      <p data-i18n="badgeDesc">${t.badgeDesc}</p>
-    </div>
-    <div class="badge-swatches">
-      <figure class="badge-swatch badge-swatch-light">
-        <figcaption data-i18n="badgeLight">${t.badgeLight}</figcaption>
-        <div class="badge-stage">
-          <div class="demo-badge" role="group" aria-label="Oh My Share badge">
-            <a class="demo-badge-brand" href="/?utm_source=badge_demo">
-              <span class="demo-badge-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M5 4.5h9L19 9v10.5H5z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M14 4.5V9h5" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></span>
-              <span class="demo-badge-text">Made with <b>Oh My Share</b></span>
-            </a>
-            <span class="demo-badge-div" aria-hidden="true"></span>
-            <a class="demo-badge-link" href="/?auth=register&amp;utm_source=badge_demo" data-i18n="badgeCta">${t.badgeCta}</a>
-          </div>
-        </div>
-      </figure>
-      <figure class="badge-swatch badge-swatch-ink">
-        <figcaption data-i18n="badgeDark">${t.badgeDark}</figcaption>
-        <div class="badge-stage">
-          <div class="demo-badge demo-badge-dark" role="group" aria-label="Oh My Share badge">
-            <a class="demo-badge-brand" href="/?utm_source=badge_demo">
-              <span class="demo-badge-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M5 4.5h9L19 9v10.5H5z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M14 4.5V9h5" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></span>
-              <span class="demo-badge-text">Made with <b>Oh My Share</b></span>
-            </a>
-            <span class="demo-badge-div" aria-hidden="true"></span>
-            <a class="demo-badge-link" href="/?auth=register&amp;utm_source=badge_demo" data-i18n="badgeCta">${t.badgeCta}</a>
-          </div>
-        </div>
-      </figure>
-    </div>
-    <p class="badge-status" data-i18n="badgeStatus">${t.badgeStatus}</p>
-  </div>
-</section>
+
 </main>
 
 <section class="more-tools" id="tools">
