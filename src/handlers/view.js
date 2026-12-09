@@ -3,6 +3,8 @@ import { renderNav, renderFooter } from '../ui/theme.js';
 import { renderDocument } from '../ui/render-document.js';
 import { resolveLang } from '../i18n.js';
 import { parseEncryptionMetadata } from '../encryption.js';
+import { getCurrentUser } from '../auth.js';
+import { isAdminUser } from './admin.js';
 import { renderEncryptedViewer } from '../ui/viewer.js';
 import {
   hashIp,
@@ -362,17 +364,21 @@ export async function handleView(request, env) {
   const record = await getFileRecord(env, id);
   if (!record) return new Response('Not Found', { status: 404 });
 
-  // 被举报内容:451 已下架(可申诉)
+  // 被举报内容:451 已下架(可申诉)。管理员可使用 ?preview=1 查看原页面。
+  const adminPreview = url.searchParams.get('preview') === '1';
   if (record.reported_at) {
-    return new Response(renderReportedPage(lang), {
-      status: 451,
-      headers: {
-        'Content-Type': 'text/html; charset=utf-8',
-        'X-Robots-Tag': 'noindex, nofollow',
-        'Referrer-Policy': 'no-referrer',
-        'Cache-Control': 'no-store',
-      },
-    });
+    const viewer = adminPreview ? await getCurrentUser(request, env) : null;
+    if (!viewer || !isAdminUser(viewer, env)) {
+      return new Response(renderReportedPage(lang), {
+        status: 451,
+        headers: {
+          'Content-Type': 'text/html; charset=utf-8',
+          'X-Robots-Tag': 'noindex, nofollow',
+          'Referrer-Policy': 'no-referrer',
+          'Cache-Control': 'no-store',
+        },
+      });
+    }
   }
 
   // 检查是否过期
@@ -400,7 +406,7 @@ export async function handleView(request, env) {
   }
 
   // 检查是否需要密码
-  if (record.password_hash) {
+  if (record.password_hash && !adminPreview) {
     const cookie = request.headers.get('Cookie') || '';
     const match = cookie.match(new RegExp(`osh_pwd_${id}=([A-Za-z0-9_-]+)`));
     if (!match) {
@@ -432,7 +438,7 @@ export async function handleView(request, env) {
 
   // 加密内容
   if (record && Number(record.encrypted) === 1) {
-    await recordVisit(env, id, request);
+    if (!adminPreview) await recordVisit(env, id, request);
     const metadata = parseEncryptionMetadata(record.encryption_metadata);
     if (!metadata || Number(record.encryption_version) !== metadata.version) {
       return new Response('Invalid encryption metadata', { status: 500 });
@@ -484,7 +490,7 @@ export async function handleView(request, env) {
     });
   }
 
-  await recordVisit(env, id, request);
+  if (!adminPreview) await recordVisit(env, id, request);
   let body = await object.text();
   body = injectSocialMeta(body, buildSocialMeta({
     id,

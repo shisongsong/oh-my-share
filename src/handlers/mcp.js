@@ -6,7 +6,7 @@ import { bytesToBase64Url, generateEditToken, hashPagePassword, sha256 } from '.
 import { contentTypeFor, deleteSiteObjects, normalizeSitePath, siteKey } from '../site-storage.js';
 import { queryGallery } from './gallery.js';
 import { screenUpload, screenDocuments } from '../moderation.js';
-import { hideFile, notifyAdmin, takedownAlertText } from '../moderation-ops.js';
+import { flagFile, notifyAdmin, pendingAlertText } from '../moderation-ops.js';
 
 const MCP_VERSION = '2026-07-28';
 const SERVER_VERSION = '2.3.0';
@@ -441,18 +441,16 @@ async function handleToolCall(name, args, env, auth, ip, request, origin) {
         return errorResult('storage_error', 'Upload failed while storing the asset.');
       }
 
-      // Same pre-publish screen as the web form: a page that asks for a password
-      // and sends it somewhere else is phishing, so it is stored hidden (451).
       const screen = screenUpload({ html: content, filename: cleanFilename });
       if (screen.suspicious) {
-        const hidden = await hideFile(env, id, {
-          actor: 'auto:scanner',
+        const flagged = await flagFile(env, id, {
+          actor: 'upload:scanner',
           reason: screen.reason,
-          action: 'auto_hide',
+          source: 'mcp',
+          score: screen.score,
         });
-        console.error(`[Moderation] auto-hidden ${id}: ${screen.reason}`);
-        if (hidden.ok) {
-          await notifyAdmin(env, takedownAlertText({ id, reason: screen.reason, who: 'MCP upload' }));
+        if (flagged.ok) {
+          await notifyAdmin(env, pendingAlertText({ id, reason: screen.reason, who: 'MCP upload' }));
         }
       }
 
@@ -594,14 +592,14 @@ async function handleToolCall(name, args, env, auth, ip, request, origin) {
       );
       if (siteScreen.suspicious) {
         const reason = siteScreen.path ? `${siteScreen.reason} in ${siteScreen.path}` : siteScreen.reason;
-        const hidden = await hideFile(env, id, {
-          actor: 'auto:scanner',
+        const flagged = await flagFile(env, id, {
+          actor: 'upload:scanner',
           reason,
-          action: 'auto_hide',
+          source: 'mcp-site',
+          score: siteScreen.score,
         });
-        console.error(`[Moderation] auto-hidden site ${id}: ${reason}`);
-        if (hidden.ok) {
-          await notifyAdmin(env, takedownAlertText({ id, reason, who: 'MCP upload_site' }));
+        if (flagged.ok) {
+          await notifyAdmin(env, pendingAlertText({ id, reason, who: 'MCP upload_site' }));
         }
       }
 

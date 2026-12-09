@@ -72,6 +72,50 @@ export async function hideFile(env, id, { actor = 'system', reason = '', action 
   return { ok: true };
 }
 
+export async function flagFile(env, id, { actor = 'system', reason = '', source = 'scanner', score = 0 } = {}) {
+  const database = getDatabase(env);
+  if (!database) return { ok: false, error: 'Database unavailable' };
+  const now = nowSeconds();
+  try {
+    await database
+      .prepare(
+        `INSERT INTO moderation_pending (file_id, reason, source, score, created_at)
+         VALUES (?, ?, ?, ?, ?)
+         ON CONFLICT(file_id) DO UPDATE SET
+           reason = excluded.reason,
+           source = excluded.source,
+           score = excluded.score,
+           created_at = excluded.created_at`
+      )
+      .bind(id, String(reason || 'flagged by scanner').slice(0, 300), source, Number(score) || 0, now)
+      .run();
+  } catch (error) {
+    console.error('[Moderation] pending write failed:', error.message);
+    return { ok: false, error: 'Database write failed' };
+  }
+  await logModeration(env, { fileId: id, action: 'flag', actor, reason });
+  return { ok: true };
+}
+
+export async function dismissPending(env, id, { actor = 'system', reason = '' } = {}) {
+  const database = getDatabase(env);
+  if (!database) return { ok: false, error: 'Database unavailable' };
+  try {
+    const result = await database
+      .prepare('DELETE FROM moderation_pending WHERE file_id = ?')
+      .bind(id)
+      .run();
+    if (!result.meta || result.meta.changes === 0) {
+      return { ok: false, error: 'Pending item not found' };
+    }
+  } catch (error) {
+    console.error('[Moderation] dismiss failed:', error.message);
+    return { ok: false, error: 'Database write failed' };
+  }
+  await logModeration(env, { fileId: id, action: 'dismiss', actor, reason });
+  return { ok: true };
+}
+
 /** Undo a takedown: clear the flag and drop the reports that caused it. */
 export async function restoreFile(env, id, { actor = 'system', reason = '' } = {}) {
   const database = getDatabase(env);
@@ -139,6 +183,20 @@ export async function quarantineIfKit(env, id, { actor = 'system', action = 'aut
   return { hidden: true, reason: screen.reason };
 }
 
+export async function flagIfKit(env, id, { actor = 'system', source = 'sweep' } = {}) {
+  const html = await readStoredHtml(env, id);
+  if (!html) return { flagged: false };
+  const screen = screenUpload({ html });
+  if (!screen.suspicious) return { flagged: false, screen };
+  const result = await flagFile(env, id, {
+    actor,
+    source,
+    reason: screen.reason,
+    score: screen.score,
+  });
+  return result.ok ? { flagged: true, reason: screen.reason } : { flagged: false, screen, result };
+}
+
 /**
  * Push a one-line alert to whatever chat the operator configured.
  *
@@ -174,6 +232,15 @@ export async function notifyAdmin(env, text) {
     console.error('[Moderation] alert webhook failed:', error.message);
     return false;
   }
+}
+
+export function pendingAlertText({ id, reason, who = '系统' }) {
+  return [
+    `Oh My Share 安全提醒：${id} 被标记为待审核`,
+    `原因：${reason || '未说明'}`,
+    `触发：${who}`,
+    `请到后台预览并决定是否下架：https://openanthropic.com/admin#pending`,
+  ].join('\n');
 }
 
 export function takedownAlertText({ id, reason, who = '系统' }) {

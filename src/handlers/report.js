@@ -9,8 +9,7 @@ import {
   json,
 } from '../security.js';
 import { hashIp } from '../crypto.js';
-import { CONFIG } from '../config.js';
-import { quarantineIfKit, notifyAdmin, takedownAlertText } from '../moderation-ops.js';
+
 
 function validId(id) {
   return Boolean(id) && /^[a-z0-9-]+$/i.test(id);
@@ -245,49 +244,18 @@ export async function handleReportSubmit(request, env) {
     .bind(id, reason, email ? `${details}\n[contact: ${email}]` : details, reporterHash, now)
     .run();
 
-  // A phishing report is corroborated by the content itself: re-scan the stored
-  // page and hide it immediately instead of waiting for three independent
-  // reporters. 41861a7713 was reported as phishing 1.6 hours after upload and
-  // still served for another day, because one report did not cross the old
-  // threshold — Google found it before we did.
-  let autoHidden = false;
-  let autoReason = '';
-  if (reason === 'phishing' && !file.reported_at) {
-    const quarantined = await quarantineIfKit(env, id, {
-      actor: 'report:phishing',
-      action: 'hide',
-    });
-    autoHidden = quarantined.hidden;
-    autoReason = quarantined.reason || '';
-    if (autoHidden) {
-      await notifyAdmin(
-        env,
-        takedownAlertText({ id, reason: autoReason, who: '用户举报 + 内容复核' })
-      );
-    }
-  }
-
   const distinct = await database
     .prepare('SELECT COUNT(DISTINCT reporter_hash) AS n FROM reports WHERE file_id = ?')
     .bind(id)
     .first();
   const reporters = Number(distinct?.n) || 0;
-  // Phishing also hides on the second report even when the scanner cannot prove
-  // it (e.g. the kit pulls its payload from a file we cannot read).
-  const threshold = reason === 'phishing' ? 2 : CONFIG.REPORT_HIDE_THRESHOLD;
-  const hidden = autoHidden || reporters >= threshold;
 
-  // Keep the work visible until independent reporters cross the threshold.
-  // Moderation can also hide/restore it explicitly from /admin.
+  // Reports never take content down automatically. They are queued for an
+  // administrator to preview and approve; the page stays visible until then.
   await database
-    .prepare(
-      `UPDATE files
-       SET report_count = ?,
-           reported_at = CASE WHEN ? = 1 THEN COALESCE(reported_at, ?) ELSE reported_at END
-       WHERE id = ?`
-    )
-    .bind(reporters, hidden ? 1 : 0, now, id)
+    .prepare('UPDATE files SET report_count = ? WHERE id = ?')
+    .bind(reporters, id)
     .run();
 
-  return json({ ok: true, hidden });
+  return json({ ok: true, hidden: false });
 }

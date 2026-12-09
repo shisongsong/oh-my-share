@@ -24,7 +24,7 @@ import { handleBadgeRedirect } from './handlers/badge.js';
 import { handleInvitePage } from './handlers/invite.js';
 import { handleBenefitsPage } from './handlers/benefits.js';
 import { handleRobotsTxt, handleSitemap, notFoundPage } from './handlers/seo.js';
-import { handleAdminPage, handleAdminReportAction, handleAdminContentAction } from './handlers/admin.js';
+import { handleAdminPage, handleAdminReportAction, handleAdminContentAction, handleAdminPreview } from './handlers/admin.js';
 import { handleLegalPage } from './handlers/legal.js';
 import { handleFeed } from './handlers/feed.js';
 import { handleDemo } from './handlers/demo.js';
@@ -242,6 +242,9 @@ export default {
         response = handleMcpGuide(request);
       } else if (url.pathname === '/contact') {
         response = await handleContactPage(request, env);
+      } else if (url.pathname.startsWith('/admin/preview/')) {
+        const previewId = url.pathname.slice('/admin/preview/'.length);
+        response = await handleAdminPreview(request, env, previewId);
       } else if (url.pathname === '/admin') {
         response = await handleAdminPage(request, env);
       } else if (url.pathname === '/api/admin/reports' && request.method === 'POST') {

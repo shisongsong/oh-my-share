@@ -506,7 +506,7 @@ describe("Oh My Share worker", () => {
 		expect((await list.text())).toContain(`/gallery/${id}`);
 	});
 
-	it("reports content: hides after three distinct reporters, blocks views with 451, and rate limits", async () => {
+	it("reports content: queues after three distinct reporters, keeps views visible, and rate limits", async () => {
 		const upload = await fetchWorker(
 			new Request("http://example.com/api/upload", {
 				method: "POST",
@@ -578,12 +578,12 @@ describe("Oh My Share worker", () => {
 		}
 
 		const reportedView = await fetchWorker(new Request(`http://example.com/view/${id}`));
-		expect(reportedView.status).toBe(451);
-		expect(reportedView.headers.get("x-robots-tag")).toContain("noindex");
-		const viewHtml = await reportedView.text();
-		expect(viewHtml).toContain("Content Removed");
-		expect(viewHtml).toContain("1400875096@qq.com");
-		expect(reportedView.headers.get("referrer-policy")).toBe("no-referrer");
+		expect(reportedView.status).toBe(200);
+		const afterThree = await env.DB.prepare(
+			"SELECT report_count, reported_at FROM files WHERE id = ?"
+		).bind(id).first();
+		expect(afterThree.report_count).toBe(3);
+		expect(afterThree.reported_at).toBeNull();
 
 		// Invalid id rejected
 		const bad = await fetchWorker(
@@ -3023,7 +3023,7 @@ describe("Upload moderation", () => {
 		expect(screenPastedHtml(impersonation).suspicious).toBe(true);
 	});
 
-	it("publishes a flagged upload hidden instead of visible", async () => {
+	it("queues a flagged upload for review instead of hiding it", async () => {
 		const phishing = `<form action="https://evil.example/collect"><input type="password" name="pw"></form>`;
 		const response = await fetchWorker(
 			new Request("http://example.com/api/upload", {
@@ -3035,10 +3035,12 @@ describe("Upload moderation", () => {
 		expect(response.status).toBe(200);
 		const { id } = await response.json();
 		const row = await env.DB.prepare("SELECT reported_at FROM files WHERE id = ?").bind(id).first();
-		expect(row.reported_at).toBeGreaterThan(0);
+		expect(row.reported_at).toBeNull();
+		const pending = await env.DB.prepare("SELECT reason FROM moderation_pending WHERE file_id = ?").bind(id).first();
+		expect(pending.reason).toMatch(/password|credential|phishing/i);
 
 		const view = await fetchWorker(new Request(`http://example.com/view/${id}`));
-		expect(view.status).toBe(451);
+		expect(view.status).toBe(200);
 	});
 });
 
@@ -3131,16 +3133,20 @@ describe("Credential-kit defence (Incident 41861a7713)", () => {
 		const row = await env.DB.prepare("SELECT reported_at FROM files WHERE id = ?")
 			.bind(id)
 			.first();
-		expect(row.reported_at).toBeGreaterThan(0);
+		expect(row.reported_at).toBeNull();
 		const view = await fetchWorker(new Request(`http://example.com/view/${id}`));
-		expect(view.status).toBe(451);
+		expect(view.status).toBe(200);
+		const pending = await env.DB.prepare(
+			"SELECT reason FROM moderation_pending WHERE file_id = ?"
+		).bind(id).first();
+		expect(pending.reason).toMatch(/password|credential|phishing/i);
 
 		const audit = await env.DB.prepare(
 			"SELECT action, actor FROM moderation_log WHERE file_id = ? ORDER BY id DESC LIMIT 1"
 		)
 			.bind(id)
 			.first();
-		expect(audit.action).toBe("auto_hide");
+		expect(audit.action).toBe("flag");
 		expect(audit.actor).toContain("scanner");
 	});
 });
@@ -3242,7 +3248,7 @@ describe("Admin takedown box", () => {
 		expect(panelHtml).toContain("访问质量");
 		// read/real is what distinguishes a browser-headed headless client from a
 		// person, so the dashboard must show it next to the visit counts.
-		expect(panelHtml).toContain("阅读/有效");
+		expect(panelHtml).toContain("阅读/浏览器特征");
 		expect(panelHtml).toContain("/api/admin/content");
 		expect(panelHtml).toContain("quickdown001");
 
@@ -3290,8 +3296,8 @@ describe("Community phishing report acts without waiting", () => {
 			})
 		);
 		expect(report.status).toBe(200);
-		expect(await report.json()).toMatchObject({ ok: true, hidden: true });
-		expect((await fetchWorker(new Request("http://example.com/view/storedphish01"))).status).toBe(451);
+		expect(await report.json()).toMatchObject({ ok: true, hidden: false });
+		expect((await fetchWorker(new Request("http://example.com/view/storedphish01"))).status).toBe(200);
 	});
 
 	it("hourly sweep catches a kit that slipped through at upload time", async () => {
@@ -3305,9 +3311,13 @@ describe("Community phishing report acts without waiting", () => {
 
 		const { sweepRecentUploads } = await import("../src/handlers/monitor.js");
 		const result = await sweepRecentUploads(env);
-		expect(result.hidden).toBeGreaterThanOrEqual(1);
+		expect(result.flagged).toBeGreaterThanOrEqual(1);
 		expect(result.hits.map((hit) => hit.id)).toContain("sweepkit0001");
-		expect((await fetchWorker(new Request("http://example.com/view/sweepkit0001"))).status).toBe(451);
+		expect((await fetchWorker(new Request("http://example.com/view/sweepkit0001"))).status).toBe(200);
+		const pending = await env.DB.prepare(
+			"SELECT reason FROM moderation_pending WHERE file_id = ?"
+		).bind("sweepkit0001").first();
+		expect(pending.reason).toMatch(/password|credential|phishing/i);
 
 		// The heartbeat is how /admin proves the watchdog is alive; an empty
 		// file_id must not be skipped as if it were a missing record.
@@ -3315,7 +3325,7 @@ describe("Community phishing report acts without waiting", () => {
 			"SELECT reason FROM moderation_log WHERE action = 'sweep_run' ORDER BY id DESC LIMIT 1"
 		).first();
 		expect(beat).toBeTruthy();
-		expect(beat.reason).toContain("hidden=");
+		expect(beat.reason).toContain("flagged=");
 	});
 });
 
@@ -3372,6 +3382,36 @@ describe("Traffic quality (valid vs invalid)", () => {
 			new Request("http://example.com/", { headers: { "User-Agent": "OhMyShareSeoMonitor/1.0" } })
 		);
 		expect(await read("selfcheck")).toBe(selfBefore + 1);
+	});
+
+	it("records crawler hits only for HTML pages", async () => {
+		const day = today();
+		const read = async (bot, path) => {
+			const row = await env.DB.prepare(
+				"SELECT count FROM bot_hits WHERE day = ? AND bot = ? AND path = ?"
+			)
+				.bind(day, bot, path)
+				.first();
+			return Number(row?.count) || 0;
+		};
+		const botHeaders = {
+			"User-Agent": "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)",
+		};
+
+		const pageBefore = await read("googlebot", "/privacy");
+		const page = await fetchWorker(
+			new Request("http://example.com/privacy", { headers: botHeaders })
+		);
+		expect(page.status).toBe(200);
+		expect(await read("googlebot", "/privacy")).toBe(pageBefore + 1);
+
+		// sitemap.xml is a valid crawler request but not a page after the filter.
+		const sitemapBefore = await read("googlebot", "/sitemap.xml");
+		const sitemap = await fetchWorker(
+			new Request("http://example.com/sitemap.xml", { headers: botHeaders })
+		);
+		expect(sitemap.status).toBe(200);
+		expect(await read("googlebot", "/sitemap.xml")).toBe(sitemapBefore);
 	});
 
 	it("splits real from invalid over a window", async () => {

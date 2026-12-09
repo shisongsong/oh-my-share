@@ -5,6 +5,8 @@ import {
   getDatabase,
 } from '../security.js';
 import { resolveLang } from '../i18n.js';
+import { getCurrentUser } from '../auth.js';
+import { isAdminUser } from './admin.js';
 import {
   contentTypeFor,
   isSandboxedDocumentType,
@@ -91,17 +93,21 @@ export async function handleSite(request, env) {
   if (!record || record.kind !== 'site' || !record.entry_path) return notFound();
 
   const lang = resolveLang(request);
+  const adminPreview = url.searchParams.get('preview') === '1';
 
   if (record.reported_at) {
-    return new Response(renderReportedPage(lang), {
-      status: 451,
-      headers: {
-        'Content-Type': 'text/html; charset=utf-8',
-        'X-Robots-Tag': 'noindex, nofollow',
-        'Referrer-Policy': 'no-referrer',
-        'Cache-Control': 'no-store',
-      },
-    });
+    const viewer = await getCurrentUser(request, env);
+    if (!viewer || !isAdminUser(viewer, env)) {
+      return new Response(renderReportedPage(lang), {
+        status: 451,
+        headers: {
+          'Content-Type': 'text/html; charset=utf-8',
+          'X-Robots-Tag': 'noindex, nofollow',
+          'Referrer-Policy': 'no-referrer',
+          'Cache-Control': 'no-store',
+        },
+      });
+    }
   }
 
   const now = Math.floor(Date.now() / 1000);
@@ -173,7 +179,7 @@ export async function handleSite(request, env) {
     return new Response(null, { status: 304, headers });
   }
 
-  if (isEntry && request.method === 'GET') {
+  if (isEntry && request.method === 'GET' && !adminPreview) {
     await recordVisit(env, id, request);
   }
 

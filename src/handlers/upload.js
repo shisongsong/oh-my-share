@@ -13,7 +13,7 @@ import {
   validateSlug,
 } from '../security.js';
 import { screenUpload } from '../moderation.js';
-import { hideFile, logModeration, notifyAdmin, takedownAlertText } from '../moderation-ops.js';
+import { flagFile, notifyAdmin, pendingAlertText } from '../moderation-ops.js';
 import { enqueueIndexNow } from './indexnow.js';
 
 function rateLimitResponse(message, retryAfter = 0) {
@@ -289,30 +289,19 @@ export async function handleUpload(request, env) {
     await enqueueIndexNow(env, `${new URL(request.url).origin}/gallery/${id}`);
   }
 
-  // Both pasted code and uploaded .html go through the same screen now: a page
-  // that asks for a password and sends it somewhere else is a credential kit,
-  // so it is stored hidden (451) instead of live. The uploader still sees a
-  // success response, which is what keeps the kit from being tuned against us.
   const screen = screenUpload({
     html: typeof fileContent === 'string' ? fileContent : '',
     filename,
   });
   if (screen.suspicious) {
-    const hidden = await hideFile(env, id, {
-      actor: 'auto:scanner',
+    const flagged = await flagFile(env, id, {
+      actor: 'upload:scanner',
       reason: screen.reason,
-      action: 'auto_hide',
+      source: 'upload',
+      score: screen.score,
     });
-    console.error(`[Moderation] auto-hidden ${id}: ${screen.reason}`);
-    if (hidden.ok) {
-      await notifyAdmin(env, takedownAlertText({ id, reason: screen.reason, who: '上传扫描' }));
-    } else {
-      await logModeration(env, {
-        fileId: id,
-        action: 'hide_failed',
-        actor: 'auto:scanner',
-        reason: `${screen.reason} (${hidden.error || 'unknown'})`,
-      });
+    if (flagged.ok) {
+      await notifyAdmin(env, pendingAlertText({ id, reason: screen.reason, who: '上传扫描' }));
     }
   }
 

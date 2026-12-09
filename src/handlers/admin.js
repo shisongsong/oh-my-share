@@ -5,7 +5,7 @@ import { getCurrentUser, isSameOriginRequest } from '../auth.js';
 import { getDatabase, json } from '../security.js';
 import { escapeHtml } from './gallery.js';
 import { notFoundPage } from './seo.js';
-import { hideFile, restoreFile } from '../moderation-ops.js';
+import { dismissPending, hideFile, restoreFile } from '../moderation-ops.js';
 import { loadTrafficDays, summarizeTraffic } from './traffic-stats.js';
 
 // Admin dashboard. Access is granted by the ADMIN_EMAILS secret (comma-separated,
@@ -102,11 +102,20 @@ const ADMIN_TXT = {
     hiddenReason: '原因',
     actor: '操作者',
     noTakenDown: '当前没有已下架的内容。',
+    pendingHeading: '待审核内容',
+    pendingLead: '扫描器只标记，不会自动下架。请先预览原页面，再决定下架或忽略。',
     pendingBanner: '有 {n} 个页面被举报但还没下架',
-    autoBanner: '最近 24 小时自动下架了 {n} 个上传',
+    pendingReviewBanner: '有 {n} 个扫描标记待审核',
+    pendingSource: '来源',
+    pendingAt: '标记时间',
+    pendingReason: '原因',
+    noPending: '当前没有待审核内容。',
+    preview: '预览',
+    dismiss: '忽略',
     openQueue: '查看举报队列',
     flashHidden: '已下架，全站现在返回 451。',
     flashRestored: '已恢复，内容重新可访问。',
+    flashDismissed: '已忽略标记，内容保持在线。',
     flashBadRef: '无法识别这个链接或 ID。',
     flashMissing: '找不到这个内容。',
     flashError: '操作失败，请重试。',
@@ -207,9 +216,18 @@ const ADMIN_TXT = {
     noTakenDown: 'Nothing is currently taken down.',
     pendingBanner: '{n} reported page(s) still visible',
     openQueue: 'Open the report queue',
-    autoBanner: '{n} upload(s) auto-hidden in the last 24 hours',
+    pendingHeading: 'Pending review',
+    pendingLead: 'The scanner only flags content. Preview the original page before taking it down or dismissing the flag.',
+    pendingReviewBanner: '{n} scanner flag(s) waiting for review',
+    pendingSource: 'Source',
+    pendingAt: 'Flagged',
+    pendingReason: 'Reason',
+    noPending: 'Nothing is waiting for review.',
+    preview: 'Preview',
+    dismiss: 'Dismiss',
     flashHidden: 'Taken down. Every surface now returns 451.',
     flashRestored: 'Restored. The page is reachable again.',
+    flashDismissed: 'Flag dismissed. The page stays visible.',
     flashBadRef: 'That link or ID was not recognised.',
     flashMissing: 'Content not found.',
     flashError: 'The action failed. Try again.',
@@ -501,6 +519,21 @@ export async function handleAdminPage(request, env) {
         .all()
     ).results || [];
 
+  const pending =
+    (
+      await database
+        .prepare(
+          `SELECT p.file_id AS id, p.reason, p.source, p.created_at,
+                  f.title, f.filename, u.email
+             FROM moderation_pending p
+             LEFT JOIN files f ON f.id = p.file_id
+             LEFT JOIN users u ON u.id = f.owner_id
+            ORDER BY p.created_at DESC LIMIT 100`
+        )
+        .all()
+    ).results || [];
+  const pendingCount = pending.length;
+
   const reportQueue =
     ((
       await database
@@ -551,6 +584,7 @@ export async function handleAdminPage(request, env) {
   const flashText = {
     hidden: a.flashHidden,
     restored: a.flashRestored,
+    dismissed: a.flashDismissed,
     badref: a.flashBadRef,
     missing: a.flashMissing,
     error: a.flashError,
@@ -624,9 +658,12 @@ export async function handleAdminPage(request, env) {
     <input type="hidden" name="lang" value="${lang}">
     <button class="admin-action is-danger" type="submit">${escapeHtml(a.hideBtn)}</button>
   </form>`;
+    const href = Number(w.reported_at) > 0
+      ? `/admin/preview/${encodeURIComponent(w.id)}`
+      : `/view/${encodeURIComponent(w.id)}`;
     return `<tr>
   <td>${escapeHtml(fmtStamp(w.created_at))}</td>
-  <td class="cell-work"><a href="/view/${encodeURIComponent(w.id)}" rel="noopener">${escapeHtml(title)}</a></td>
+  <td class="cell-work"><a href="${href}" rel="noopener">${escapeHtml(title)}</a></td>
   <td>${escapeHtml(w.email || a.anonymous)}</td>
   <td>${sourceBadge(w, a)}</td>
   <td>${escapeHtml(String(viewMap.get(w.id) || 0))}</td>
@@ -638,7 +675,7 @@ export async function handleAdminPage(request, env) {
   const takenDownRows = takenDown.map((r) => {
     const title = r.title || r.filename || r.id;
     return `<tr>
-  <td class="cell-work"><a href="/view/${encodeURIComponent(r.id)}" rel="noopener">${escapeHtml(title)}</a></td>
+  <td class="cell-work"><a href="/admin/preview/${encodeURIComponent(r.id)}" rel="noopener">${escapeHtml(title)}</a></td>
   <td>${escapeHtml(r.email || a.anonymous)}</td>
   <td>${escapeHtml(fmtStamp(r.reported_at))}</td>
   <td class="cell-work">${escapeHtml(r.hide_reason || '—')}</td>
@@ -649,6 +686,32 @@ export async function handleAdminPage(request, env) {
     <input type="hidden" name="days" value="${days}">
     <input type="hidden" name="lang" value="${lang}">
     <button class="admin-action" type="submit">${escapeHtml(a.restore)}</button>
+  </form></td>
+</tr>`;
+  });
+
+  const pendingRows = pending.map((r) => {
+    const title = r.title || r.filename || r.id;
+    return `<tr>
+  <td class="cell-work"><a href="/admin/preview/${encodeURIComponent(r.id)}" rel="noopener">${escapeHtml(title)}</a></td>
+  <td>${escapeHtml(r.email || a.anonymous)}</td>
+  <td class="cell-work">${escapeHtml(r.reason || '—')}</td>
+  <td>${escapeHtml(r.source || '—')}</td>
+  <td>${escapeHtml(fmtStamp(r.created_at))}</td>
+  <td><a class="admin-action" href="/admin/preview/${encodeURIComponent(r.id)}" target="_blank" rel="noopener">${escapeHtml(a.preview)}</a>
+  <form method="POST" action="/api/admin/content" class="admin-inline-form">
+    <input type="hidden" name="target" value="${escapeHtml(r.id)}">
+    <input type="hidden" name="action" value="hide">
+    <input type="hidden" name="days" value="${days}">
+    <input type="hidden" name="lang" value="${lang}">
+    <button class="admin-action is-danger" type="submit">${escapeHtml(a.takeDown)}</button>
+  </form>
+  <form method="POST" action="/api/admin/content" class="admin-inline-form">
+    <input type="hidden" name="target" value="${escapeHtml(r.id)}">
+    <input type="hidden" name="action" value="dismiss">
+    <input type="hidden" name="days" value="${days}">
+    <input type="hidden" name="lang" value="${lang}">
+    <button class="admin-action" type="submit">${escapeHtml(a.dismiss)}</button>
   </form></td>
 </tr>`;
   });
@@ -692,7 +755,7 @@ export async function handleAdminPage(request, env) {
     const title = r.title || r.filename || r.id;
     const hiddenState = Number(r.reported_at) > 0 ? a.reportedHidden : a.reportedVisible;
     return `<tr>
-  <td class="cell-work"><a href="/view/${encodeURIComponent(r.id)}" rel="noopener">${escapeHtml(title)}</a></td>
+  <td class="cell-work"><a href="/admin/preview/${encodeURIComponent(r.id)}" rel="noopener">${escapeHtml(title)}</a></td>
   <td>${escapeHtml(r.email || a.anonymous)}</td>
   <td>${escapeHtml(String(r.reporters || 0))}</td>
   <td>${escapeHtml(r.reasons || '')}</td>
@@ -723,9 +786,9 @@ export async function handleAdminPage(request, env) {
       `<div class="admin-alert"><strong>${escapeHtml(a.pendingBanner.replace('{n}', String(reportQueue)))}</strong><a href="#reports">${escapeHtml(a.openQueue)}</a></div>`
     );
   }
-  if (autoHidden24h > 0) {
+  if (pendingCount > 0) {
     alerts.push(
-      `<div class="admin-alert"><strong>${escapeHtml(a.autoBanner.replace('{n}', String(autoHidden24h)))}</strong><a href="#security">${escapeHtml(a.securityHeading)}</a></div>`
+      `<div class="admin-alert"><strong>${escapeHtml(a.pendingReviewBanner.replace('{n}', String(pendingCount)))}</strong><a href="#pending">${escapeHtml(a.pendingHeading)}</a></div>`
     );
   }
 
@@ -745,6 +808,7 @@ export async function handleAdminPage(request, env) {
     <div class="admin-card"><dt>${escapeHtml(a.published)}</dt><dd>${publishedCount}</dd></div>
     <div class="admin-card"><dt>${escapeHtml(a.views)}</dt><dd>${totalViews}</dd></div>
     <div class="admin-card"><dt>${escapeHtml(a.pendingReports)}</dt><dd>${reportQueue}</dd></div>
+    <div class="admin-card"><dt>${escapeHtml(a.pendingHeading)}</dt><dd>${pendingCount}</dd></div>
     <div class="admin-card"><dt>${escapeHtml(a.reportedHidden)}</dt><dd>${takenDown.length}</dd></div>
   </dl>
   <section class="admin-section" id="traffic">
@@ -794,6 +858,15 @@ export async function handleAdminPage(request, env) {
   <section class="admin-section">
     <h2>${escapeHtml(a.newWorksHeading)}</h2>
     ${renderTable([a.time, a.work, a.author, a.source, a.views, a.status, a.moderation], workRows, a.noWorks)}
+  </section>
+  <section class="admin-section" id="pending">
+    <h2>${escapeHtml(a.pendingHeading)}</h2>
+    <p class="admin-lead">${escapeHtml(a.pendingLead)}</p>
+    ${renderTable(
+      [a.work, a.author, a.pendingReason, a.pendingSource, a.pendingAt, a.moderation],
+      pendingRows,
+      a.noPending
+    )}
   </section>
   <section class="admin-section" id="reports">
     <h2>${escapeHtml(a.reportsHeading)}</h2>
@@ -929,5 +1002,38 @@ export async function handleAdminContentAction(request, env) {
     return redirect(result.ok ? 'restored' : result.error === 'Content not found' ? 'missing' : 'error');
   }
 
+  if (action === 'dismiss') {
+    const result = await dismissPending(env, id, {
+      actor: viewer.email,
+      reason: reason || `dismissed scanner flag of ${target.slice(0, 120)}`,
+    });
+    return redirect(result.ok ? 'dismissed' : result.error === 'Pending item not found' ? 'missing' : 'error');
+  }
+
   return json({ error: 'Unknown action' }, 400);
+}
+
+
+export async function handleAdminPreview(request, env, id) {
+  if (!/^[a-z0-9-]+$/i.test(id || '')) {
+    return new Response('Invalid content ID', { status: 400 });
+  }
+  const viewer = await getCurrentUser(request, env);
+  if (!viewer || !isAdminUser(viewer, env)) {
+    return new Response('Not Found', { status: 404 });
+  }
+  const safeId = encodeURIComponent(id);
+  return new Response(`<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><title>Admin preview</title>
+<style>html,body{margin:0;height:100%;background:#171410}iframe{width:100%;height:100vh;border:0;display:block}</style>
+</head><body><iframe src="/view/${safeId}?preview=1" sandbox="allow-scripts allow-forms allow-popups" referrerpolicy="no-referrer"></iframe></body>
+</html>`, {
+    status: 200,
+    headers: {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': 'no-store',
+      'X-Robots-Tag': 'noindex, nofollow',
+    },
+  });
 }

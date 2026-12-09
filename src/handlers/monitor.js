@@ -4,7 +4,7 @@
 import { purgeExpiredFiles } from './purge.js';
 import { TRAFFIC_KINDS } from './traffic.js';
 import { submitIndexNowUrls, drainIndexNowQueue } from './indexnow.js';
-import { quarantineIfKit, logModeration, notifyAdmin } from '../moderation-ops.js';
+import { flagIfKit, logModeration, notifyAdmin } from '../moderation-ops.js';
 
 export async function runDailyMonitor(env, options = {}) {
   const today = new Date().toISOString().split('T')[0];
@@ -409,7 +409,7 @@ const SWEEP_MAX_SCAN = 60;
 
 export async function sweepRecentUploads(env) {
   const db = env.DB;
-  if (!db) return { scanned: 0, hidden: 0 };
+  if (!db) return { scanned: 0, flagged: 0 };
 
   const since = Math.floor(Date.now() / 1000) - SWEEP_LOOKBACK_SECONDS;
   let rows = [];
@@ -435,17 +435,17 @@ export async function sweepRecentUploads(env) {
       actor: 'auto:hourly',
       reason: `error: ${error.message}`.slice(0, 200),
     });
-    return { scanned: 0, hidden: 0 };
+    return { scanned: 0, flagged: 0 };
   }
 
   const hits = [];
   for (const row of rows) {
     try {
-      const result = await quarantineIfKit(env, row.id, {
+      const result = await flagIfKit(env, row.id, {
         actor: 'auto:hourly',
-        action: 'auto_hide',
+        source: 'sweep',
       });
-      if (result.hidden) hits.push({ id: row.id, reason: result.reason });
+      if (result.flagged) hits.push({ id: row.id, reason: result.reason });
     } catch (error) {
       console.error(`[Sweep] scan failed for ${row.id}: ${error.message}`);
     }
@@ -462,26 +462,26 @@ export async function sweepRecentUploads(env) {
     console.error(`[Sweep] indexnow drain failed: ${error.message}`);
   }
 
-  console.log(`[Sweep] scanned ${rows.length}, hidden ${hits.length}`);
+  console.log(`[Sweep] scanned ${rows.length}, pending ${hits.length}`);
   // Heartbeat so /admin can show that the watchdog is actually alive; a cron
   // that silently stopped would otherwise look identical to "nothing found".
   await logModeration(env, {
     fileId: '',
     action: 'sweep_run',
     actor: 'auto:hourly',
-    reason: `scanned=${rows.length} hidden=${hits.length}`,
+    reason: `scanned=${rows.length} flagged=${hits.length}`,
   });
   if (hits.length) {
-    console.log(`[Sweep] auto-hidden ${hits.length}: ${hits.map((hit) => hit.id).join(', ')}`);
+    console.log(`[Sweep] flagged ${hits.length}: ${hits.map((hit) => hit.id).join(', ')}`);
     await notifyAdmin(
       env,
       [
-        `Oh My Share 安全告警：每小时扫描自动下架 ${hits.length} 个上传`,
+        `Oh My Share 安全提醒：每小时扫描标记 ${hits.length} 个待审核上传`,
         ...hits.slice(0, 5).map((hit) => `· ${hit.id} — ${hit.reason}`),
-        '处理：https://openanthropic.com/admin#security',
+        '处理：https://openanthropic.com/admin#pending',
       ].join('\n')
     );
   }
 
-  return { scanned: rows.length, hidden: hits.length, hits };
+  return { scanned: rows.length, flagged: hits.length, hits };
 }

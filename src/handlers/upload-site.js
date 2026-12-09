@@ -18,7 +18,7 @@ import {
   siteKey,
 } from '../site-storage.js';
 import { screenDocuments } from '../moderation.js';
-import { hideFile, notifyAdmin, takedownAlertText } from '../moderation-ops.js';
+import { flagFile, notifyAdmin, pendingAlertText } from '../moderation-ops.js';
 
 function rateLimitResponse(code, message, retryAfter = 0) {
   return json(
@@ -261,14 +261,14 @@ export async function handleSiteUpload(request, env) {
 
   if (screen.suspicious) {
     const reason = screen.path ? `${screen.reason} in ${screen.path}` : screen.reason;
-    const hidden = await hideFile(env, id, {
-      actor: 'auto:scanner',
+    const flagged = await flagFile(env, id, {
+      actor: 'upload:scanner',
       reason,
-      action: 'auto_hide',
+      source: 'upload-site',
+      score: screen.score,
     });
-    console.error(`[Moderation] auto-hidden site ${id}: ${reason}`);
-    if (hidden.ok) {
-      await notifyAdmin(env, takedownAlertText({ id, reason, who: '文件夹上传扫描' }));
+    if (flagged.ok) {
+      await notifyAdmin(env, pendingAlertText({ id, reason, who: '文件夹上传扫描' }));
     }
   }
 
