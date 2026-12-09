@@ -39,7 +39,7 @@ export const TOOLS = [
         },
         expiresIn: {
           type: 'string',
-          description: 'Retention: 1h, 24h, 7d, 30d, 90d, or 0 for permanent. Default 7d. Permanent and >7d require a paid account.',
+          description: 'Retention: 1h, 24h, 7d, 30d, 90d, or 0 for permanent. Default 7d. Permanent and >7d require a signed-in account with active benefits.',
           default: '7d',
         },
         idempotencyKey: {
@@ -82,7 +82,7 @@ export const TOOLS = [
         tags: { type: 'string', description: 'Optional comma-separated tags.' },
         expiresIn: {
           type: 'string',
-          description: 'Retention: 1h, 24h, 7d, 30d, 90d, or 0 for permanent. Default 7d. Permanent and >7d require a paid account.',
+          description: 'Retention: 1h, 24h, 7d, 30d, 90d, or 0 for permanent. Default 7d. Permanent and >7d require a signed-in account with active benefits.',
           default: '7d',
         },
         idempotencyKey: {
@@ -236,13 +236,13 @@ const EXPIRY_TTL = { '1h': 3600, '24h': 86400, '7d': 604800, '30d': 2592000, '90
 async function checkExpiryEntitlement(env, auth, ttl) {
   if (!auth) {
     if (ttl === 0 || ttl > 604800) {
-      return errorResult('errFreeExpiry', 'Free links expire within 7 days; permanent links require a paid account.');
+      return errorResult('errFreeExpiry', 'Anonymous links expire within 7 days; a signed-in account with active benefits is required for permanent links.');
     }
     return null;
   }
   const paid = await hasPaidSubscription(env, auth.userId);
   if (!paid && (ttl === 0 || ttl > 604800)) {
-    return errorResult('errFreeExpiry', 'Free links expire within 7 days; permanent links require a paid account.');
+    return errorResult('errFreeExpiry', 'Anonymous links expire within 7 days; a signed-in account with active benefits is required for permanent links.');
   }
   return null;
 }

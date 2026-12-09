@@ -1,4 +1,5 @@
 import { getDatabase } from './security.js';
+import { grantBenefitDays } from './entitlements.js';
 
 const REFERRAL_CODE = /^[A-Za-z0-9-]{1,64}$/;
 const MAX_REFERRALS_PER_WINDOW = 5;
@@ -43,6 +44,8 @@ export async function recordReferral(env, inviterId, inviteeId, now = Math.floor
     const bonus = `MIN(COALESCE(upload_bonus, 0) + ${UPLOAD_BONUS}, ${MAX_UPLOAD_BONUS})`;
     await database.prepare(`UPDATE users SET upload_bonus = ${bonus} WHERE id = ?`).bind(inviterId).run();
     await database.prepare(`UPDATE users SET upload_bonus = ${bonus} WHERE id = ?`).bind(inviteeId).run();
+    await grantBenefitDays(env, inviterId, 'invite', 14, now);
+    await grantBenefitDays(env, inviteeId, 'invited', 14, now);
     return true;
   } catch (error) {
     console.error('Referral recording failed:', error);

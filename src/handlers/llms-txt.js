@@ -40,7 +40,7 @@ curl -F "file=@page.html" ${origin}/api/upload
 
 - File uploads up to 2 MB; pasted code up to 500 KB (UTF-8 bytes); access passwords up to 128 characters
 - Uploads: 10 per hour and 50 per day per IP; authenticated MCP uploads are counted per account instead
-- Free/anonymous links default to 7 days and max out at 604800 seconds (\`7d\`). Permanent links and longer TTLs (\`30d\`, \`90d\`) require an active paid account. The MCP \`upload\` tool also defaults to 7d.
+- Free/anonymous links default to 7 days and max out at 604800 seconds (\`7d\`). Permanent links and longer TTLs (\`30d\`, \`90d\`) require an active signed-in account with active benefits. The MCP \`upload\` tool also defaults to 7d.
 - End-to-end encryption is a paid feature (new accounts get a 3-day trial). Encrypted and password-protected uploads cannot be published to the gallery
 
 ## Key endpoints

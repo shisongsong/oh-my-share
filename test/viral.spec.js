@@ -19,7 +19,8 @@ beforeAll(async () => {
 			password_hash TEXT NOT NULL,
 			password_salt TEXT NOT NULL,
 			created_at INTEGER NOT NULL,
-			upload_bonus INTEGER NOT NULL DEFAULT 0
+			upload_bonus INTEGER NOT NULL DEFAULT 0,
+			benefit_until INTEGER NOT NULL DEFAULT 0
 		)`
 	).run();
 	await env.DB.prepare(

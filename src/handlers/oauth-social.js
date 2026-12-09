@@ -198,8 +198,8 @@ export async function handleGoogleCallback(request, env) {
     } else {
       userId = crypto.randomUUID();
       await env.DB.prepare(
-        `INSERT INTO users (id, email, password_hash, password_salt, created_at)
-         VALUES (?, ?, '', '', strftime('%s','now'))`
+        `INSERT INTO users (id, email, password_hash, password_salt, created_at, benefit_until)
+         VALUES (?, ?, '', '', strftime('%s','now'), strftime('%s','now') + 7776000)`
       ).bind(userId, email).run();
       await startTrialSubscription(env, userId);
     }
@@ -293,8 +293,8 @@ export async function handleGitHubCallback(request, env) {
     } else {
       userId = crypto.randomUUID();
       await env.DB.prepare(
-        `INSERT INTO users (id, email, password_hash, password_salt, created_at)
-         VALUES (?, ?, '', '', strftime('%s','now'))`
+        `INSERT INTO users (id, email, password_hash, password_salt, created_at, benefit_until)
+         VALUES (?, ?, '', '', strftime('%s','now'), strftime('%s','now') + 7776000)`
       ).bind(userId, email).run();
       await startTrialSubscription(env, userId);
     }

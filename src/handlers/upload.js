@@ -1,6 +1,6 @@
 import { CONFIG } from '../config.js';
 import { getCurrentUser } from '../auth.js';
-import { hasPaidEntitlement, hasPaidSubscription } from '../entitlements.js';
+import { grantBenefitDays, hasPaidEntitlement, hasPaidSubscription } from '../entitlements.js';
 import { parseEncryptionMetadata } from '../encryption.js';
 import { hashPagePassword, generateEditToken } from '../crypto.js';
 import {
@@ -229,7 +229,7 @@ export async function handleUpload(request, env) {
   if (!canUseLongExpiry) {
     if (!expiryProvided) expiresIn = MAX_FREE_EXPIRY;
     if (!Number.isFinite(expiresIn) || expiresIn <= 0 || expiresIn > MAX_FREE_EXPIRY) {
-      return json({ error: 'Free links expire within 7 days; permanent links require a paid account', code: 'errFreeExpiry' }, 403);
+      return json({ error: 'Anonymous links expire within 7 days; sign in with active benefits for permanent links', code: 'errFreeExpiry' }, 403);
     }
   }
   let expiresAt = 0;
@@ -284,9 +284,8 @@ export async function handleUpload(request, env) {
     return json({ error: 'Storage write failed' }, 500);
   }
 
-  // Published on upload: hand the new URL to the hourly IndexNow drain so the
-  // engines do not have to wait for the next 09:00 run.
   if (publishRequested) {
+    if (currentUser) await grantBenefitDays(env, currentUser.id, 'first_publish', 14, createdAt);
     await enqueueIndexNow(env, `${new URL(request.url).origin}/gallery/${id}`);
   }
 

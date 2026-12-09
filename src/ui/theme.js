@@ -911,6 +911,7 @@ export function renderFooter(lang) {
       <a href="/mcp-guide" data-i18n="navMcp">${t.navMcp}</a>
       <a href="/guides" data-i18n="navGuides">${t.navGuides}</a>
       <a href="/invite" data-i18n="navInvite">${t.navInvite}</a>
+      <a href="/benefits" data-i18n="navBenefits">${t.navBenefits}</a>
       <a href="/corsproxy" data-i18n="navCors">${t.navCors}</a>
     </div>
 <div class="footer-col">

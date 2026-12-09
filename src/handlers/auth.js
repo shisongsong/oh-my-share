@@ -1,5 +1,5 @@
 import { CONFIG } from '../config.js';
-import { hasPaidEntitlement, hasPaidSubscription, startTrialSubscription } from '../entitlements.js';
+import { getBenefitUntil, hasPaidEntitlement, hasPaidSubscription, startTrialSubscription } from '../entitlements.js';
 import { normalizeReferralCode, recordReferral } from '../referrals.js';
 import {
   createSession,
@@ -105,10 +105,10 @@ export async function handleRegister(request, env) {
 
   await database
     .prepare(
-      `INSERT INTO users (id, email, password_hash, password_salt, created_at)
-       VALUES (?, ?, ?, ?, ?)`
+      `INSERT INTO users (id, email, password_hash, password_salt, created_at, benefit_until)
+       VALUES (?, ?, ?, ?, ?, ?)`
     )
-    .bind(id, email, passwordData.hash, passwordData.salt, createdAt)
+    .bind(id, email, passwordData.hash, passwordData.salt, createdAt, createdAt + 90 * 86400)
     .run();
 
   await startTrialSubscription(env, id, createdAt);
@@ -166,13 +166,15 @@ export async function handleCurrentUser(request, env) {
   const user = await getCurrentUser(request, env);
   const canEncrypt = user ? await hasPaidEntitlement(env, user.id) : false;
   const canUseLongExpiry = user ? await hasPaidSubscription(env, user.id) : false;
+  const benefitUntil = user ? await getBenefitUntil(env, user.id) : 0;
 
   return json(
     {
       user: user ? { id: user.id, email: user.email } : null,
-      plan: canEncrypt ? 'paid' : 'free',
+      plan: canUseLongExpiry ? 'member' : canEncrypt ? 'paid' : 'free',
       canEncrypt,
       canUseLongExpiry,
+      benefitUntil,
     },
     200,
     noStoreHeaders()

@@ -1,7 +1,7 @@
 import { CONFIG } from '../config.js';
 import { generateEditToken } from '../crypto.js';
 import { getCurrentUser, isSameOriginRequest } from '../auth.js';
-import { hasPaidSubscription } from '../entitlements.js';
+import { grantBenefitDays, hasPaidSubscription } from '../entitlements.js';
 import {
   checkRateLimit,
   generateId,
@@ -196,7 +196,7 @@ export async function handleSiteUpload(request, env) {
   if (!canUseLongExpiry) {
     if (!expiryProvided) expiresIn = MAX_FREE_EXPIRY;
     if (!Number.isFinite(expiresIn) || expiresIn <= 0 || expiresIn > MAX_FREE_EXPIRY) {
-      return json({ error: 'Free links expire within 7 days; permanent links require a paid account', code: 'errFreeExpiry' }, 403);
+      return json({ error: 'Links expire within 7 days; active benefits are required for permanent links', code: 'errFreeExpiry' }, 403);
     }
   }
   const expiresAt = Number.isFinite(expiresIn) && expiresIn > 0 ? now + expiresIn : 0;
@@ -271,6 +271,8 @@ export async function handleSiteUpload(request, env) {
       await notifyAdmin(env, takedownAlertText({ id, reason, who: '文件夹上传扫描' }));
     }
   }
+
+  await grantBenefitDays(env, user.id, 'first_site', 14, now);
 
   return json(
     {

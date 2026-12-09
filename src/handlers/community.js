@@ -2,6 +2,7 @@ import { renderNav, renderFooter, accountActionHtml } from '../ui/theme.js';
 import { renderDocument } from '../ui/render-document.js';
 import { resolveLang, I18N } from '../i18n.js';
 import { getDatabase, json } from '../security.js';
+import { grantBenefitDays } from '../entitlements.js';
 import { getCurrentUser, isSameOriginRequest } from '../auth.js';
 import { escapeHtml, renderWorkCards, GALLERY_CSS } from './gallery.js';
 import { fitMetaDescription, fitTitle } from '../seo-meta.js';
@@ -115,6 +116,7 @@ export async function handleProfileApi(request, env) {
     .prepare('UPDATE users SET nickname = ?, bio = ? WHERE id = ?')
     .bind(nickname, bio, user.id)
     .run();
+  await grantBenefitDays(env, user.id, 'profile', 7);
   return json({ nickname, bio }, 200, { 'Cache-Control': 'no-store' });
 }
 
