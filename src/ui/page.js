@@ -22,19 +22,19 @@ export function renderPage(lang, prefill = null, options = {}) {
   const remixCode = prefill ? String(prefill.code || '') : '';
 
   const seoMeta = lang === 'zh' ? `
-<meta name="description" content="免费分享 HTML 文件和代码片段，可选端到端加密，无需注册。粘贴即得链接，支持在线预览、密码保护与有效期设置，也能让 AI 通过 MCP 直接发布。">
-<meta name="keywords" content="代码分享, HTML分享, 在线粘贴, 代码片段, 加密分享, CodePen替代, Pastebin替代">
+<meta name="description" content="免费分享 HTML 文件和代码片段，无需注册。粘贴即得链接，支持在线预览、密码保护与有效期设置，也能让 AI 通过 MCP 直接发布。">
+<meta name="keywords" content="代码分享, HTML分享, 在线粘贴, 代码片段, CodePen替代, Pastebin替代">
 <meta property="og:title" content="Oh My Share - 免费安全的 HTML 和代码分享工具">
-<meta property="og:description" content="粘贴即得链接，可选端到端加密、密码保护与有效期，也能让 AI 通过 MCP 直接发布。">
+<meta property="og:description" content="粘贴即得链接，支持密码保护与有效期，也能让 AI 通过 MCP 直接发布。">
 <meta name="twitter:title" content="Oh My Share - 免费安全的 HTML 和代码分享工具">
-<meta name="twitter:description" content="粘贴即得链接，可选端到端加密、密码保护与有效期，也能让 AI 通过 MCP 直接发布。">
+<meta name="twitter:description" content="粘贴即得链接，支持密码保护与有效期，也能让 AI 通过 MCP 直接发布。">
 ` : `
-<meta name="description" content="Share HTML files and code snippets instantly with optional end-to-end encryption. No registration required. Free, fast, and secure code sharing.">
-<meta name="keywords" content="code sharing, html sharing, paste bin, code snippet, encrypted sharing, codepen alternative, pastebin alternative">
+<meta name="description" content="Share HTML files and code snippets instantly. No registration required. Free, fast, and simple code sharing.">
+<meta name="keywords" content="code sharing, html sharing, paste bin, code snippet, codepen alternative, pastebin alternative">
 <meta property="og:title" content="Oh My Share - Free Secure HTML & Code Sharing Tool">
-<meta property="og:description" content="Share HTML files and code snippets instantly with optional end-to-end encryption. No registration required.">
+<meta property="og:description" content="Share HTML files and code snippets instantly. No registration required.">
 <meta name="twitter:title" content="Oh My Share - Free Secure HTML & Code Sharing Tool">
-<meta name="twitter:description" content="Share HTML files and code snippets instantly with optional end-to-end encryption.">
+<meta name="twitter:description" content="Share HTML files and code snippets instantly.">
 `;
   const metaLocale = lang === 'zh' ? 'zh_CN' : 'en_US';
   const metaLocaleAlt = lang === 'zh' ? 'en_US' : 'zh_CN';
@@ -88,7 +88,7 @@ ${seoMeta}
       "@id": "${baseUrl}/#website",
       "url": "${baseUrl}/",
       "name": "Oh My Share",
-      "description": "Free HTML and code sharing tool with optional end-to-end encryption",
+      "description": "Free HTML and code sharing tool",
       "inLanguage": ["en", "zh-CN"],
       "publisher": { "@id": "${baseUrl}/#organization" },
       "potentialAction": {
@@ -105,7 +105,7 @@ ${seoMeta}
       "@id": "${baseUrl}/#app",
       "name": "Oh My Share",
       "url": "${baseUrl}/",
-      "description": "Free HTML and code sharing tool with optional end-to-end encryption",
+      "description": "Free HTML and code sharing tool",
       "applicationCategory": "DeveloperApplication",
       "operatingSystem": "Any",
       "browserRequirements": "Requires JavaScript",
@@ -253,22 +253,24 @@ ${renderNav(
             </div>
           </div>
           <p class="option-hint folder-hide" data-i18n="passwordHint">${t.passwordHint}</p>
-          <label class="check-row folder-hide">
-            <input type="checkbox" id="encryptToggle" disabled>
-            <span data-i18n="encryptLabel">${t.encryptLabel}</span>
-          </label>
-          <p class="option-hint folder-hide" id="encryptStatus" data-i18n="encryptSignIn">${t.encryptSignIn}</p>
-          <p class="option-hint folder-hide" data-i18n="trialHint">${t.trialHint}</p>
-          <div id="encryptDetails" class="folder-hide" hidden>
-            <label class="select-label" for="keyMode" data-i18n="keyModeLabel">${t.keyModeLabel}</label>
-            <select id="keyMode">
-              <option value="random" data-i18n="randomKey">${t.randomKey}</option>
-              <option value="passphrase" data-i18n="passphraseKey">${t.passphraseKey}</option>
-            </select>
-            <input type="password" id="passphraseInput" data-i18n="passphrasePlaceholder" autocomplete="new-password" hidden>
-          </div>
-          <div id="upgradeSection" class="upgrade-section folder-hide">
-            <button type="button" class="upgrade-btn" id="upgradeBtn" data-i18n="upgradeBtn">${t.upgradeBtn}</button>
+          <div hidden>
+            <label class="check-row folder-hide">
+              <input type="checkbox" id="encryptToggle" disabled>
+              <span data-i18n="encryptLabel">${t.encryptLabel}</span>
+            </label>
+            <p class="option-hint folder-hide" id="encryptStatus" data-i18n="encryptSignIn">${t.encryptSignIn}</p>
+            <p class="option-hint folder-hide" data-i18n="trialHint">${t.trialHint}</p>
+            <div id="encryptDetails" class="folder-hide" hidden>
+              <label class="select-label" for="keyMode" data-i18n="keyModeLabel">${t.keyModeLabel}</label>
+              <select id="keyMode">
+                <option value="random" data-i18n="randomKey">${t.randomKey}</option>
+                <option value="passphrase" data-i18n="passphraseKey">${t.passphraseKey}</option>
+              </select>
+              <input type="password" id="passphraseInput" data-i18n="passphrasePlaceholder" autocomplete="new-password" hidden>
+            </div>
+            <div id="upgradeSection" class="upgrade-section folder-hide">
+              <button type="button" class="upgrade-btn" id="upgradeBtn" data-i18n="upgradeBtn">${t.upgradeBtn}</button>
+            </div>
           </div>
         </details>
 

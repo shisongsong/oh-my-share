@@ -253,7 +253,6 @@ const LANDING_PAGES = {
       <h2>Why Oh My Share?</h2>
       <ul>
         <li><strong>No signup</strong> — start sharing immediately</li>
-        <li><strong>End-to-end encryption</strong> — your code stays private</li>
         <li><strong>Permanent links</strong> — shares don't expire by default</li>
         <li><strong>Edit capability</strong> — update your shared code anytime</li>
       </ul>
@@ -278,7 +277,6 @@ const LANDING_PAGES = {
       <h2>为什么选择 Oh My Share？</h2>
       <ul>
         <li><strong>无需注册</strong> — 立即开始分享</li>
-        <li><strong>端到端加密</strong> — 你的代码只有你能看</li>
         <li><strong>永久链接</strong> — 默认永不过期</li>
         <li><strong>可随时编辑</strong> — 已分享的内容也能更新</li>
       </ul>
@@ -299,7 +297,6 @@ const LANDING_PAGES = {
         <tr><th>Feature</th><th>Oh My Share</th><th>CodePen</th></tr>
         <tr><td>Free tier</td><td>Unlimited</td><td>Limited</td></tr>
         <tr><td>No signup required</td><td>Yes</td><td>No</td></tr>
-        <tr><td>End-to-end encryption</td><td>Yes</td><td>No</td></tr>
         <tr><td>Instant sharing</td><td>One click</td><td>Multiple steps</td></tr>
       </table>
       <h2>Perfect For</h2>
@@ -324,7 +321,6 @@ const LANDING_PAGES = {
         <tr><th>功能</th><th>Oh My Share</th><th>CodePen</th></tr>
         <tr><td>免费额度</td><td>无限制</td><td>有限制</td></tr>
         <tr><td>无需注册</td><td>是</td><td>否</td></tr>
-        <tr><td>端到端加密</td><td>支持</td><td>不支持</td></tr>
         <tr><td>即时分享</td><td>一键完成</td><td>多个步骤</td></tr>
       </table>
       <h2>适用场景</h2>
@@ -341,7 +337,7 @@ const LANDING_PAGES = {
   'ai-html-publish': {
     en: {
       title: 'Publish AI-Generated HTML Instantly - Free Hosting for ChatGPT & Claude Output',
-      description: 'Got HTML from ChatGPT, Claude, or Gemini? Paste it and get a shareable link in one second. Free, no signup, optional end-to-end encryption.',
+      description: 'Got HTML from ChatGPT, Claude, or Gemini? Paste it and get a shareable link in one second. Free, no signup.',
       keywords: 'publish ai html, chatgpt html share, claude generated html hosting, ai code share, share chatgpt output, gemini html link',
       h1: 'Publish AI-Generated HTML',
       subtitle: 'ChatGPT, Claude, and Gemini write the code — you get a live link in one second. Free, no signup required. Sign in to upload without a watermark.',
@@ -359,7 +355,6 @@ const LANDING_PAGES = {
         <li><strong>MCP server built in</strong> — AI assistants can publish directly via the Model Context Protocol, no copy-paste needed</li>
         <li><strong>Instant preview</strong> — what you paste is exactly what viewers see, sandboxed safely</li>
         <li><strong>Edit in place</strong> — keep iterating with your AI and update the same link</li>
-        <li><strong>Optional end-to-end encryption</strong> — for drafts you don't want anyone else to read</li>
         <li><strong>No account required</strong> — publish anonymously in seconds</li>
       </ul>
       <h2>What People Publish</h2>
@@ -377,7 +372,7 @@ const LANDING_PAGES = {
     },
     zh: {
       title: '发布 AI 生成的 HTML - ChatGPT/Claude 代码一键变链接',
-      description: 'AI 生成的 HTML 不用再复制来复制去？粘贴即得可分享链接，1 秒发布。免费、免注册、可选端到端加密。',
+      description: 'AI 生成的 HTML 不用再复制来复制去？粘贴即得可分享链接，1 秒发布。免费、免注册。',
       keywords: '发布 AI HTML, ChatGPT HTML 分享, Claude 生成网页托管, AI 代码分享, AI 网页一键发布',
       h1: '发布 AI 生成的 HTML',
       subtitle: 'ChatGPT、Claude、Gemini 写好代码，你只需一秒拿到可分享链接。免费、免注册；登录后上传可去水印。',
@@ -395,7 +390,6 @@ const LANDING_PAGES = {
         <li><strong>内置 MCP 服务器</strong> — AI 助手可通过 Model Context Protocol 直接发布，无需复制粘贴</li>
         <li><strong>即时预览</strong> — 所见即所得，沙箱安全渲染</li>
         <li><strong>就地编辑</strong> — 和 AI 持续迭代，同一链接原地更新</li>
-        <li><strong>可选端到端加密</strong> — 草稿不想让任何人看到时使用</li>
         <li><strong>无需注册</strong> — 匿名秒发</li>
       </ul>
       <h2>人们用它发布什么</h2>
