@@ -1,7 +1,6 @@
 import { state } from './state.js';
 import { t } from './i18n.js';
 import { get, post } from './api.js';
-import { loadAssets } from './assets.js';
 
 export async function loadCurrentUser() {
   try {
@@ -36,7 +35,6 @@ export function renderAccount() {
       invite.searchParams.set('utm_medium', 'account');
       inviteInput.value = invite.toString();
     }
-    loadAssets();
   } else {
     accountButton.textContent = t('accountBtn');
     authView.hidden = false;
@@ -125,6 +123,12 @@ export async function submitAuth(event) {
     state.canUseLongExpiry = false;
     await loadCurrentUser();
     document.getElementById('authPassword').value = '';
+    const next = new URLSearchParams(location.search).get('next');
+    if (next && next.startsWith('/') && !next.startsWith('//')) {
+      window.location.href = next;
+    } else {
+      closeAccountModal();
+    }
   } catch (error) {
     message.textContent = error.message || t('authError');
   } finally {
@@ -141,8 +145,11 @@ export async function logout() {
 }
 
 export function openAccountModal() {
+  if (state.user) {
+    window.location.href = '/dashboard';
+    return;
+  }
   document.getElementById('accountModal').classList.add('active');
-  if (state.user) loadAssets();
 }
 
 export function closeAccountModal() {
@@ -151,7 +158,13 @@ export function closeAccountModal() {
 }
 
 export function initAuth() {
-  document.getElementById('accountBtn').addEventListener('click', openAccountModal);
+  document.getElementById('accountBtn').addEventListener('click', () => {
+    if (state.user) {
+      window.location.href = '/dashboard';
+      return;
+    }
+    openAccountModal();
+  });
   document.getElementById('accountClose').addEventListener('click', closeAccountModal);
   document.getElementById('authForm').addEventListener('submit', submitAuth);
   document.getElementById('authModeSwitch').addEventListener('click', () => {

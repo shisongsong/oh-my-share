@@ -844,9 +844,9 @@ export function accountActionHtml(t, viewer) {
       .replace(/"/g, '&quot;');
   if (viewer) {
     const label = esc(viewer.email || viewer.id);
-    return `<button class="account-button" id="accountBtn" title="${label}" onclick="location.href='/'">${label}</button>`;
+    return `<a class="account-button" id="accountBtn" href="/dashboard" title="${label}">${label}</a>`;
   }
-  return `<a class="account-button" href="/">${esc(t.accountBtn)}</a>`;
+  return `<a class="account-button" href="/?auth=login">${esc(t.accountBtn)}</a>`;
 }
 
 export function renderNav(lang, activePath, actionsHtml) {

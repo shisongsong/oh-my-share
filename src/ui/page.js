@@ -456,10 +456,7 @@ ${renderFooter(lang)}
         <button class="action-btn primary" id="shareInviteBtn" type="button" data-i18n="shareBtn"></button>
       </div>
       <button class="action-btn" id="logoutBtn" type="button" data-i18n="logoutBtn"></button>
-      <div class="asset-section">
-        <h3 class="account-heading" data-i18n="assetsTitle"></h3>
-        <div id="assetList" class="asset-list"></div>
-      </div>
+      <a class="btn account-workspace-btn" href="/dashboard" data-i18n="workspaceBtn">${t.workspaceBtn}</a>
     </div>
   </div>
 </div>

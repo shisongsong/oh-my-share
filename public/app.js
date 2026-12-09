@@ -76,86 +76,18 @@ function l(e, t) {
 		body: t
 	});
 }
-function u(e) {
-	return o(e, { method: "DELETE" });
-}
-//#endregion
-//#region src/ui/modules/assets.js
-async function d() {
-	if (!t.user) return;
-	let e = document.getElementById("assetList");
-	e.replaceChildren();
-	try {
-		let t = await s("/api/assets");
-		if (!t.assets.length) {
-			let t = document.createElement("div");
-			t.className = "asset-empty", t.textContent = r("assetsEmpty"), e.appendChild(t);
-			return;
-		}
-		t.assets.forEach((t) => {
-			let n = document.createElement("div");
-			n.className = "asset-row";
-			let i = document.createElement("div");
-			i.style.cssText = "flex:1;min-width:0";
-			let a = document.createElement("a");
-			if (a.href = t.url, a.target = "_blank", a.rel = "noopener noreferrer", a.textContent = t.title || t.filename || t.id, a.className = "asset-title", i.appendChild(a), t.published) {
-				let e = document.createElement("span");
-				e.className = "asset-badge", e.textContent = r("publishedBadge"), i.appendChild(e);
-			}
-			if (t.tags) {
-				let e = document.createElement("div");
-				e.className = "asset-tags", t.tags.split(",").forEach((t) => {
-					if (t = t.trim(), t) {
-						let n = document.createElement("span");
-						n.className = "asset-tag", n.textContent = t, e.appendChild(n);
-					}
-				}), i.appendChild(e);
-			}
-			let o = document.createElement("small");
-			o.textContent = t.kind === "site" ? r("siteKind") || "SITE" : t.encrypted ? "AES-GCM" : "HTML";
-			let s = document.createElement("div");
-			s.className = "asset-actions";
-			let c = document.createElement("a");
-			if (c.href = t.editToken ? `/manage/${t.id}?token=${t.editToken}` : `/view/${t.id}`, c.target = "_blank", c.className = "asset-manage", c.textContent = r("manageBtn"), s.appendChild(c), t.kind !== "site") {
-				let e = document.createElement("button");
-				e.className = "asset-publish", e.type = "button", e.textContent = t.published ? r("unpublishBtn") : r("publishBtn");
-				let n = t.expiresAt && t.expiresAt * 1e3 <= Date.now(), i = t.encrypted || t.passwordProtected || n;
-				!t.published && i && (e.disabled = !0, e.title = r("errCannotPublish")), e.addEventListener("click", () => p(t)), s.appendChild(e);
-			}
-			let l = document.createElement("button");
-			l.className = "asset-delete", l.type = "button", l.textContent = r("deleteAsset"), l.addEventListener("click", () => f(t.id)), s.appendChild(l), n.appendChild(i), n.appendChild(o), n.appendChild(s), e.appendChild(n);
-		});
-	} catch (t) {
-		let n = document.createElement("div");
-		n.className = "asset-empty", n.textContent = t.message || r("authError"), e.appendChild(n);
-	}
-}
-async function f(e) {
-	if (window.confirm(r("deleteConfirm"))) try {
-		await u("/api/assets/" + encodeURIComponent(e)), d();
-	} catch (e) {
-		window.alert(e.message || r("authError"));
-	}
-}
-async function p(e) {
-	try {
-		await c("/api/assets/" + encodeURIComponent(e.id) + "/publish", { published: !e.published }), d();
-	} catch (e) {
-		window.alert(e.message || r("authError"));
-	}
-}
 //#endregion
 //#region src/ui/modules/auth.js
-async function m() {
+async function u() {
 	try {
 		let e = await s("/api/auth/me");
 		t.user = e.user, t.canEncrypt = e.canEncrypt === !0, t.canUseLongExpiry = e.canUseLongExpiry === !0;
 	} catch {
 		t.user = null, t.canEncrypt = !1, t.canUseLongExpiry = !1;
 	}
-	h();
+	d();
 }
-function h() {
+function d() {
 	let e = document.getElementById("accountBtn"), n = document.getElementById("authView"), i = document.getElementById("accountView");
 	if (t.user) {
 		e.textContent = t.user.email, n.hidden = !0, i.hidden = !1, document.getElementById("accountEmail").textContent = t.user.email;
@@ -164,16 +96,15 @@ function h() {
 			let e = new URL("/", location.origin);
 			e.searchParams.set("auth", "register"), e.searchParams.set("ref", t.user.id), e.searchParams.set("utm_source", "invite"), e.searchParams.set("utm_medium", "account"), r.value = e.toString();
 		}
-		d();
 	} else e.textContent = r("accountBtn"), n.hidden = !1, i.hidden = !0;
 	let a = document.getElementById("folderGate"), o = document.getElementById("folderSigned");
-	a && o && (a.hidden = !!t.user, o.hidden = !t.user), g(), ee(), window.refreshGenerateButton?.(), window.updateUpgradeVisibility && window.updateUpgradeVisibility(t.canEncrypt);
+	a && o && (a.hidden = !!t.user, o.hidden = !t.user), f(), p(), window.refreshGenerateButton?.(), window.updateUpgradeVisibility && window.updateUpgradeVisibility(t.canEncrypt);
 }
-function g() {
+function f() {
 	let e = document.getElementById("encryptToggle"), n = document.getElementById("encryptStatus"), i = document.getElementById("encryptDetails"), a = document.getElementById("passphraseInput");
 	e.disabled = !t.canEncrypt, n.textContent = t.user ? t.canEncrypt ? r("encryptReady") : r("encryptPaidRequired") : r("encryptSignIn"), t.canEncrypt || (e.checked = !1), i.hidden = !e.checked, a.hidden = !e.checked || document.getElementById("keyMode").value !== "passphrase";
 }
-function ee() {
+function p() {
 	let e = document.getElementById("expirySelect");
 	if (!e) return;
 	let n = t.canUseLongExpiry === !0;
@@ -182,11 +113,11 @@ function ee() {
 	let r = document.getElementById("expiryHint");
 	r && (r.hidden = n);
 }
-function _() {
+function m() {
 	let e = t.authMode === "register";
 	document.getElementById("authModeTitle").textContent = r(e ? "registerTitle" : "loginTitle"), document.getElementById("authSubmit").textContent = r(e ? "registerSubmit" : "loginSubmit"), document.getElementById("authModeSwitch").textContent = r(e ? "switchToLogin" : "switchToRegister"), document.getElementById("authPassword").autocomplete = e ? "new-password" : "current-password";
 }
-async function v(e) {
+async function h(e) {
 	e.preventDefault();
 	let n = document.getElementById("authSubmit"), i = document.getElementById("authMessage");
 	n.disabled = !0, i.textContent = "";
@@ -199,42 +130,54 @@ async function v(e) {
 			let t = new URLSearchParams(location.search).get("ref");
 			t && (e.ref = t);
 		}
-		t.user = (await c("/api/auth/" + t.authMode, e)).user, t.canEncrypt = !1, t.canUseLongExpiry = !1, await m(), document.getElementById("authPassword").value = "";
+		t.user = (await c("/api/auth/" + t.authMode, e)).user, t.canEncrypt = !1, t.canUseLongExpiry = !1, await u(), document.getElementById("authPassword").value = "";
+		let n = new URLSearchParams(location.search).get("next");
+		n && n.startsWith("/") && !n.startsWith("//") ? window.location.href = n : v();
 	} catch (e) {
 		i.textContent = e.message || r("authError");
 	} finally {
 		n.disabled = !1;
 	}
 }
-async function y() {
-	await fetch("/api/auth/logout", { method: "POST" }), t.user = null, t.canEncrypt = !1, t.canUseLongExpiry = !1, h();
+async function g() {
+	await fetch("/api/auth/logout", { method: "POST" }), t.user = null, t.canEncrypt = !1, t.canUseLongExpiry = !1, d();
 }
-function b() {
-	document.getElementById("accountModal").classList.add("active"), t.user && d();
+function _() {
+	if (t.user) {
+		window.location.href = "/dashboard";
+		return;
+	}
+	document.getElementById("accountModal").classList.add("active");
 }
-function x() {
+function v() {
 	document.getElementById("accountModal").classList.remove("active"), document.getElementById("authMessage").textContent = "";
 }
-function S() {
-	document.getElementById("accountBtn").addEventListener("click", b), document.getElementById("accountClose").addEventListener("click", x), document.getElementById("authForm").addEventListener("submit", v), document.getElementById("authModeSwitch").addEventListener("click", () => {
-		t.authMode = t.authMode === "login" ? "register" : "login", _(), document.getElementById("authMessage").textContent = "";
-	}), document.getElementById("logoutBtn").addEventListener("click", y), document.getElementById("copyInviteBtn").addEventListener("click", w), document.getElementById("shareInviteBtn").addEventListener("click", te), document.getElementById("encryptToggle").addEventListener("change", g), document.getElementById("keyMode").addEventListener("change", g), document.getElementById("accountModal").addEventListener("click", (e) => {
-		e.target === e.currentTarget && x();
+function y() {
+	document.getElementById("accountBtn").addEventListener("click", () => {
+		if (t.user) {
+			window.location.href = "/dashboard";
+			return;
+		}
+		_();
+	}), document.getElementById("accountClose").addEventListener("click", v), document.getElementById("authForm").addEventListener("submit", h), document.getElementById("authModeSwitch").addEventListener("click", () => {
+		t.authMode = t.authMode === "login" ? "register" : "login", m(), document.getElementById("authMessage").textContent = "";
+	}), document.getElementById("logoutBtn").addEventListener("click", g), document.getElementById("copyInviteBtn").addEventListener("click", x), document.getElementById("shareInviteBtn").addEventListener("click", S), document.getElementById("encryptToggle").addEventListener("change", f), document.getElementById("keyMode").addEventListener("change", f), document.getElementById("accountModal").addEventListener("click", (e) => {
+		e.target === e.currentTarget && v();
 	});
 	let e = document.getElementById("folderSignin");
 	e && e.addEventListener("click", () => {
-		t.authMode = "register", _(), b();
-	}), _();
+		t.authMode = "register", m(), _();
+	}), m();
 	let n = new URLSearchParams(window.location.search).get("auth");
-	m().then(() => {
-		!t.user && (n === "register" || n === "login") && (t.authMode = n, _(), b());
+	u().then(() => {
+		!t.user && (n === "register" || n === "login") && (t.authMode = n, m(), _());
 	});
 }
-function C() {
+function b() {
 	return document.getElementById("inviteUrl")?.value || "";
 }
-async function w() {
-	let e = C();
+async function x() {
+	let e = b();
 	if (!e) return;
 	let t = document.getElementById("copyInviteBtn");
 	try {
@@ -245,8 +188,8 @@ async function w() {
 		}, 1800);
 	} catch {}
 }
-async function te() {
-	let e = C();
+async function S() {
+	let e = b();
 	if (e) {
 		if (navigator.share) try {
 			await navigator.share({
@@ -258,27 +201,27 @@ async function te() {
 		} catch (e) {
 			if (e && e.name === "AbortError") return;
 		}
-		await w();
+		await x();
 	}
 }
 //#endregion
 //#region src/ui/modules/upload.js
-function T(e) {
+function C(e) {
 	let t = e instanceof Uint8Array ? e : new Uint8Array(e), n = "";
 	for (let e = 0; e < t.length; e++) n += String.fromCharCode(t[e]);
 	return btoa(n).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
 }
-async function ne(e, t) {
+async function w(e, t) {
 	let n = new Uint8Array(await e.arrayBuffer()), i = crypto.getRandomValues(/* @__PURE__ */ new Uint8Array(12)), a, o, s = {
 		version: 1,
 		algorithm: "AES-GCM",
 		keyMode: t,
-		iv: T(i)
+		iv: C(i)
 	};
 	if (t === "random") a = await crypto.subtle.generateKey({
 		name: "AES-GCM",
 		length: 256
-	}, !0, ["encrypt"]), o = T(await crypto.subtle.exportKey("raw", a));
+	}, !0, ["encrypt"]), o = C(await crypto.subtle.exportKey("raw", a));
 	else {
 		let e = document.getElementById("passphraseInput").value;
 		if (!e) throw Error(r("keyRequired"));
@@ -291,7 +234,7 @@ async function ne(e, t) {
 		}, n, {
 			name: "AES-GCM",
 			length: 256
-		}, !1, ["encrypt"]), s.salt = T(t), s.iterations = i, o = T(new TextEncoder().encode(e));
+		}, !1, ["encrypt"]), s.salt = C(t), s.iterations = i, o = C(new TextEncoder().encode(e));
 	}
 	let c = await crypto.subtle.encrypt({
 		name: "AES-GCM",
@@ -303,7 +246,7 @@ async function ne(e, t) {
 		keyFragment: "#key=" + o
 	};
 }
-async function E(e, t, n, r) {
+async function T(e, t, n, r) {
 	if (document.getElementById("encryptToggle").checked && (!window.crypto || !window.crypto.subtle)) throw Error("Encryption requires a secure context (HTTPS)");
 	let i = new FormData();
 	i.append("slug", r);
@@ -318,13 +261,13 @@ async function E(e, t, n, r) {
 		formData: i,
 		keyFragment: ""
 	};
-	let f = await ne(e === "code" ? new Blob([t], { type: "text/html" }) : t, document.getElementById("keyMode").value);
+	let f = await w(e === "code" ? new Blob([t], { type: "text/html" }) : t, document.getElementById("keyMode").value);
 	return i.append("encrypted", "1"), i.append("encryption_metadata", JSON.stringify(f.metadata)), i.append("file", f.blob, n || "encrypted.html"), {
 		formData: i,
 		keyFragment: f.keyFragment
 	};
 }
-async function D(e, t, n = "/api/upload") {
+async function E(e, t, n = "/api/upload") {
 	let i = t.innerHTML;
 	t.innerHTML = "<div class=\"spinner\"></div> " + r("btnGenerating"), t.disabled = !0, t.dataset.loading = "true";
 	let a = document.getElementById("resultBox"), o = document.getElementById("resultUrl"), s = document.getElementById("resultMeta"), c = document.getElementById("resultActions"), u = document.getElementById("manageResult"), d = document.getElementById("copyBtn");
@@ -347,36 +290,36 @@ async function D(e, t, n = "/api/upload") {
 		t.innerHTML = i, t.dataset.loading = "false", window.refreshGenerateButton?.();
 	}
 }
-function O(e) {
+function D(e) {
 	let t = document.getElementById("dropZone"), n = t.querySelector(".drop-title") || t.querySelector("p");
 	if (!n) return;
 	n.innerHTML = "<span>" + r("selectedPrefix") + "</span><span class=\"link\"></span>", n.querySelector(".link").textContent = e;
 	let i = t.querySelector("svg");
 	i && (i.style.color = "var(--text-main)");
 }
-function k(e) {
+function O(e) {
 	return e ? e < 1024 ? e + " B" : e < 1048576 ? (e / 1024).toFixed(1) + " KB" : (e / 1048576).toFixed(1) + " MB" : "0 B";
 }
-var A = [];
-function j(e) {
-	A = e;
+var k = [];
+function A(e) {
+	k = e;
 	let t = document.getElementById("folderInfo");
 	if (t) {
 		if (!e.length) t.hidden = !0, t.textContent = "";
 		else {
 			let n = e.reduce((e, t) => e + (t.file.size || 0), 0);
-			t.hidden = !1, t.textContent = r("folderSelected").replace("{n}", String(e.length)).replace("{size}", k(n));
+			t.hidden = !1, t.textContent = r("folderSelected").replace("{n}", String(e.length)).replace("{size}", O(n));
 		}
 	}
 	window.refreshGenerateButton?.();
 }
-function M(e) {
+function j(e) {
 	return Array.from(e).map((e) => ({
 		file: e,
 		path: e.webkitRelativePath || e.name
 	}));
 }
-function re(e) {
+function M(e) {
 	return new Promise((t, n) => {
 		let r = [], i = () => e.readEntries((e) => {
 			e.length ? (r.push(...e), i()) : t(r);
@@ -394,11 +337,11 @@ async function N(e, t, n) {
 		return;
 	}
 	if (e.isDirectory) {
-		let r = await re(e.createReader());
+		let r = await M(e.createReader());
 		for (let i of r) await N(i, `${t}${e.name}/`, n);
 	}
 }
-async function ie(e) {
+async function ee(e) {
 	let t = e.items;
 	if (t && t.length && typeof t[0].webkitGetAsEntry == "function") {
 		let e = [];
@@ -408,16 +351,16 @@ async function ie(e) {
 		}
 		if (e.length) return e;
 	}
-	return M(e.files);
+	return j(e.files);
 }
-function ae() {
+function te() {
 	let e = new FormData();
-	e.append("folder", (A[0]?.path || "site").split("/")[0]);
+	e.append("folder", (k[0]?.path || "site").split("/")[0]);
 	let t = document.getElementById("metaTitle").value.trim(), n = document.getElementById("metaDescription").value.trim(), r = document.getElementById("metaTags").value.trim();
 	t && e.append("title", t), n && e.append("description", n), r && e.append("tags", r);
 	let i = document.getElementById("expirySelect").value;
 	i && i !== "0" && e.append("expiresIn", i);
-	for (let t of A) e.append("files", t.file, t.path);
+	for (let t of k) e.append("files", t.file, t.path);
 	return {
 		formData: e,
 		keyFragment: ""
@@ -428,7 +371,7 @@ function P() {
 	window.refreshGenerateButton = () => {
 		let n = document.getElementById("btn-file");
 		if (!n) return;
-		let r = document.getElementById("panel-folder"), i = document.getElementById("panel-code"), a = document.getElementById("codeInput"), o = r && r.classList.contains("active"), s = i && i.classList.contains("active"), c = !!(e && e.files && e.files.length), l = !!(a && a.value.trim()), u = A.length > 0 && !!t.user;
+		let r = document.getElementById("panel-folder"), i = document.getElementById("panel-code"), a = document.getElementById("codeInput"), o = r && r.classList.contains("active"), s = i && i.classList.contains("active"), c = !!(e && e.files && e.files.length), l = !!(a && a.value.trim()), u = k.length > 0 && !!t.user;
 		n.disabled = o ? !u : s ? !l : !c;
 	};
 	let n = document.getElementById("dropZone");
@@ -437,9 +380,9 @@ function P() {
 	}), n.addEventListener("dragover", (e) => {
 		e.preventDefault(), n.classList.add("dragover");
 	}), n.addEventListener("dragleave", () => n.classList.remove("dragover")), n.addEventListener("drop", (t) => {
-		t.preventDefault(), n.classList.remove("dragover"), t.dataTransfer.files.length && (e.files = t.dataTransfer.files, O(t.dataTransfer.files[0].name), window.refreshGenerateButton?.());
+		t.preventDefault(), n.classList.remove("dragover"), t.dataTransfer.files.length && (e.files = t.dataTransfer.files, D(t.dataTransfer.files[0].name), window.refreshGenerateButton?.());
 	}), e.addEventListener("change", () => {
-		e.files.length && O(e.files[0].name), window.refreshGenerateButton?.();
+		e.files.length && D(e.files[0].name), window.refreshGenerateButton?.();
 	});
 	let i = document.getElementById("codeInput");
 	i && i.addEventListener("input", () => window.refreshGenerateButton?.()), document.getElementById("btn-file").addEventListener("click", function() {
@@ -452,7 +395,7 @@ function P() {
 				alert(r("errEmptyCode"));
 				return;
 			}
-			D(() => E("code", e, "pasted-code.html", i), this);
+			E(() => T("code", e, "pasted-code.html", i), this);
 			return;
 		}
 		if (!e.files.length) {
@@ -460,7 +403,7 @@ function P() {
 			return;
 		}
 		let a = e.files[0];
-		D(() => E("file", a, a.name, i), this);
+		E(() => T("file", a, a.name, i), this);
 	});
 	let a = document.getElementById("folderInput"), o = document.getElementById("folderDropZone");
 	a && o && (o.addEventListener("click", (e) => {
@@ -470,33 +413,33 @@ function P() {
 	}), o.addEventListener("dragover", (e) => {
 		e.preventDefault(), o.classList.add("dragover");
 	}), o.addEventListener("dragleave", () => o.classList.remove("dragover")), o.addEventListener("drop", async (e) => {
-		e.preventDefault(), o.classList.remove("dragover"), j(await ie(e.dataTransfer));
+		e.preventDefault(), o.classList.remove("dragover"), A(await ee(e.dataTransfer));
 	}), a.addEventListener("change", () => {
-		j(M(a.files));
+		A(j(a.files));
 	})), document.getElementById("btn-file").addEventListener("click", function() {
 		let e = document.getElementById("panel-folder");
 		if (e && e.classList.contains("active")) {
-			if (!A.length) {
+			if (!k.length) {
 				alert(r("errSiteEmpty"));
 				return;
 			}
-			if (A.length > 200) {
+			if (k.length > 200) {
 				alert(r("errSiteTooMany"));
 				return;
 			}
-			if (A.reduce((e, t) => e + (t.file.size || 0), 0) > 20971520) {
+			if (k.reduce((e, t) => e + (t.file.size || 0), 0) > 20971520) {
 				alert(r("errSiteTooLarge"));
 				return;
 			}
-			if (A.some((e) => (e.file.size || 0) > 5242880)) {
+			if (k.some((e) => (e.file.size || 0) > 5242880)) {
 				alert(r("errSiteFileTooLarge"));
 				return;
 			}
 			if (!t.user) {
-				t.authMode = "register", _(), b(), alert(r("errSiteAuth"));
+				t.authMode = "register", m(), _(), alert(r("errSiteAuth"));
 				return;
 			}
-			D(ae, this, "/api/upload-site");
+			E(te, this, "/api/upload-site");
 		}
 	});
 }
@@ -891,22 +834,22 @@ function $() {
 		document.hidden || Q();
 	}, 45e3));
 }
-function oe() {
+function ne() {
 	let e = document.getElementById("specks");
 	if (e && !e.childElementCount) for (let t = 0; t < 16; t += 1) {
 		let t = document.createElement("span");
 		t.className = "speck", t.style.left = (4 + Math.random() * 92).toFixed(2) + "%", t.style.top = (20 + Math.random() * 70).toFixed(2) + "%", t.style.width = (1.6 + Math.random() * 2.8).toFixed(2) + "px", t.style.height = t.style.width, t.style.setProperty("--dur", (24 + Math.random() * 22).toFixed(1) + "s"), t.style.setProperty("--delay", (-Math.random() * 40).toFixed(1) + "s"), t.style.setProperty("--drift", (Math.random() * 60 - 30).toFixed(1) + "px"), t.style.background = Math.random() > .78 ? "rgba(79, 107, 82, 0.32)" : "rgba(120, 94, 58, 0.3)", e.appendChild(t);
 	}
 }
-function se() {
+function re() {
 	q = K((/* @__PURE__ */ new Date()).getHours()), Z(!1);
 }
-function ce() {
-	Z(!1), $(), oe(), window.refreshGreeting = se;
+function ie() {
+	Z(!1), $(), ne(), window.refreshGreeting = re;
 	let e = document.getElementById("greetingShuffle");
 	e && e.addEventListener("click", () => {
 		Q(), Y &&= (window.clearInterval(Y), null), $();
 	});
 }
-window.toggleLang = a, i(t.lang), S(), P(), F(), ce(), I(), L(), H(), U(), W(), window.updatePricingDisplay && window.updatePricingDisplay(t.lang), window.location.search.includes("oauth_success") && window.history.replaceState({}, "", window.location.pathname);
+window.toggleLang = a, i(t.lang), y(), P(), F(), ie(), I(), L(), H(), U(), W(), window.updatePricingDisplay && window.updatePricingDisplay(t.lang), window.location.search.includes("oauth_success") && window.history.replaceState({}, "", window.location.pathname);
 //#endregion

@@ -1174,6 +1174,15 @@ input[type=file] {
 }
 
 /* Asset list */
+.account-workspace-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  margin-bottom: var(--space-3);
+  text-decoration: none;
+}
+
 .asset-section {
   border-top: 1px solid var(--color-hairline);
   margin-top: var(--space-5);
