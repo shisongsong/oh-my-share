@@ -10,7 +10,7 @@ const COPY = {
   zh: {
     kicker: '从模板开始',
     title: '模板库',
-    lead: '选一个结构，复制提示词给你的 AI，让 AI 按你的内容和风格改造，再一键发布。你不用自己改 HTML。',
+    lead: '三种完全不同的视觉方向。选一个结构，复制提示词给你的 AI，让 AI 按你的内容和风格改造，再一键发布。你不用自己改 HTML。',
     copyPrompt: '复制 AI 定制提示词',
     copiedPrompt: '提示词已复制',
     copyFailed: '复制失败，请手动选择',
@@ -28,7 +28,7 @@ const COPY = {
   en: {
     kicker: 'Start with a template',
     title: 'Templates',
-    lead: 'Pick a structure, copy the prompt to your AI, let it rewrite the template around your content, then publish. You do not edit the HTML yourself.',
+    lead: 'Three deliberately different visual directions. Pick a structure, copy the prompt to your AI, let it rewrite the template around your content, then publish. You do not edit the HTML yourself.',
     copyPrompt: 'Copy AI prompt',
     copiedPrompt: 'Prompt copied',
     copyFailed: 'Copy failed — select it manually',
@@ -87,7 +87,7 @@ const TEMPLATES_CSS = `
 @media (max-width: 620px) { .tpl-grid { grid-template-columns: 1fr; } .tpl-frame { height: 210px; } .tpl-steps { grid-template-columns: 1fr; } .tpl-actions .btn { flex-basis: 100%; } }
 `;
 
-function buildTemplatePrompt(template, lang, title, desc) {
+function buildTemplatePrompt(template, lang, title, desc, style) {
   const templateHtml = template.html;
   if (lang === 'zh') {
     return `你是一名资深前端设计师和 HTML 工程师。请基于下面的页面模板，帮我改造成可直接发布的单文件 HTML。
@@ -110,6 +110,7 @@ function buildTemplatePrompt(template, lang, title, desc) {
 参考 SEO 规范：https://openanthropic.com/seo-spec
 
 模板：${title}
+视觉方向：${style}
 ${desc}
 
 ----- TEMPLATE HTML START -----
@@ -136,6 +137,7 @@ Requirements:
 SEO reference: https://openanthropic.com/seo-spec
 
 Template: ${title}
+Visual direction: ${style}
 ${desc}
 
 ----- TEMPLATE HTML START -----
@@ -213,10 +215,11 @@ export async function handleTemplatesPage(request, env) {
   const cards = Object.entries(TEMPLATES).map(([key, template]) => {
     const title = template.title[lang] || template.title.en;
     const desc = template.desc[lang] || template.desc.en;
-    prompts[key] = buildTemplatePrompt(template, lang, title, desc);
+    const style = template.style[lang] || template.style.en;
+    prompts[key] = buildTemplatePrompt(template, lang, title, desc, style);
     return `<article class="tpl-card">
   <div class="tpl-frame"><iframe title="${esc(copy.previewLabel)}: ${esc(title)}" sandbox="" loading="lazy" srcdoc="${esc(template.html)}"></iframe></div>
-  <div class="tpl-kicker-small">${esc(copy.previewLabel)}</div>
+  <div class="tpl-kicker-small">${esc(style)}</div>
   <h2>${esc(title)}</h2>
   <p>${esc(desc)}</p>
   <div class="tpl-actions">
