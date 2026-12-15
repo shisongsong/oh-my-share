@@ -124,7 +124,7 @@ npx wrangler d1 migrations apply oh-my-share-db --remote
 # local development (uses the same bindings)
 npm run dev
 
-# tests (121 unit/integration tests, Cloudflare Workers pool)
+# tests (unit/integration tests, Cloudflare Workers pool)
 npm test
 
 # build + deploy
