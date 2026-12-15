@@ -1,5 +1,5 @@
-import { json, checkRateLimit, generateId, getClientIp } from '../security.js';
-import { hasPaidSubscription } from '../entitlements.js';
+import { json, checkRateLimit, generateId, getClientIp, validateSlug } from '../security.js';
+import { hasPaidSubscription, hasBenefits } from '../entitlements.js';
 import { CONFIG } from '../config.js';
 import { validateToken } from './oauth-token.js';
 import { bytesToBase64Url, generateEditToken, hashPagePassword, sha256 } from '../crypto.js';
@@ -17,7 +17,7 @@ export const TOOLS = [
   {
     name: 'upload',
     description:
-      'Upload one HTML/code payload and get a public share URL plus an edit token. Each call creates a new asset unless idempotencyKey is reused. Anonymous uploads are rate-limited to 10/hour and 50/day per IP; authenticated uploads are limited per account. Content is public unless password-protected and expires after expiresIn (default 7d; free/anonymous max 7d). Use upload_site for multi-file sites, view to read back, list_assets for your own files, or delete to remove one.',
+      'Upload one HTML/code payload and get a public share URL plus an edit token. Each call creates a new asset unless idempotencyKey is reused. Anonymous uploads are rate-limited to 10/hour and 50/day per IP; authenticated uploads are limited per account. Content is public unless password-protected and expires after expiresIn (default 7d; free/anonymous max 7d). Signed-in accounts with active benefits can pass slug to claim one custom link (e.g. my-report -> /view/my-report). Use upload_site for multi-file sites, view to read back, list_assets for your own files, or delete to remove one.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -34,6 +34,10 @@ export const TOOLS = [
         title: { type: 'string', description: 'Optional title shown in the viewer and gallery metadata.' },
         description: { type: 'string', description: 'Optional description for the asset.' },
         tags: { type: 'string', description: 'Optional comma-separated tags.' },
+        slug: {
+          type: 'string',
+          description: 'Optional custom link slug (3-32 lowercase letters, digits, hyphens). Claimed once and reserved permanently. Requires a signed-in account with active benefits; one active custom slug per account.',
+        },
         password: {
           type: 'string',
           description: 'Optional password; the web view asks for it before showing content.',
@@ -381,7 +385,7 @@ async function logMcpCall(env, tool, status, auth, request, durationMs) {
 async function handleToolCall(name, args, env, auth, ip, request, origin) {
   switch (name) {
     case 'upload': {
-      const { content, language = 'html', filename, title, description, tags, password, expiresIn = '7d', idempotencyKey } = args;
+      const { content, language = 'html', filename, title, description, tags, password, expiresIn = '7d', idempotencyKey, slug } = args;
       if (typeof content !== 'string' || !content) {
         return errorResult('invalid_content', 'content is required and must be a string.');
       }
@@ -410,7 +414,37 @@ async function handleToolCall(name, args, env, auth, ip, request, origin) {
       const quota = await checkUploadQuota(env, auth, ip);
       if (quota) return quota;
 
-      const id = generateId();
+      let id = generateId();
+      let slugClaimed = false;
+      if (slug !== undefined && slug !== null && String(slug).trim() !== '') {
+        if (!auth) {
+          return errorResult('auth_required', 'Custom slugs require a signed-in account with active benefits.');
+        }
+        if (!(await hasBenefits(env, auth.userId))) {
+          return errorResult('benefit_required', 'Custom slugs require active account benefits.');
+        }
+        const validated = validateSlug(String(slug));
+        if (!validated) {
+          return errorResult('invalid_slug', 'slug must be 3-32 lowercase letters, digits or hyphens and must not be reserved.');
+        }
+        const slugOwner = await env.DB.prepare('SELECT id FROM files WHERE id = ?').bind(validated).first();
+        const slugReserved = await env.DB.prepare('SELECT slug FROM slug_registry WHERE slug = ?').bind(validated).first();
+        if (slugOwner || slugReserved) {
+          return errorResult('slug_taken', `The slug "${validated}" is already taken or reserved.`);
+        }
+        const activeSlug = await env.DB.prepare(
+          `SELECT r.slug
+             FROM slug_registry r
+             INNER JOIN files f ON f.id = r.file_id
+            WHERE r.owner_id = ?
+            LIMIT 1`
+        ).bind(auth.userId).first();
+        if (activeSlug) {
+          return errorResult('slug_limit', 'Your account already has an active custom slug.');
+        }
+        id = validated;
+        slugClaimed = true;
+      }
       const editToken = generateEditToken();
       const ownerId = auth ? auth.userId : null;
       const createdAt = Math.floor(Date.now() / 1000);
@@ -418,7 +452,7 @@ async function handleToolCall(name, args, env, auth, ip, request, origin) {
       const expiryError = await checkExpiryEntitlement(env, auth, ttl);
       if (expiryError) return expiryError;
       const expiresAt = ttl > 0 ? createdAt + ttl : null;
-      const cleanFilename = cleanText(filename, 200) || null;
+      const cleanFilename = cleanText(filename, 200) || 'pasted-code.html';
       const cleanTitle = cleanText(title, 200);
       const cleanDescription = cleanText(description, 1000);
       const cleanTags = cleanText(tags, 500);
@@ -451,6 +485,11 @@ async function handleToolCall(name, args, env, auth, ip, request, origin) {
           idemKey,
           idemScope
         ).run();
+        if (slugClaimed) {
+          await env.DB.prepare(
+            `INSERT INTO slug_registry (slug, owner_id, file_id, created_at) VALUES (?, ?, ?, ?)`
+          ).bind(id, ownerId, id, createdAt).run();
+        }
       } catch (error) {
         if (idemKey) {
           const raced = await existingIdempotentUpload(env, idemKey);
@@ -461,6 +500,7 @@ async function handleToolCall(name, args, env, auth, ip, request, origin) {
         }
         console.error('MCP upload failed:', error);
         await env.MY_BUCKET.delete(id).catch(() => {});
+        await env.DB.prepare('DELETE FROM files WHERE id = ?').bind(id).run().catch(() => {});
         return errorResult('storage_error', 'Upload failed while storing the asset.');
       }
 
@@ -786,6 +826,7 @@ async function handleToolCall(name, args, env, auth, ip, request, origin) {
           'password protection',
           'expiration',
           'edit tokens',
+          'custom link slugs',
           'OAuth and API keys',
         ],
         limits: {

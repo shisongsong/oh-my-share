@@ -52,7 +52,7 @@ Content-Type: application/json
 
 | Tool | Auth | Arguments | Notes |
 |------|------|-----------|-------|
-| \`upload\` | anonymous | \`content\`*, \`filename\`, \`language\`, \`title\`, \`description\`, \`tags\`, \`password\`, \`expiresIn\`, \`idempotencyKey\` | Returns a share URL. \`expiresIn\` defaults to \`7d\` here (accepts 1h / 24h / 7d / 30d / 90d / permanent). Reuse \`idempotencyKey\` after a timeout to get the original asset instead of a duplicate; a retry from a different network gets the share URL but not the edit token |
+| \`upload\` | anonymous | \`content\`*, \`filename\`, \`language\`, \`title\`, \`description\`, \`tags\`, \`slug\` (signed-in active benefits), \`password\`, \`expiresIn\`, \`idempotencyKey\` | Returns a share URL. \`expiresIn\` defaults to \`7d\` here (accepts 1h / 24h / 7d / 30d / 90d / permanent). \`slug\` claims one readable link such as \`/view/my-report\`; one active custom slug per account. Reuse \`idempotencyKey\` after a timeout to get the original asset instead of a duplicate; a retry from a different network gets the share URL but not the edit token |
 | \`upload_site\` | **required** | \`files\`* (array of \`{path, content}\`), \`title\`, \`description\`, \`tags\`, \`expiresIn\`, \`idempotencyKey\` | Publish a multi-file static site with a root \`index.html\`. Limits: 200 files, 20 MB total, 5 MB per file. Returns a \`/s/<id>/\` URL |
 | \`view\` | anonymous | \`id\`* | Read shared content by id |
 | \`get_info\` | anonymous | — | Server version and limits |

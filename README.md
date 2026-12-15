@@ -62,7 +62,7 @@ claude mcp add --transport http oh-my-share https://openanthropic.com/mcp
 
 | Tool | Arguments | Description |
 |------|-----------|-------------|
-| `upload` | `content` (string), `language?`, `filename?`, `password?`, `expiresIn?` (`1h`/`24h`/`7d`/`30d`/`90d`, default `7d`) | Upload HTML or a code snippet; returns the share URL, id and edit token |
+| `upload` | `content` (string), `language?`, `filename?`, `slug?` (active benefits), `password?`, `expiresIn?` (`1h`/`24h`/`7d`/`30d`/`90d`, default `7d`) | Upload HTML or a code snippet; returns the share URL, id and edit token. Omit `filename` safely; `slug` claims one custom link |
 | `list_assets` | – | List your own assets with publish state and total / 7-day views |
 | `view` | `id` | Fetch shared content by id |
 | `delete` | `id` | Delete an asset you own |

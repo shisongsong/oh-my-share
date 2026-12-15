@@ -849,6 +849,16 @@ describe("Oh My Share worker", () => {
 		expect(removed.status).toBe(200);
 		expect((await fetchWorker(new Request(`http://example.com/s/${id}/`))).status).toBe(404);
 	});
+	it("renders the HTML viewer landing page with a working sandboxed preview", async () => {
+		const page = await fetchWorker(new Request("http://example.com/html-viewer"));
+		expect(page.status).toBe(200);
+		const html = await page.text();
+		expect(html).toContain("data-html-viewer");
+		expect(html).toContain('sandbox="allow-scripts allow-forms allow-modals allow-popups"');
+		expect(html).toContain("data-hv-preview");
+		expect(html).toContain("HTML copied");
+	});
+
 	it("serves the ai-html-publish landing page and alias", async () => {
 		const page = await fetchWorker(new Request("http://example.com/ai-html-publish"));
 		expect(page.status).toBe(200);
@@ -1070,6 +1080,46 @@ describe("Oh My Share worker", () => {
 		expect(logged.tool).toBe("upload");
 		expect(logged.status).toBe("ok");
 		expect(logged.client).toBe("mcp-test-agent/1.0");
+	});
+
+	it("lets active-benefit MCP clients claim a custom slug", async () => {
+		await env.DB.prepare("DELETE FROM rate_limits").run();
+		const email = `mcp-slug-${Date.now()}@test.com`;
+		const register = await fetchWorker(
+			new Request("http://example.com/api/auth/register", {
+				method: "POST",
+				headers: { "Content-Type": "application/json", Origin: "http://example.com" },
+				body: JSON.stringify({ email, password: "Passw0rd123" }),
+			})
+		);
+		expect(register.status).toBe(201);
+		const cookie = (register.headers.get("set-cookie") || "").split(";")[0];
+		const token = cookie.slice("osh_session=".length);
+		const slug = `mcp-report-${Date.now()}`;
+		const call = (args, headers = {}) => fetchWorker(
+			new Request("http://example.com/mcp", {
+				method: "POST",
+				headers: { "Content-Type": "application/json", ...headers },
+				body: JSON.stringify({
+					jsonrpc: "2.0",
+					id: 1,
+					method: "tools/call",
+					params: { name: "upload", arguments: args },
+				}),
+			})
+		);
+
+		const response = await call({ content: "<h1>MCP slug</h1>", slug, expiresIn: "0" }, { Authorization: `Bearer ${token}` });
+		const body = JSON.parse(await response.text());
+		expect(body.result.isError, JSON.stringify(body)).toBe(false);
+		expect(body.result.structuredContent.id).toBe(slug);
+		expect(body.result.structuredContent.url).toBe(`http://example.com/view/${slug}`);
+		expect((await env.DB.prepare("SELECT owner_id FROM slug_registry WHERE slug = ?").bind(slug).first()).owner_id).toBeTruthy();
+
+		const anonymous = await call({ content: "<h1>no</h1>", slug: `anon-${Date.now()}` }, { "CF-Connecting-IP": "203.0.113.90" });
+		const anonymousBody = JSON.parse(await anonymous.text());
+		expect(anonymousBody.result.isError).toBe(true);
+		expect(anonymousBody.result.structuredContent.code).toBe("auth_required");
 	});
 
 	it("publishes a multi-file static site through MCP for signed-in users", async () => {

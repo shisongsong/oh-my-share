@@ -41,7 +41,7 @@ curl -F "file=@page.html" ${origin}/api/upload
 - File uploads up to 2 MB; pasted code up to 500 KB (UTF-8 bytes); access passwords up to 128 characters
 - Uploads: 10 per hour and 50 per day per IP; authenticated MCP uploads are counted per account instead
 - Free/anonymous links default to 7 days and max out at 604800 seconds (\`7d\`). Registered accounts get 3 months of full benefits; active benefits unlock permanent links, longer TTLs (\`30d\`, \`90d\`) and one custom link slug. The MCP \`upload\` tool also defaults to 7d.
-- A custom slug is a readable path such as \`/view/my-report\`. It is claimed at upload time, stays reserved after the page is deleted, and one account can have one active custom slug at a time.
+- A custom slug is a readable path such as \`/view/my-report\`. The REST and MCP \`upload\` calls accept \`slug\` for signed-in accounts with active benefits. It is claimed at upload time, stays reserved after the page is deleted, and one account can have one active custom slug at a time.
 - Password-protected uploads cannot be published to the gallery
 
 ## Key endpoints

@@ -98,7 +98,7 @@ const LABELS = {
 };
 
 const TOOLS = [
-  { name: 'upload', desc: { en: 'Upload HTML or code, get a shareable link', zh: '上传 HTML 或代码，返回分享链接' }, params: { en: 'content*, filename, language, title, description, tags, password, expiresIn, idempotencyKey', zh: 'content*, filename, language, title, description, tags, password, expiresIn, idempotencyKey' }, auth: 'anon' },
+  { name: 'upload', desc: { en: 'Upload HTML or code, get a shareable link', zh: '上传 HTML 或代码，返回分享链接' }, params: { en: 'content*, filename, language, title, description, tags, slug (benefits), password, expiresIn, idempotencyKey', zh: 'content*, filename, language, title, description, tags, slug（权益）, password, expiresIn, idempotencyKey' }, auth: 'anon' },
   { name: 'upload_site', desc: { en: 'Publish a multi-file static site', zh: '发布多文件静态站点' }, params: { en: 'files*, title, description, tags, expiresIn ≤200 files / 20MB', zh: 'files*, title, description, tags, expiresIn ≤200 文件 / 20MB' }, auth: 'oauth' },
   { name: 'view', desc: { en: 'Read a shared page by id', zh: '按 id 读取分享内容' }, params: { en: 'id*', zh: 'id*' }, auth: 'anon' },
   { name: 'get_info', desc: { en: 'Server info, version and limits', zh: '服务器信息、版本与限制' }, params: { en: '—', zh: '—' }, auth: 'anon' },

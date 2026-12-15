@@ -171,6 +171,20 @@ a.lang-switch {
   text-decoration: none;
 }
 
+.landing-viewer { max-width: 960px; margin: 0 auto var(--space-8); padding: 0 var(--space-5); }
+.landing-viewer-box { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; padding: 16px; border: 1px solid var(--color-hairline); border-radius: var(--radius-card); background: var(--color-surface); box-shadow: var(--shadow-card); }
+.landing-viewer-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.landing-viewer-label { color: var(--color-text-tertiary); font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+.landing-viewer textarea { width: 100%; min-height: 300px; padding: 12px; border: 1px solid var(--color-hairline-strong); border-radius: var(--radius-md); background: var(--color-input); color: var(--color-text); font: 12px/1.55 var(--font-mono); resize: vertical; box-sizing: border-box; }
+.landing-viewer textarea:focus { outline: none; border-color: var(--color-accent); box-shadow: var(--shadow-glow); }
+.landing-viewer iframe { width: 100%; height: 300px; border: 1px solid var(--color-hairline); border-radius: var(--radius-md); background: #fff; }
+.landing-viewer-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.landing-viewer-actions .btn { min-height: 34px; font-size: 12px; cursor: pointer; }
+.landing-viewer-status { min-height: 16px; margin: 8px 0 0; color: var(--color-accent-strong); font-size: 12px; }
+@media (max-width: 720px) {
+  .landing-viewer-box { grid-template-columns: 1fr; }
+  .landing-viewer textarea, .landing-viewer iframe { min-height: 220px; height: 220px; }
+}
 @media (max-width: 640px) {
   .landing-hero {
     padding-top: 52px;
@@ -189,11 +203,9 @@ const LANDING_PAGES = {
       content: `
       <h2>How to Use</h2>
       <ol>
-        <li>Go to the <a href="/">homepage</a></li>
-        <li>Switch to "Paste Code" tab</li>
-        <li>Paste your HTML code</li>
-        <li>Click "Generate Link"</li>
-        <li>Open the link to see the rendered HTML</li>
+        <li>Paste your HTML into the live viewer above</li>
+        <li>Edit it and watch the preview update instantly</li>
+        <li>Copy it to the <a href="/">homepage</a> when you are ready to publish a link</li>
       </ol>
       <h2>Features</h2>
       <ul>
@@ -216,11 +228,9 @@ const LANDING_PAGES = {
       content: `
       <h2>使用方法</h2>
       <ol>
-        <li>打开<a href="/?lang=zh">首页</a></li>
-        <li>切换到"粘贴代码"标签页</li>
-        <li>粘贴你的 HTML 代码</li>
-        <li>点击"生成分享链接"</li>
-        <li>打开链接即可查看渲染结果</li>
+        <li>把 HTML 粘贴到上方的实时预览框</li>
+        <li>修改代码，右侧会即时更新渲染结果</li>
+        <li>确认没问题后，到<a href="/?lang=zh">首页</a>生成可分享链接</li>
       </ol>
       <h2>功能特性</h2>
       <ul>
@@ -457,6 +467,80 @@ function relatedGuides(slug, lang) {
   return `<section class="landing-related"><h2>${heading}</h2>${items}</section>`;
 }
 
+function htmlViewerDemo(lang) {
+  if (lang === 'zh') {
+    return `<section class="landing-viewer" aria-label="HTML 在线预览">
+  <div class="landing-viewer-box" data-html-viewer>
+    <div>
+      <div class="landing-viewer-head"><span class="landing-viewer-label">HTML 代码</span></div>
+      <textarea data-hv-input spellcheck="false" aria-label="HTML 代码"><!doctype html>
+<html>
+  <body style="font-family:system-ui;padding:24px">
+    <h1>你的 HTML 会在这里渲染</h1>
+    <p>修改左侧代码，右侧立即更新。没有任何内容会上传。</p>
+  </body>
+</html></textarea>
+    </div>
+    <div>
+      <div class="landing-viewer-head"><span class="landing-viewer-label">实时预览</span></div>
+      <iframe data-hv-preview sandbox="allow-scripts allow-forms allow-modals allow-popups" title="HTML 预览"></iframe>
+      <div class="landing-viewer-actions">
+        <button type="button" class="btn" data-hv-copy>复制 HTML</button>
+        <button type="button" class="btn" data-hv-reset>恢复示例</button>
+        <a class="btn" href="/?lang=zh">去发布 →</a>
+      </div>
+      <p class="landing-viewer-status" data-hv-status role="status" aria-live="polite"></p>
+    </div>
+  </div>
+</section>`;
+  }
+  return `<section class="landing-viewer" aria-label="HTML online preview">
+  <div class="landing-viewer-box" data-html-viewer>
+    <div>
+      <div class="landing-viewer-head"><span class="landing-viewer-label">HTML source</span></div>
+      <textarea data-hv-input spellcheck="false" aria-label="HTML source"><!doctype html>
+<html>
+  <body style="font-family:system-ui;padding:24px">
+    <h1>Your HTML renders here</h1>
+    <p>Edit the source and the preview updates instantly. Nothing is uploaded.</p>
+  </body>
+</html></textarea>
+    </div>
+    <div>
+      <div class="landing-viewer-head"><span class="landing-viewer-label">Live preview</span></div>
+      <iframe data-hv-preview sandbox="allow-scripts allow-forms allow-modals allow-popups" title="HTML preview"></iframe>
+      <div class="landing-viewer-actions">
+        <button type="button" class="btn" data-hv-copy>Copy HTML</button>
+        <button type="button" class="btn" data-hv-reset>Reset sample</button>
+        <a class="btn" href="/">Publish this →</a>
+      </div>
+      <p class="landing-viewer-status" data-hv-status role="status" aria-live="polite"></p>
+    </div>
+  </div>
+</section>`;
+}
+
+const HTML_VIEWER_SCRIPT = String.raw`(() => {
+  const root = document.querySelector('[data-html-viewer]');
+  if (!root) return;
+  const input = root.querySelector('[data-hv-input]');
+  const preview = root.querySelector('[data-hv-preview]');
+  const status = root.querySelector('[data-hv-status]');
+  const initial = input.value;
+  const zh = (document.documentElement.lang || '').toLowerCase().startsWith('zh');
+  function update() {
+    preview.srcdoc = input.value;
+    status.textContent = '';
+  }
+  input.addEventListener('input', update);
+  root.querySelector('[data-hv-reset]').addEventListener('click', () => { input.value = initial; update(); });
+  root.querySelector('[data-hv-copy]').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(input.value); status.textContent = zh ? '已复制 HTML。' : 'HTML copied.'; }
+    catch { status.textContent = zh ? '复制失败，请手动选择代码。' : 'Copy failed — select the source manually.'; }
+  });
+  update();
+})();`;
+
 function renderLandingPage(slug, lang, viewer = null) {
   const page = LANDING_PAGES[slug][lang] || LANDING_PAGES[slug].en;
   const active = `/${slug}`;
@@ -485,12 +569,14 @@ function renderLandingPage(slug, lang, viewer = null) {
     breadcrumbs: breadcrumbs(lang, [{ name: page.h1.replace(/<[^>]+>/g, ''), path: active }]),
     styles: [LANDING_CSS],
     nav,
+    scripts: slug === 'html-viewer' ? [HTML_VIEWER_SCRIPT] : [],
     body: `<section class="landing-hero">
   <div class="landing-hero-inner">
     <h1>${page.h1}</h1>
     <p>${page.subtitle}</p>
   </div>
 </section>
+${slug === 'html-viewer' ? htmlViewerDemo(lang) : ''}
 <main class="landing-content">${page.content}${relatedGuides(slug, lang)}</main>`,
     footer,
   });
