@@ -178,6 +178,14 @@ a.lang-switch {
 .landing-viewer textarea { width: 100%; min-height: 300px; padding: 12px; border: 1px solid var(--color-hairline-strong); border-radius: var(--radius-md); background: var(--color-input); color: var(--color-text); font: 12px/1.55 var(--font-mono); resize: vertical; box-sizing: border-box; }
 .landing-viewer textarea:focus { outline: none; border-color: var(--color-accent); box-shadow: var(--shadow-glow); }
 .landing-viewer iframe { width: 100%; height: 300px; border: 1px solid var(--color-hairline); border-radius: var(--radius-md); background: #fff; }
+.landing-viewer-stage { display: flex; justify-content: center; overflow-x: auto; }
+.landing-viewer-devices { display: flex; flex-wrap: wrap; gap: 4px; }
+.landing-viewer-devices button { min-height: 25px; padding: 0 8px; border: 1px solid var(--color-hairline); border-radius: var(--radius-pill); background: var(--color-surface); color: var(--color-text-secondary); font: inherit; font-size: 10.5px; cursor: pointer; }
+.landing-viewer-devices button.is-active { border-color: var(--color-accent-strong); color: var(--color-accent-strong); }
+.landing-viewer-checks { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 10px; }
+.landing-viewer-check { display: inline-flex; align-items: center; min-height: 23px; padding: 0 7px; border-radius: var(--radius-pill); background: var(--color-fill); color: var(--color-text-secondary); font-size: 10.5px; font-weight: 700; }
+.landing-viewer-check.pass { background: rgba(79,107,82,.13); color: var(--color-accent-strong); }
+.landing-viewer-check.fail { background: var(--error-bg); color: var(--color-danger); }
 .landing-viewer-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .landing-viewer-actions .btn { min-height: 34px; font-size: 12px; cursor: pointer; }
 .landing-viewer-status { min-height: 16px; margin: 8px 0 0; color: var(--color-accent-strong); font-size: 12px; }
@@ -213,6 +221,7 @@ const LANDING_PAGES = {
         <li>Works with any HTML, CSS, and JavaScript</li>
         <li>Shareable links you can send to anyone</li>
         <li>No registration required</li>
+        <li>Responsive desktop / tablet / phone preview and publishing checks for title, description, Open Graph, H1 and image alt text</li>
         <li>Free to use; signed-in uploads are badge-free and can claim a readable link</li>
       </ul>
       <p>Need to send the result to someone? <a href="/guides/how-to-share-html-file-online">How to share an HTML file online</a>.</p>
@@ -238,6 +247,7 @@ const LANDING_PAGES = {
         <li>支持任意 HTML、CSS 与 JavaScript</li>
         <li>生成的链接可分享给任何人</li>
         <li>无需注册即可使用</li>
+        <li>桌面 / 平板 / 手机响应式预览，并检查 title、description、Open Graph、H1 和图片 alt</li>
         <li>完全免费；登录后上传无角标，还可领取易读自定义链接</li>
       </ul>
       <p>需要把预览结果发给别人？看<a href="/guides/how-to-share-html-file-online?lang=zh">如何在线分享 HTML 文件</a>。</p>
@@ -468,13 +478,32 @@ function relatedGuides(slug, lang) {
 }
 
 function htmlViewerDemo(lang) {
+  const sample = `<!doctype html>
+<html lang="en">
+  <head>
+    <title>Your HTML renders here</title>
+    <meta name="description" content="A small page previewed and checked before publishing.">
+    <meta property="og:title" content="Your HTML renders here">
+    <meta property="og:description" content="A small page previewed and checked before publishing.">
+  </head>
+  <body style="font-family:system-ui;padding:24px">
+    <h1>Your HTML renders here</h1>
+    <p>Edit the source and the preview updates instantly. Nothing is uploaded.</p>
+  </body>
+</html>`;
   if (lang === 'zh') {
     return `<section class="landing-viewer" aria-label="HTML 在线预览">
   <div class="landing-viewer-box" data-html-viewer>
     <div>
       <div class="landing-viewer-head"><span class="landing-viewer-label">HTML 代码</span></div>
       <textarea data-hv-input spellcheck="false" aria-label="HTML 代码"><!doctype html>
-<html>
+<html lang="zh-CN">
+  <head>
+    <title>你的 HTML 会在这里渲染</title>
+    <meta name="description" content="一个发布前预览和检查的小页面。">
+    <meta property="og:title" content="你的 HTML 会在这里渲染">
+    <meta property="og:description" content="一个发布前预览和检查的小页面。">
+  </head>
   <body style="font-family:system-ui;padding:24px">
     <h1>你的 HTML 会在这里渲染</h1>
     <p>修改左侧代码，右侧立即更新。没有任何内容会上传。</p>
@@ -482,8 +511,9 @@ function htmlViewerDemo(lang) {
 </html></textarea>
     </div>
     <div>
-      <div class="landing-viewer-head"><span class="landing-viewer-label">实时预览</span></div>
-      <iframe data-hv-preview sandbox="allow-scripts allow-forms allow-modals allow-popups" title="HTML 预览"></iframe>
+      <div class="landing-viewer-head"><span class="landing-viewer-label">实时预览</span><div class="landing-viewer-devices" role="group" aria-label="预览宽度"><button type="button" class="is-active" data-hv-width="100%">桌面</button><button type="button" data-hv-width="768px">平板</button><button type="button" data-hv-width="390px">手机</button></div></div>
+      <div class="landing-viewer-stage"><iframe data-hv-preview sandbox="allow-scripts allow-forms allow-modals allow-popups" title="HTML 预览"></iframe></div>
+      <div class="landing-viewer-checks" data-hv-checks aria-live="polite"></div>
       <div class="landing-viewer-actions">
         <button type="button" class="btn" data-hv-copy>复制 HTML</button>
         <button type="button" class="btn" data-hv-reset>恢复示例</button>
@@ -498,17 +528,12 @@ function htmlViewerDemo(lang) {
   <div class="landing-viewer-box" data-html-viewer>
     <div>
       <div class="landing-viewer-head"><span class="landing-viewer-label">HTML source</span></div>
-      <textarea data-hv-input spellcheck="false" aria-label="HTML source"><!doctype html>
-<html>
-  <body style="font-family:system-ui;padding:24px">
-    <h1>Your HTML renders here</h1>
-    <p>Edit the source and the preview updates instantly. Nothing is uploaded.</p>
-  </body>
-</html></textarea>
+      <textarea data-hv-input spellcheck="false" aria-label="HTML source">${sample}</textarea>
     </div>
     <div>
-      <div class="landing-viewer-head"><span class="landing-viewer-label">Live preview</span></div>
-      <iframe data-hv-preview sandbox="allow-scripts allow-forms allow-modals allow-popups" title="HTML preview"></iframe>
+      <div class="landing-viewer-head"><span class="landing-viewer-label">Live preview</span><div class="landing-viewer-devices" role="group" aria-label="Preview width"><button type="button" class="is-active" data-hv-width="100%">Desktop</button><button type="button" data-hv-width="768px">Tablet</button><button type="button" data-hv-width="390px">Phone</button></div></div>
+      <div class="landing-viewer-stage"><iframe data-hv-preview sandbox="allow-scripts allow-forms allow-modals allow-popups" title="HTML preview"></iframe></div>
+      <div class="landing-viewer-checks" data-hv-checks aria-live="polite"></div>
       <div class="landing-viewer-actions">
         <button type="button" class="btn" data-hv-copy>Copy HTML</button>
         <button type="button" class="btn" data-hv-reset>Reset sample</button>
@@ -526,20 +551,57 @@ const HTML_VIEWER_SCRIPT = String.raw`(() => {
   const input = root.querySelector('[data-hv-input]');
   const preview = root.querySelector('[data-hv-preview]');
   const status = root.querySelector('[data-hv-status]');
+  const checks = root.querySelector('[data-hv-checks]');
+  const stage = root.querySelector('[data-hv-stage]');
   const initial = input.value;
   const zh = (document.documentElement.lang || '').toLowerCase().startsWith('zh');
+  const label = (en, cn) => zh ? cn : en;
+  function setWidth(button) {
+    preview.style.width = button.getAttribute('data-hv-width');
+    root.querySelectorAll('[data-hv-width]').forEach((b) => b.classList.toggle('is-active', b === button));
+  }
+  function renderChecks(html) {
+    if (!checks) return;
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    const title = (doc.querySelector('title')?.textContent || '').trim();
+    const desc = (doc.querySelector('meta[name="description"]')?.getAttribute('content') || '').trim();
+    const ogTitle = (doc.querySelector('meta[property="og:title"]')?.getAttribute('content') || '').trim();
+    const ogDesc = (doc.querySelector('meta[property="og:description"]')?.getAttribute('content') || '').trim();
+    const h1s = doc.querySelectorAll('h1').length;
+    const images = Array.from(doc.querySelectorAll('img'));
+    const missingAlt = images.filter((img) => !(img.getAttribute('alt') || '').trim()).length;
+    const bytes = new Blob([html]).size;
+    const results = [
+      [title ? label('Title set', '标题已设置') : label('Missing <title>', '缺少 <title>'), Boolean(title)],
+      [desc ? label('Description set', '描述已设置') : label('Missing description', '缺少 description'), Boolean(desc)],
+      [ogTitle && ogDesc ? label('Open Graph set', 'Open Graph 已设置') : label('Open Graph incomplete', 'Open Graph 不完整'), Boolean(ogTitle && ogDesc)],
+      [h1s === 1 ? label('One H1', '只有一个 H1') : label('H1 count: ' + h1s, 'H1 数量：' + h1s), h1s === 1],
+      [missingAlt ? label(missingAlt + ' image(s) without alt', missingAlt + ' 张图片缺少 alt') : label('Images have alt', '图片都有 alt'), missingAlt === 0],
+      [bytes <= 500 * 1024 ? label('Size OK', '体积正常') : label('Over 500 KB', '超过 500 KB'), bytes <= 500 * 1024],
+    ];
+    checks.textContent = '';
+    for (const [text, pass] of results) {
+      const pill = document.createElement('span');
+      pill.className = 'landing-viewer-check ' + (pass ? 'pass' : 'fail');
+      pill.textContent = (pass ? '✓ ' : '✕ ') + text;
+      checks.appendChild(pill);
+    }
+  }
   function update() {
     preview.srcdoc = input.value;
+    renderChecks(input.value);
     status.textContent = '';
   }
+  root.querySelectorAll('[data-hv-width]').forEach((button) => button.addEventListener('click', () => setWidth(button)));
   input.addEventListener('input', update);
   root.querySelector('[data-hv-reset]').addEventListener('click', () => { input.value = initial; update(); });
   root.querySelector('[data-hv-copy]').addEventListener('click', async () => {
-    try { await navigator.clipboard.writeText(input.value); status.textContent = zh ? '已复制 HTML。' : 'HTML copied.'; }
-    catch { status.textContent = zh ? '复制失败，请手动选择代码。' : 'Copy failed — select the source manually.'; }
+    try { await navigator.clipboard.writeText(input.value); status.textContent = label('HTML copied.', '已复制 HTML。'); }
+    catch { status.textContent = label('Copy failed — select the source manually.', '复制失败，请手动选择代码。'); }
   });
   update();
 })();`;
+
 
 function renderLandingPage(slug, lang, viewer = null) {
   const page = LANDING_PAGES[slug][lang] || LANDING_PAGES[slug].en;

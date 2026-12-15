@@ -1248,38 +1248,47 @@ describe("Oh My Share worker", () => {
 		expect(xml).toContain("https://openanthropic.com/feed.xml");
 	});
 
-	it("serves semantic tool pages with WebApplication schema and sitemap entries", async () => {
+	it("serves the useful tool pages and redirects retired ones", async () => {
 		const index = await fetchWorker(new Request("http://example.com/tools"));
 		expect(index.status).toBe(200);
 		const indexHtml = await index.text();
-		expect(indexHtml).toContain('href="/tools/open-graph-preview"');
-		expect(indexHtml).toContain('href="/tools/utm-builder"');
+		expect(indexHtml).toContain('href="/html-viewer"');
 		expect(indexHtml).toContain('href="/tools/markdown-to-html"');
-		expect(indexHtml).toContain('href="/tools/color-contrast-checker"');
+		expect(indexHtml).not.toContain("/tools/open-graph-preview");
+		expect(indexHtml).not.toContain("/tools/utm-builder");
+		expect(indexHtml).not.toContain("/tools/color-contrast-checker");
 
-		for (const slug of ["open-graph-preview", "utm-builder", "markdown-to-html", "color-contrast-checker"]) {
-			const page = await fetchWorker(new Request(`http://example.com/tools/${slug}`));
-			expect(page.status).toBe(200);
-			const html = await page.text();
-			expect(html).toContain(`rel="canonical" href="https://openanthropic.com/tools/${slug}"`);
-			expect(html).toContain('"@type":"WebApplication"');
-			expect(html).toContain("No account is required");
-			expect(html).toContain('href="/?utm_source=tools');
+		const page = await fetchWorker(new Request("http://example.com/tools/markdown-to-html"));
+		expect(page.status).toBe(200);
+		const html = await page.text();
+		expect(html).toContain('rel="canonical" href="https://openanthropic.com/tools/markdown-to-html"');
+		expect(html).toContain('"@type":"WebApplication"');
+		expect(html).toContain("No account is required");
+		expect(html).toContain('href="/?utm_source=tools');
+
+		for (const [oldPath, target] of [
+			["/tools/open-graph-preview", "/html-viewer"],
+			["/tools/utm-builder", "/tools"],
+			["/tools/color-contrast-checker", "/tools"],
+		]) {
+			const redirect = await fetchWorker(new Request(`http://example.com${oldPath}`));
+			expect(redirect.status).toBe(301);
+			expect(redirect.headers.get("location")).toBe(target);
 		}
 
 		const missing = await fetchWorker(new Request("http://example.com/tools/not-a-tool"));
 		expect(missing.status).toBe(404);
 		const sitemap = await (await fetchWorker(new Request("http://example.com/sitemap.xml"))).text();
-		expect(sitemap).toContain("https://openanthropic.com/tools/open-graph-preview");
-		expect(sitemap).toContain("https://openanthropic.com/tools/color-contrast-checker");
+		expect(sitemap).toContain("https://openanthropic.com/tools/markdown-to-html");
+		expect(sitemap).not.toContain("https://openanthropic.com/tools/open-graph-preview");
 		expect(sitemap).toContain("https://openanthropic.com/tools?lang=zh");
-		const zhPage = await fetchWorker(new Request("http://example.com/tools/open-graph-preview?lang=zh"));
+		const zhPage = await fetchWorker(new Request("http://example.com/tools/markdown-to-html?lang=zh"));
 		expect(zhPage.status).toBe(200);
 		const zhHtml = await zhPage.text();
-		expect(zhHtml).toContain("Open Graph 预览");
-		expect(zhHtml).toContain('rel="canonical" href="https://openanthropic.com/tools/open-graph-preview?lang=zh"');
-		expect(zhHtml).toContain('hreflang="zh" href="https://openanthropic.com/tools/open-graph-preview?lang=zh"');
-		expect(zhHtml).toContain('href="/tools/open-graph-preview?lang=en"');
+		expect(zhHtml).toContain("Markdown 转 HTML");
+		expect(zhHtml).toContain('rel="canonical" href="https://openanthropic.com/tools/markdown-to-html?lang=zh"');
+		expect(zhHtml).toContain('hreflang="zh" href="https://openanthropic.com/tools/markdown-to-html?lang=zh"');
+		expect(zhHtml).toContain('href="/tools/markdown-to-html?lang=en"');
 	});
 
 	it("keeps llms.txt, sitemap and og tags consistent", async () => {

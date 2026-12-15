@@ -61,7 +61,7 @@ curl -F "file=@page.html" ${origin}/api/upload
 
 - [Home](${origin}/): Main app — paste HTML, get a link
 - [Guides](${origin}/guides): How-to articles — sharing HTML files online, publishing AI-generated pages, sharing reports and portfolios
-- [Tools](${origin}/tools): Browser-only publishing helpers — Open Graph preview, UTM builder, Markdown to HTML and color contrast checker
+- [Tools](${origin}/tools): Browser-only publishing helpers — responsive HTML preview/check on /html-viewer, and Markdown to HTML
 - [Templates](${origin}/templates): Three page directions with copy-ready AI customization prompts
 - [Product demo](${origin}/demo): Animated walkthrough of the sharing flow
 - [CORS proxy](${origin}/corsproxy): Free browser CORS relay — get an API key in the console, docs, limits and interactive playground
@@ -153,7 +153,7 @@ ${origin}/guides collects step-by-step articles (bilingual, zh and en): sharing 
 
 ## Publishing tools
 
-${origin}/tools collects free browser-only helpers for preparing a page before publishing: Open Graph preview, UTM builder, Markdown to HTML and a WCAG color contrast checker. No account is required to use them.
+${origin}/tools collects two free browser-only helpers for preparing a page before publishing: the responsive HTML viewer with publish checks at ${origin}/html-viewer, and Markdown to HTML. No account is required to use them.
 
 ## Community features
 

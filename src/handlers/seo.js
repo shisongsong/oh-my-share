@@ -201,10 +201,7 @@ export async function handleSitemap(env) {
     // Long-form guides (how-to / scenario queries)
     { loc: `${BASE_URL}/templates`, priority: '0.8', changefreq: 'monthly' },
     { loc: `${BASE_URL}/tools`, priority: '0.9', changefreq: 'weekly' },
-    { loc: `${BASE_URL}/tools/open-graph-preview`, priority: '0.8', changefreq: 'monthly' },
-    { loc: `${BASE_URL}/tools/utm-builder`, priority: '0.8', changefreq: 'monthly' },
     { loc: `${BASE_URL}/tools/markdown-to-html`, priority: '0.8', changefreq: 'monthly' },
-    { loc: `${BASE_URL}/tools/color-contrast-checker`, priority: '0.8', changefreq: 'monthly' },
     { loc: `${BASE_URL}/guides`, priority: '0.7', changefreq: 'monthly' },
     ...listGuides().map((guide) => ({
       loc: `${BASE_URL}/guides/${guide.slug}`,
