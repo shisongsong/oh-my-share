@@ -171,6 +171,12 @@ Sitemap: ${BASE_URL}/sitemap.xml
 // it stays monolingual.
 function alternateLinks(loc) {
   if (loc.endsWith('/auth.md')) return '';
+  try {
+    const pathname = new URL(loc).pathname;
+    // Tool pages are intentionally English-only: no translated variants exist,
+    // so advertising ?lang=zh alternates would point crawlers at duplicates.
+    if (pathname === '/tools' || pathname.startsWith('/tools/')) return '';
+  } catch {}
   const zh = `${loc}${loc.includes('?') ? '&' : '?'}lang=zh`;
   return `
     <xhtml:link rel="alternate" hreflang="en" href="${loc}" />

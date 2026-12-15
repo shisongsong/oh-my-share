@@ -40,7 +40,8 @@ curl -F "file=@page.html" ${origin}/api/upload
 
 - File uploads up to 2 MB; pasted code up to 500 KB (UTF-8 bytes); access passwords up to 128 characters
 - Uploads: 10 per hour and 50 per day per IP; authenticated MCP uploads are counted per account instead
-- Free/anonymous links default to 7 days and max out at 604800 seconds (\`7d\`). Registered accounts get 3 months of full benefits; active benefits unlock permanent links and longer TTLs (\`30d\`, \`90d\`). The MCP \`upload\` tool also defaults to 7d.
+- Free/anonymous links default to 7 days and max out at 604800 seconds (\`7d\`). Registered accounts get 3 months of full benefits; active benefits unlock permanent links, longer TTLs (\`30d\`, \`90d\`) and one custom link slug. The MCP \`upload\` tool also defaults to 7d.
+- A custom slug is a readable path such as \`/view/my-report\`. It is claimed at upload time, stays reserved after the page is deleted, and one account can have one active custom slug at a time.
 - Password-protected uploads cannot be published to the gallery
 
 ## Key endpoints
@@ -60,6 +61,8 @@ curl -F "file=@page.html" ${origin}/api/upload
 
 - [Home](${origin}/): Main app — paste HTML, get a link
 - [Guides](${origin}/guides): How-to articles — sharing HTML files online, publishing AI-generated pages, sharing reports and portfolios
+- [Tools](${origin}/tools): Browser-only publishing helpers — Open Graph preview, UTM builder, Markdown to HTML and color contrast checker
+- [Templates](${origin}/templates): Three page directions with copy-ready AI customization prompts
 - [Product demo](${origin}/demo): Animated walkthrough of the sharing flow
 - [CORS proxy](${origin}/corsproxy): Free browser CORS relay — get an API key in the console, docs, limits and interactive playground
 - [HTML viewer](${origin}/html-viewer): View raw HTML files in the browser
@@ -147,6 +150,10 @@ Authentication is OAuth 2.1 with PKCE, discovered through ${origin}/.well-known/
 ## Guides
 
 ${origin}/guides collects step-by-step articles (bilingual, zh and en): sharing an HTML file online, publishing AI-generated HTML, sharing Claude artifacts, and sending reports or portfolios as links. Each one documents the real parameters, so they are safe to follow verbatim.
+
+## Publishing tools
+
+${origin}/tools collects free browser-only helpers for preparing a page before publishing: Open Graph preview, UTM builder, Markdown to HTML and a WCAG color contrast checker. No account is required to use them.
 
 ## Community features
 

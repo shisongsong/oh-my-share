@@ -269,9 +269,9 @@ export function renderReportedPage(lang) {
 }
 
 function badgeHtml(lang) {
-  const hint = lang === 'zh' ? '登录去水印' : 'Sign up';
+  const hint = lang === 'zh' ? '登录去角标' : 'Sign up';
   const fullHint = lang === 'zh'
-    ? '注册后上传可去水印'
+    ? '注册后上传可去掉角标'
     : 'Sign up to upload without this badge';
   return `<div style="position:fixed;bottom:14px;right:14px;z-index:2147483647;display:inline-flex;align-items:center;height:38px;padding:0 4px 0 11px;border:1px solid rgba(28,26,23,.16);border-radius:999px;background:rgba(251,247,238,.92);color:#38342c;font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif;font-size:13px;line-height:1;white-space:nowrap;box-shadow:0 2px 10px rgba(28,26,23,.16);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);pointer-events:auto;">
   <a href="/badge?placement=shared" target="_blank" rel="noopener" aria-label="Made with Oh My Share" style="display:inline-flex;align-items:center;gap:6px;padding:0 9px 0 0;color:inherit;text-decoration:none;">

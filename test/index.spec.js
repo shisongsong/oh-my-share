@@ -1222,6 +1222,7 @@ describe("Oh My Share worker", () => {
 		const sitemap = await (await fetchWorker(new Request("http://example.com/sitemap.xml"))).text();
 		expect(sitemap).toContain("https://openanthropic.com/tools/open-graph-preview");
 		expect(sitemap).toContain("https://openanthropic.com/tools/color-contrast-checker");
+		expect(sitemap).not.toContain("https://openanthropic.com/tools?lang=zh");
 	});
 
 	it("keeps llms.txt, sitemap and og tags consistent", async () => {

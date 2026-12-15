@@ -322,6 +322,7 @@ ${renderNav(
       <a class="tool-link" href="/ai-html-publish"><span class="tool-num">04</span><span class="tool-body"><strong data-i18n="navAiPublish">${t.navAiPublish}</strong><span data-i18n="toolAiDesc">${t.toolAiDesc}</span></span><span class="tool-arrow" aria-hidden="true">↗</span></a>
       <a class="tool-link" href="/mcp-guide"><span class="tool-num">05</span><span class="tool-body"><strong data-i18n="navMcp">${t.navMcp}</strong><span data-i18n="toolMcpDesc">${t.toolMcpDesc}</span></span><span class="tool-arrow" aria-hidden="true">↗</span></a>
       <a class="tool-link" href="/corsproxy"><span class="tool-num">06</span><span class="tool-body"><strong data-i18n="navCors">${t.navCors}</strong><span data-i18n="toolCorsDesc">${t.toolCorsDesc}</span></span><span class="tool-arrow" aria-hidden="true">↗</span></a>
+      <a class="tool-link" href="/tools"><span class="tool-num">07</span><span class="tool-body"><strong data-i18n="navTools">${t.navTools}</strong><span data-i18n="toolKitDesc">${t.toolKitDesc}</span></span><span class="tool-arrow" aria-hidden="true">↗</span></a>
     </div>
   </div>
 </section>

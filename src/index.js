@@ -282,7 +282,7 @@ export default {
       } else if (url.pathname === '/corsproxy') {
         response = await handleCorsProxy(request, env);
       } else if (['/html-viewer', '/code-share', '/codepen-alternative', '/ai-html-publish', '/chatgpt-html-share'].includes(url.pathname)) {
-        response = handleLandingPage(url.pathname, resolveLang(request));
+        response = await handleLandingPage(request, env, url.pathname, resolveLang(request));
       } else if (url.pathname === '/dab46c9c750b7c083d5723b8ed9653a5.txt') {
         response = new Response('dab46c9c750b7c083d5723b8ed9653a5', {
           headers: { 'Content-Type': 'text/plain; charset=utf-8' },
