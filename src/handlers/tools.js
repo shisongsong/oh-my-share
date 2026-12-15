@@ -1,4 +1,4 @@
-import { I18N } from '../i18n.js';
+import { I18N, resolveLang } from '../i18n.js';
 import { getCurrentUser } from '../auth.js';
 import { renderDocument } from '../ui/render-document.js';
 import { breadcrumbs, renderNav, accountActionHtml } from '../ui/theme.js';
@@ -72,26 +72,38 @@ const TOOL_LIST = [
   {
     slug: 'open-graph-preview',
     name: 'Open Graph Preview',
+    nameZh: 'Open Graph 预览',
     kicker: 'Preview',
+    kickerZh: '预览',
     desc: 'Check how your page looks in Slack, X, Discord and iMessage before you publish it. Generates the exact og: and twitter: tags.',
+    descZh: '发布前检查页面在 Slack、X、Discord 和 iMessage 中的卡片效果，并生成 og: / twitter: 标签。',
   },
   {
     slug: 'utm-builder',
     name: 'UTM Builder',
+    nameZh: 'UTM 链接生成器',
     kicker: 'Links',
+    kickerZh: '链接',
     desc: 'Build a clean campaign URL with source, medium and campaign parameters. Copy it, then use it in your bio, newsletter or launch post.',
+    descZh: '用 source、medium、campaign 等参数生成干净的追踪链接，复制到简介、newsletter 或发布帖里。',
   },
   {
     slug: 'markdown-to-html',
     name: 'Markdown to HTML',
+    nameZh: 'Markdown 转 HTML',
     kicker: 'Convert',
+    kickerZh: '转换',
     desc: 'Turn Markdown notes into a complete, copy-ready HTML fragment with a live preview. Everything runs in your browser.',
+    descZh: '把 Markdown 笔记转成可复制的 HTML 片段，带实时预览，全程在浏览器本地运行。',
   },
   {
     slug: 'color-contrast-checker',
     name: 'Color Contrast Checker',
+    nameZh: '颜色对比度检查',
     kicker: 'Accessibility',
+    kickerZh: '无障碍',
     desc: 'Check any two colors against WCAG AA and AAA contrast targets, with a live text preview and pass/fail labels.',
+    descZh: '检查任意两种颜色的 WCAG AA/AAA 对比度，带实时文字预览和通过/失败标签。',
   },
 ];
 
@@ -132,6 +144,7 @@ const TOOLS = {
   const root = document.querySelector('[data-og-tool]');
   if (!root) return;
   const q = (selector) => root.querySelector(selector);
+  const zh = (document.documentElement.lang || '').toLowerCase().startsWith('zh');
   const url = q('[data-og-url]');
   const title = q('[data-og-title]');
   const desc = q('[data-og-desc]');
@@ -158,7 +171,7 @@ const TOOLS = {
     const imageUrl = image.value.trim();
     domain.textContent = hostOf(pageUrl);
     previewTitle.textContent = pageTitle;
-    previewDesc.textContent = pageDesc || 'Add a description to show more context in the card.';
+    previewDesc.textContent = pageDesc || (zh ? '添加描述，让卡片展示更多上下文。' : 'Add a description to show more context in the card.');
     const oldImage = media.querySelector('img');
     if (oldImage) oldImage.remove();
     if (imageUrl) {
@@ -190,10 +203,10 @@ const TOOLS = {
   q('[data-og-copy]').addEventListener('click', async () => {
     try {
       await navigator.clipboard.writeText(code.textContent);
-      status.textContent = 'Meta tags copied.';
+      status.textContent = zh ? '已复制 meta 标签。' : 'Meta tags copied.';
       status.classList.remove('error');
     } catch {
-      status.textContent = 'Copy failed — select the tags manually.';
+      status.textContent = zh ? '复制失败，请手动选择标签。' : 'Copy failed — select the tags manually.';
       status.classList.add('error');
     }
   });
@@ -254,6 +267,7 @@ const TOOLS = {
   const root = document.querySelector('[data-utm-tool]');
   if (!root) return;
   const q = (selector) => root.querySelector(selector);
+  const zh = (document.documentElement.lang || '').toLowerCase().startsWith('zh');
   const fields = {
     url: q('[data-utm-url]'), source: q('[data-utm-source]'), medium: q('[data-utm-medium]'),
     campaign: q('[data-utm-campaign]'), term: q('[data-utm-term]'), content: q('[data-utm-content]')
@@ -265,16 +279,16 @@ const TOOLS = {
   function build() {
     let target;
     try { target = new URL(fields.url.value.trim()); } catch {
-      output.textContent = 'Enter a valid destination URL (https://...)';
+      output.textContent = zh ? '请输入有效的目标 URL（https://...）' : 'Enter a valid destination URL (https://...)';
       breakdown.textContent = '';
-      status.textContent = 'That URL is not valid yet.';
+      status.textContent = zh ? '这个 URL 还无效。' : 'That URL is not valid yet.';
       status.classList.add('error');
       return;
     }
     if (!/^https?:$/.test(target.protocol)) {
-      output.textContent = 'Only http and https URLs are supported.';
+      output.textContent = zh ? '只支持 http 和 https URL。' : 'Only http and https URLs are supported.';
       breakdown.textContent = '';
-      status.textContent = 'Use an http:// or https:// URL.';
+      status.textContent = zh ? '请使用 http:// 或 https:// 开头的 URL。' : 'Use an http:// or https:// URL.';
       status.classList.add('error');
       return;
     }
@@ -298,17 +312,17 @@ const TOOLS = {
       pill.textContent = key.replace('utm_', '') + ': ' + value;
       breakdown.appendChild(pill);
     }
-    status.textContent = 'Campaign URL ready.';
+    status.textContent = zh ? '活动链接已生成。' : 'Campaign URL ready.';
     status.classList.remove('error');
   }
   Object.values(fields).forEach((field) => field.addEventListener('input', build));
   q('[data-utm-copy]').addEventListener('click', async () => {
     try {
       await navigator.clipboard.writeText(output.textContent);
-      status.textContent = 'Campaign URL copied.';
+      status.textContent = zh ? '已复制活动链接。' : 'Campaign URL copied.';
       status.classList.remove('error');
     } catch {
-      status.textContent = 'Copy failed — select the URL manually.';
+      status.textContent = zh ? '复制失败，请手动选择链接。' : 'Copy failed — select the URL manually.';
       status.classList.add('error');
     }
   });
@@ -380,6 +394,7 @@ console.log('hello');
   const preview = root.querySelector('[data-md-preview]');
   const output = root.querySelector('[data-md-output]');
   const status = root.querySelector('[data-md-status]');
+  const zh = (document.documentElement.lang || '').toLowerCase().startsWith('zh');
   const initial = input.value;
   function escapeHtml(value) {
     return String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -431,13 +446,13 @@ console.log('hello');
     const html = convert(input.value);
     output.textContent = html;
     preview.srcdoc = '<!doctype html><meta charset="utf-8"><style>body{font:15px/1.65 system-ui,sans-serif;color:#1c1a17;margin:18px;max-width:680px}code{font-family:ui-monospace,monospace;background:#f3eee5;padding:2px 5px;border-radius:4px}pre{background:#171410;color:#f4efe4;padding:12px;border-radius:8px;overflow:auto}blockquote{border-left:3px solid #a34d2c;margin-left:0;padding-left:12px;color:#5e574d}a{color:#7b3b20}</style>' + html;
-    status.textContent = html ? 'HTML regenerated.' : 'Write some Markdown to start.';
+    status.textContent = html ? (zh ? 'HTML 已更新。' : 'HTML regenerated.') : (zh ? '输入一些 Markdown 开始。' : 'Write some Markdown to start.');
     status.classList.remove('error');
   }
   input.addEventListener('input', update);
   root.querySelector('[data-md-copy]').addEventListener('click', async () => {
-    try { await navigator.clipboard.writeText(output.textContent); status.textContent = 'HTML copied.'; status.classList.remove('error'); }
-    catch { status.textContent = 'Copy failed — select the HTML manually.'; status.classList.add('error'); }
+    try { await navigator.clipboard.writeText(output.textContent); status.textContent = zh ? '已复制 HTML。' : 'HTML copied.'; status.classList.remove('error'); }
+    catch { status.textContent = zh ? '复制失败，请手动选择 HTML。' : 'Copy failed — select the HTML manually.'; status.classList.add('error'); }
   });
   root.querySelector('[data-md-reset]').addEventListener('click', () => { input.value = initial; update(); });
   update();
@@ -495,6 +510,7 @@ console.log('hello');
   const small = q('[data-contrast-small]');
   const pills = q('[data-contrast-pills]');
   const status = q('[data-contrast-status]');
+  const zh = (document.documentElement.lang || '').toLowerCase().startsWith('zh');
   function rgb(hex) {
     const value = String(hex || '').trim().replace('#', '');
     if (!/^[0-9a-f]{6}$/i.test(value)) return null;
@@ -507,7 +523,7 @@ console.log('hello');
   function update() {
     const f = rgb(fg.value); const b = rgb(bg.value);
     if (!f || !b) {
-      status.textContent = 'Use 6-digit hex colors like #1c1a17.';
+      status.textContent = zh ? '请使用 6 位十六进制颜色，例如 #1c1a17。' : 'Use 6-digit hex colors like #1c1a17.';
       status.classList.add('error');
       pills.textContent = '';
       return;
@@ -519,26 +535,26 @@ console.log('hello');
     big.textContent = text.value || 'Large text sample';
     small.textContent = text.value || 'Small body text sample';
     const checks = [
-      ['AA normal ' + rounded + ':1', ratio >= 4.5],
-      ['AAA normal ' + rounded + ':1', ratio >= 7],
-      ['AA large ' + rounded + ':1', ratio >= 3],
-      ['AAA large ' + rounded + ':1', ratio >= 4.5],
+      [(zh ? 'AA 正文 ' : 'AA normal ') + rounded + ':1', ratio >= 4.5],
+      [(zh ? 'AAA 正文 ' : 'AAA normal ') + rounded + ':1', ratio >= 7],
+      [(zh ? 'AA 大字 ' : 'AA large ') + rounded + ':1', ratio >= 3],
+      [(zh ? 'AAA 大字 ' : 'AAA large ') + rounded + ':1', ratio >= 4.5],
     ];
     pills.textContent = '';
     for (const [label, pass] of checks) {
       const pill = document.createElement('span');
       pill.className = 'tool-result-pill ' + (pass ? 'pass' : 'fail');
-      pill.textContent = (pass ? 'Pass · ' : 'Fail · ') + label;
+      pill.textContent = (pass ? (zh ? '通过 · ' : 'Pass · ') : (zh ? '失败 · ' : 'Fail · ')) + label;
       pills.appendChild(pill);
     }
-    status.textContent = ratio >= 4.5 ? 'This pair passes WCAG AA for normal text.' : 'This pair fails WCAG AA for normal text.';
+    status.textContent = ratio >= 4.5 ? (zh ? '这组配色通过 WCAG AA 正文标准。' : 'This pair passes WCAG AA for normal text.') : (zh ? '这组配色未通过 WCAG AA 正文标准。' : 'This pair fails WCAG AA for normal text.');
     status.classList.toggle('error', ratio < 4.5);
   }
   [fg, bg, text].forEach((input) => input.addEventListener('input', update));
   q('[data-contrast-swap]').addEventListener('click', () => { const value = fg.value; fg.value = bg.value; bg.value = value; update(); });
   q('[data-contrast-copy]').addEventListener('click', async () => {
-    try { await navigator.clipboard.writeText('color: ' + fg.value + '; background: ' + bg.value + ';'); status.textContent = 'Colors copied.'; status.classList.remove('error'); }
-    catch { status.textContent = 'Copy failed.'; status.classList.add('error'); }
+    try { await navigator.clipboard.writeText('color: ' + fg.value + '; background: ' + bg.value + ';'); status.textContent = zh ? '已复制颜色。' : 'Colors copied.'; status.classList.remove('error'); }
+    catch { status.textContent = zh ? '复制失败。' : 'Copy failed.'; status.classList.add('error'); }
   });
   update();
 })();`,
@@ -558,34 +574,259 @@ console.log('hello');
   },
 };
 
-// Keep the contrast ratio element optional in the markup: it is rendered by
-// the shared preview styles but not required by the script.
-function renderRelated(slug) {
+const TOOLS_ZH = {
+  'open-graph-preview': {
+    title: 'Open Graph 预览 — 免费 OG 标签与社交卡片生成器 | Oh My Share',
+    description: '免费 Open Graph 预览与 meta 标签生成器。发布前查看页面在社交平台上的卡片效果，并复制 og: / twitter: 标签。',
+    h1: 'Open Graph 预览',
+    lead: '粘贴标题、描述和 URL，发布前查看社交卡片；满意后复制生成的 meta 标签。',
+    toolHtml: `<div class="tool-shell" data-og-tool>
+  <div class="tool-panel">
+    <label class="tool-field"><span>页面 URL</span><input data-og-url type="url" value="https://openanthropic.com/guides/share-ai-generated-html" placeholder="https://example.com/page"></label>
+    <label class="tool-field"><span>标题</span><input data-og-title type="text" maxlength="120" value="用一条链接分享 AI 生成的 HTML" placeholder="页面标题"></label>
+    <label class="tool-field"><span>描述</span><textarea data-og-desc maxlength="300" rows="3">粘贴生成的 HTML，得到链接，发到任何地方。无需注册。</textarea></label>
+    <label class="tool-field"><span>图片 URL（可选）</span><input data-og-image type="url" value="" placeholder="https://example.com/og.png"></label>
+    <div class="tool-actions">
+      <button type="button" class="btn btn-primary" data-og-copy>复制 meta 标签</button>
+      <button type="button" class="btn" data-og-reset>重置</button>
+    </div>
+    <p class="tool-status" data-og-status role="status" aria-live="polite"></p>
+  </div>
+  <div class="tool-preview">
+    <p class="tool-preview-label">社交卡片预览</p>
+    <div class="og-card" aria-live="polite">
+      <div class="og-image" data-og-media><span data-og-fallback>预览图片</span></div>
+      <div class="og-body">
+        <span class="og-domain" data-og-domain>openanthropic.com</span>
+        <strong class="og-title" data-og-preview-title></strong>
+        <p class="og-desc" data-og-preview-desc></p>
+      </div>
+    </div>
+    <p class="tool-preview-label" style="margin-top:18px">生成的标签</p>
+    <pre class="tool-code" data-og-code></pre>
+  </div>
+</div>`,
+    content: `<h2>这个工具做什么</h2>
+<p>链接预览是别人看到你分享页面时的第一印象。Open Graph 和 Twitter Card 标签决定 Slack、X、Discord、iMessage、WhatsApp 和搜索引擎显示什么标题、描述和图片。这个工具一次完成预览和标签生成。</p>
+<h2>怎么用</h2>
+<ol>
+  <li>粘贴你准备分享的页面 URL。</li>
+  <li>填写标题和简短描述，标题控制在 60 个字符以内最干净。</li>
+  <li>如果有图片，填写绝对图片 URL（1200 × 630 是安全尺寸）。</li>
+  <li>把生成的标签复制到页面 <code>&lt;head&gt;</code> 中再发布。</li>
+</ol>
+<h2>为什么 AI 生成页面需要它</h2>
+<p>Claude、ChatGPT 或 Cursor 生成的页面经常不带 Open Graph 标签。它们在浏览器里打开正常，但发到聊天窗口时链接是空白的。补上标签只需要一次粘贴，却能让同一个页面在所有分享场景里看起来完整。</p>
+<h2>常见问题</h2>
+<details><summary>一定要有图片才有好的预览吗？</summary><p>不一定。标题和描述仍然会显示；有图片时卡片更大、更显眼，能配图就配。</p></details>
+<details><summary>这个工具会抓取我的页面吗？</summary><p>不会。它完全在浏览器本地运行，只用你填写的内容生成标签，不会把数据发给服务器。</p></details>
+<details><summary>标签应该放在哪里？</summary><p>放在页面的 <code>&lt;head&gt;</code> 元素里，title 和 description 之后。生成好的整块代码可以直接粘贴。</p></details>`,
+  },
+  'utm-builder': {
+    title: 'UTM 生成器 — 免费活动链接工具 | Oh My Share',
+    description: '免费 UTM 生成器。用 source、medium、campaign、term、content 参数生成活动链接，复制到邮件、社交帖子或发布活动中。',
+    h1: 'UTM 生成器',
+    lead: '不用手动改查询参数，给任意 URL 添加活动追踪参数。复制完整链接，放到下一次发帖里。',
+    toolHtml: `<div class="tool-shell" data-utm-tool>
+  <div class="tool-panel">
+    <label class="tool-field"><span>目标 URL</span><input data-utm-url type="url" value="https://openanthropic.com/templates" placeholder="https://example.com/page"></label>
+    <label class="tool-field"><span>来源（utm_source）</span><input data-utm-source type="text" value="newsletter" placeholder="newsletter、x、reddit"></label>
+    <label class="tool-field"><span>媒介（utm_medium）</span><input data-utm-medium type="text" value="email" placeholder="email、social、cpc"></label>
+    <label class="tool-field"><span>活动（utm_campaign）</span><input data-utm-campaign type="text" value="launch" placeholder="launch、weekly-digest"></label>
+    <label class="tool-field"><span>关键词（utm_term，可选）</span><input data-utm-term type="text" placeholder="keyword"></label>
+    <label class="tool-field"><span>内容（utm_content，可选）</span><input data-utm-content type="text" placeholder="button-a"></label>
+    <div class="tool-actions">
+      <button type="button" class="btn btn-primary" data-utm-copy>复制活动链接</button>
+      <button type="button" class="btn" data-utm-reset>重置</button>
+    </div>
+    <p class="tool-status" data-utm-status role="status" aria-live="polite"></p>
+  </div>
+  <div class="tool-preview">
+    <p class="tool-preview-label">活动链接</p>
+    <pre class="tool-code" data-utm-output></pre>
+    <div class="tool-result-row" data-utm-breakdown></div>
+    <p class="tools-note">值尽量用小写，一条链接只对应一个来源。参数命名保持一致，分析后台分组会轻松很多。</p>
+  </div>
+</div>`,
+    content: `<h2>这个工具做什么</h2>
+<p>UTM 参数告诉分析工具访问者是从哪条链接来的。这个生成器接收目标 URL，添加标准的 <code>utm_source</code>、<code>utm_medium</code> 和 <code>utm_campaign</code> 参数，不改动页面本身。</p>
+<h2>怎么用</h2>
+<ol>
+  <li>粘贴带 <code>https://</code> 的完整目标 URL。</li>
+  <li>选择来源和媒介；同一个活动里保持命名一致。</li>
+  <li>填写活动名称，需要做 A/B 测试时再加 term 或 content。</li>
+  <li>复制生成的 URL，在帖子、邮件或广告里使用这个精确链接。</li>
+</ol>
+<h2>常见错误</h2>
+<ul>
+  <li>不同渠道用了相同的 source，归因会不可靠。</li>
+  <li>活动进行到一半改了 campaign 名称，报表会被拆散。</li>
+  <li>给站内链接加 UTM，可能让分析工具看不到原始来源。</li>
+</ul>
+<h2>常见问题</h2>
+<details><summary>UTM 参数区分大小写吗？</summary><p>不同分析工具略有差异，但大多数只会在拼写和大小写一致时归为同一来源。建议统一用小写，并约定一套简单命名规则。</p></details>
+<details><summary>这个工具会缩短链接吗？</summary><p>不会。它只添加标准查询参数，最终 URL 仍然在你的域名下。</p></details>`,
+  },
+  'markdown-to-html': {
+    title: 'Markdown 转 HTML — 免费在线转换 | Oh My Share',
+    description: '在浏览器中把 Markdown 转成干净的 HTML。支持标题、列表、链接、代码块和强调，带实时预览，无需注册或上传。',
+    h1: 'Markdown 转 HTML',
+    lead: '输入或粘贴 Markdown，复制干净的 HTML；实时预览会随着输入同步更新。',
+    toolHtml: `<div class="tool-shell" data-md-tool>
+  <div class="tool-panel">
+    <label class="tool-field"><span>Markdown</span><textarea data-md-input rows="14" spellcheck="false"># 每周 AI 页面
+
+一份给团队的**小报告**。
+
+- 粘贴生成的 HTML
+- 在浏览器里预览
+- 发布成链接
+
+&gt; 一条链接比附件更方便。
+
+\`\`\`js
+console.log('hello');
+\`\`\`
+
+[打开 Oh My Share](https://openanthropic.com/)</textarea></label>
+    <div class="tool-actions">
+      <button type="button" class="btn btn-primary" data-md-copy>复制 HTML</button>
+      <button type="button" class="btn" data-md-reset>重置</button>
+    </div>
+    <p class="tool-status" data-md-status role="status" aria-live="polite"></p>
+  </div>
+  <div class="tool-preview">
+    <p class="tool-preview-label">实时预览</p>
+    <iframe class="tool-preview-frame" data-md-preview sandbox="" title="Markdown 预览"></iframe>
+    <p class="tool-preview-label" style="margin-top:18px">HTML 输出</p>
+    <pre class="tool-code" data-md-output></pre>
+  </div>
+</div>`,
+    content: `<h2>这个工具做什么</h2>
+<p>Markdown 写起来快，浏览器需要的是 HTML。这个转换器把标题、强调、列表、引用、代码块和链接转成干净的 HTML 片段，可以直接粘到页面、邮件模板或文章里。</p>
+<h2>怎么用</h2>
+<ol>
+  <li>把 Markdown 粘贴到左侧，或者直接修改示例。</li>
+  <li>检查实时预览。</li>
+  <li>复制 HTML 输出，放到页面正文里。</li>
+</ol>
+<h2>支持哪些语法</h2>
+<p>标题（<code>#</code> 到 <code>######</code>）、粗体、斜体、行内代码、围栏代码块、无序和有序列表、引用、分割线和链接。原始 HTML 会被转义而不会渲染，粘贴内容更可控。</p>
+<h2>常见问题</h2>
+<details><summary>我的 Markdown 会离开浏览器吗？</summary><p>不会。转换在浏览器本地完成，除非你之后主动发布，否则不会上传任何内容。</p></details>
+<details><summary>输出的片段可以放进要发布的页面吗？</summary><p>可以。把片段复制到 HTML 文件的 body 里，再把文件粘贴到 Oh My Share，或者通过 MCP 发布。</p></details>`,
+  },
+  'color-contrast-checker': {
+    title: '颜色对比度检查 — WCAG AA & AAA | Oh My Share',
+    description: '免费 WCAG 颜色对比度检查器。测试文字与背景颜色，查看对比度和 AA/AAA 结果，并复制十六进制色值。',
+    h1: '颜色对比度检查',
+    lead: '选择文字颜色和背景颜色，查看对比度，以及这组配色是否通过 WCAG AA 或 AAA。',
+    toolHtml: `<div class="tool-shell" data-contrast-tool>
+  <div class="tool-panel">
+    <label class="tool-field"><span>文字颜色</span><input data-contrast-fg type="text" value="#1c1a17" maxlength="7" pattern="#[0-9a-fA-F]{6}" spellcheck="false"></label>
+    <label class="tool-field"><span>背景颜色</span><input data-contrast-bg type="text" value="#f4efe4" maxlength="7" pattern="#[0-9a-fA-F]{6}" spellcheck="false"></label>
+    <label class="tool-field"><span>预览文字</span><input data-contrast-text type="text" value="清晰的文字更容易让人采取行动。" maxlength="80"></label>
+    <div class="tool-actions">
+      <button type="button" class="btn btn-primary" data-contrast-copy>复制颜色</button>
+      <button type="button" class="btn" data-contrast-swap>交换</button>
+    </div>
+    <p class="tool-status" data-contrast-status role="status" aria-live="polite"></p>
+  </div>
+  <div class="tool-preview">
+    <p class="tool-preview-label">预览</p>
+    <div class="contrast-preview" data-contrast-preview>
+      <strong data-contrast-big>大号文字示例</strong>
+      <p data-contrast-small>正文小号文字示例</p>
+    </div>
+    <p class="tool-result-row" data-contrast-pills style="margin-top:0"></p>
+    <p class="tools-note">WCAG 目标：正文 4.5:1（AA）、7:1（AAA）；大号文字 3:1（AA）、4.5:1（AAA）。</p>
+  </div>
+</div>`,
+    content: `<h2>这个工具做什么</h2>
+<p>文字和背景之间需要足够的对比度才容易阅读，尤其是在手机和强光环境下。这个检查器计算两种十六进制颜色之间的 WCAG 对比度，并显示正文和大号文字的 AA、AAA 结果。</p>
+<h2>怎么用</h2>
+<ol>
+  <li>输入文字颜色和背景颜色，使用 6 位十六进制值。</li>
+  <li>查看通过/失败标签和实时示例。</li>
+  <li>调整其中一种颜色，直到正文至少达到 4.5:1（AA）。</li>
+</ol>
+<h2>为什么生成页面需要它</h2>
+<p>AI 生成的页面经常选出好看的配色，却通不过无障碍检查，例如白底浅灰字。发布前检查一次，比等别人举报后再修快得多。</p>
+<h2>常见问题</h2>
+<details><summary>什么样的对比度算好？</summary><p>正文达到 4.5:1 通过 WCAG AA，7:1 通过 AAA。大号文字（18pt 普通字或 14pt 粗体）需要 3:1（AA）和 4.5:1（AAA）。</p></details>
+<details><summary>这个工具会检查图片或渐变吗？</summary><p>不会。它只检查两种纯色。文字叠在图片上时，请检查最差区域，或者加一层纯色遮罩。</p></details>`,
+  },
+};
+
+function getToolCopy(slug, lang) {
+  const base = TOOLS[slug];
+  if (!base) return null;
+  return lang === 'zh' && TOOLS_ZH[slug]
+    ? { ...base, ...TOOLS_ZH[slug] }
+    : base;
+}
+
+function renderRelated(slug, lang) {
   return TOOL_LIST
     .filter((tool) => tool.slug !== slug)
-    .map((tool) => `<a href="/tools/${tool.slug}">${tool.name}</a>`)
+    .map((tool) => `<a href="/tools/${tool.slug}">${lang === 'zh' ? tool.nameZh : tool.name}</a>`)
     .join('\n      ');
 }
 
-function renderToolsIndex(request, viewer) {
-  const nav = renderNav('en', '/tools', accountActionHtml(I18N.en, viewer));
-  const cards = TOOL_LIST.map((tool) => `<a class="tool-card" href="/tools/${tool.slug}">
-    <span class="tool-card-kicker">${tool.kicker}</span>
-    <h2>${tool.name}</h2>
-    <p>${tool.desc}</p>
-    <span class="tool-card-cta">Open tool →</span>
-  </a>`).join('\n  ');
-  const html = renderDocument({
-    lang: 'en',
+const INDEX_COPY = {
+  en: {
     title: 'Free HTML & Publishing Tools | Oh My Share',
     description: 'Small browser-based tools for publishing pages: Open Graph preview, UTM builder, Markdown to HTML and color contrast checker. Free, no signup.',
+    kicker: 'Publishing utilities',
+    h1: 'Small tools that make a page ready to share.',
+    lead: 'Everything runs locally in your browser. Preview the result, copy what you need, then publish the page with Oh My Share when it is ready.',
+    note: 'No account is required to use the tools. Sign in only when you want to keep links, publish to the gallery or claim a custom URL.',
+    cta: 'Open tool →',
+    breadcrumb: 'Tools',
+    schemaName: 'Free publishing tools',
+    schemaDescription: 'Browser-based tools for preparing web pages before publishing.',
+  },
+  zh: {
+    title: '免费 HTML 与发布工具 | Oh My Share',
+    description: '用于发布前准备的浏览器小工具：Open Graph 预览、UTM 生成器、Markdown 转 HTML 和颜色对比度检查。免费、无需注册。',
+    kicker: '发布工具',
+    h1: '让页面准备好被分享的小工具。',
+    lead: '所有工具都在浏览器本地运行。预览结果、复制需要的内容，准备好后用 Oh My Share 发布。',
+    note: '使用这些工具不需要账号。只有想保存链接、发布到广场或领取自定义链接时才需要登录。',
+    cta: '打开工具 →',
+    breadcrumb: '工具',
+    schemaName: '免费发布工具',
+    schemaDescription: '用于发布前准备网页的浏览器本地工具。',
+  },
+};
+
+function renderToolsIndex(request, viewer, lang) {
+  const langKey = lang === 'zh' ? 'zh' : 'en';
+  const copy = INDEX_COPY[langKey];
+  const altLang = langKey === 'zh' ? 'en' : 'zh';
+  const nav = renderNav(
+    langKey,
+    '/tools',
+    `<a class="lang-switch" href="/tools?lang=${altLang}">${altLang === 'zh' ? '中文' : 'EN'}</a>${accountActionHtml(I18N[langKey], viewer)}`
+  );
+  const cards = TOOL_LIST.map((tool) => `<a class="tool-card" href="/tools/${tool.slug}">
+    <span class="tool-card-kicker">${langKey === 'zh' ? tool.kickerZh : tool.kicker}</span>
+    <h2>${langKey === 'zh' ? tool.nameZh : tool.name}</h2>
+    <p>${langKey === 'zh' ? tool.descZh : tool.desc}</p>
+    <span class="tool-card-cta">${copy.cta}</span>
+  </a>`).join('\n  ');
+  const html = renderDocument({
+    lang: langKey,
+    title: copy.title,
+    description: copy.description,
     canonical: `${BASE_URL}/tools`,
-    breadcrumbs: [{ name: 'Tools', path: '/tools' }],
+    hreflangPath: '/tools',
+    breadcrumbs: [{ name: copy.breadcrumb, path: '/tools' }],
     jsonLd: {
       '@context': 'https://schema.org',
       '@type': 'CollectionPage',
-      name: 'Free publishing tools',
-      description: 'Browser-based tools for preparing web pages before publishing.',
+      name: copy.schemaName,
+      description: copy.schemaDescription,
       url: `${BASE_URL}/tools`,
       isPartOf: { '@type': 'WebSite', name: 'Oh My Share', url: BASE_URL },
     },
@@ -595,14 +836,14 @@ function renderToolsIndex(request, viewer) {
     nav,
     body: `<main class="tools-main">
   <header class="tools-hero">
-    <p class="tools-kicker">Publishing utilities</p>
-    <h1 class="tools-title">Small tools that make a page ready to share.</h1>
-    <p class="tools-lead">Everything runs locally in your browser. Preview the result, copy what you need, then publish the page with Oh My Share when it is ready.</p>
+    <p class="tools-kicker">${copy.kicker}</p>
+    <h1 class="tools-title">${copy.h1}</h1>
+    <p class="tools-lead">${copy.lead}</p>
   </header>
   <div class="tools-grid">
   ${cards}
   </div>
-  <p class="tools-note">No account is required to use the tools. Sign in only when you want to keep links, publish to the gallery or claim a custom URL.</p>
+  <p class="tools-note">${copy.note}</p>
 </main>`,
   });
   return new Response(html, {
@@ -612,18 +853,20 @@ function renderToolsIndex(request, viewer) {
 
 export async function handleToolsIndex(request, env) {
   const viewer = await getCurrentUser(request, env);
-  return renderToolsIndex(request, viewer);
+  return renderToolsIndex(request, viewer, resolveLang(request));
 }
 
 export async function handleToolPage(request, env, slug) {
-  const tool = TOOLS[slug];
+  const baseTool = TOOLS[slug];
+  const lang = resolveLang(request) === 'zh' ? 'zh' : 'en';
   const viewer = await getCurrentUser(request, env);
-  if (!tool) {
-    return new Response(notFoundPage('en', viewer), {
+  if (!baseTool) {
+    return new Response(notFoundPage(lang, viewer), {
       status: 404,
       headers: { 'Content-Type': 'text/html; charset=utf-8', 'X-Robots-Tag': 'noindex, nofollow' },
     });
   }
+  const tool = getToolCopy(slug, lang);
   const canonical = `${BASE_URL}/tools/${slug}`;
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -652,13 +895,20 @@ export async function handleToolPage(request, env, slug) {
       acceptedAnswer: { '@type': 'Answer', text: match[2].replace(/<[^>]+>/g, '') },
     }));
   }
-  const nav = renderNav('en', '/tools', accountActionHtml(I18N.en, viewer));
+  const altLang = lang === 'zh' ? 'en' : 'zh';
+  const nav = renderNav(
+    lang,
+    '/tools',
+    `<a class="lang-switch" href="/tools/${slug}?lang=${altLang}">${altLang === 'zh' ? '中文' : 'EN'}</a>${accountActionHtml(I18N[lang], viewer)}`
+  );
+  const zh = lang === 'zh';
   const html = renderDocument({
-    lang: 'en',
+    lang,
     title: tool.title,
     description: tool.description,
     canonical,
-    breadcrumbs: [{ name: 'Tools', path: '/tools' }, { name: tool.h1, path: `/tools/${slug}` }],
+    hreflangPath: `/tools/${slug}`,
+    breadcrumbs: [{ name: zh ? '工具' : 'Tools', path: '/tools' }, { name: tool.h1, path: `/tools/${slug}` }],
     jsonLd: [jsonLd, jsonLdFaq.mainEntity.length ? jsonLdFaq : null].filter(Boolean),
     og: true,
     twitter: true,
@@ -666,31 +916,31 @@ export async function handleToolPage(request, env, slug) {
     nav,
     body: `<main class="tools-main">
   <header class="tools-hero">
-    <p class="tools-kicker">Free browser tool</p>
+    <p class="tools-kicker">${zh ? '免费浏览器工具' : 'Free browser tool'}</p>
     <h1 class="tools-title">${tool.h1}</h1>
     <p class="tools-lead">${tool.lead}</p>
   </header>
   ${tool.toolHtml}
-  <p class="tools-note">No account is required to use this tool. Everything runs locally in your browser; sign in only when you want to keep links, publish to the gallery or claim a custom URL.</p>
+  <p class="tools-note">${zh ? '使用这个工具不需要账号。所有内容都在浏览器本地处理；只有想保存链接、发布到广场或领取自定义链接时才需要登录。' : 'No account is required to use this tool. Everything runs locally in your browser; sign in only when you want to keep links, publish to the gallery or claim a custom URL.'}</p>
   <div class="tools-content">
     ${tool.content}
     <div class="tool-cta">
       <div>
-        <strong>Ready to publish the page?</strong>
-        <p>Paste HTML or ask your AI agent to upload it. Anonymous links work for 7 days; registered accounts unlock full benefits.</p>
+        <strong>${zh ? '准备好发布这个页面了吗？' : 'Ready to publish the page?'}</strong>
+        <p>${zh ? '粘贴 HTML，或让 AI Agent 直接上传。匿名链接有效 7 天；注册账号可享完整权益。' : 'Paste HTML or ask your AI agent to upload it. Anonymous links work for 7 days; registered accounts unlock full benefits.'}</p>
       </div>
       <div class="tool-cta-actions">
-        <a class="btn btn-primary" href="/?utm_source=tools&amp;utm_medium=cta&amp;utm_campaign=${slug}">Publish on Oh My Share</a>
-        <a class="btn" href="/mcp-guide">Use MCP</a>
+        <a class="btn btn-primary" href="/?utm_source=tools&amp;utm_medium=cta&amp;utm_campaign=${slug}">${zh ? '用 Oh My Share 发布' : 'Publish on Oh My Share'}</a>
+        <a class="btn" href="/mcp-guide">${zh ? '使用 MCP' : 'Use MCP'}</a>
       </div>
     </div>
-    <nav class="tool-related" aria-label="Related tools">
-      ${renderRelated(slug)}
-      <a href="/tools">All tools</a>
+    <nav class="tool-related" aria-label="${zh ? '相关工具' : 'Related tools'}">
+      ${renderRelated(slug, lang)}
+      <a href="/tools">${zh ? '全部工具' : 'All tools'}</a>
     </nav>
   </div>
 </main>`,
-    scripts: [tool.script],
+    scripts: [baseTool.script],
   });
   return new Response(html, {
     headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=300, stale-while-revalidate=600', Vary: 'Accept-Language, Cookie' },

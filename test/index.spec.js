@@ -1272,7 +1272,14 @@ describe("Oh My Share worker", () => {
 		const sitemap = await (await fetchWorker(new Request("http://example.com/sitemap.xml"))).text();
 		expect(sitemap).toContain("https://openanthropic.com/tools/open-graph-preview");
 		expect(sitemap).toContain("https://openanthropic.com/tools/color-contrast-checker");
-		expect(sitemap).not.toContain("https://openanthropic.com/tools?lang=zh");
+		expect(sitemap).toContain("https://openanthropic.com/tools?lang=zh");
+		const zhPage = await fetchWorker(new Request("http://example.com/tools/open-graph-preview?lang=zh"));
+		expect(zhPage.status).toBe(200);
+		const zhHtml = await zhPage.text();
+		expect(zhHtml).toContain("Open Graph 预览");
+		expect(zhHtml).toContain('rel="canonical" href="https://openanthropic.com/tools/open-graph-preview?lang=zh"');
+		expect(zhHtml).toContain('hreflang="zh" href="https://openanthropic.com/tools/open-graph-preview?lang=zh"');
+		expect(zhHtml).toContain('href="/tools/open-graph-preview?lang=en"');
 	});
 
 	it("keeps llms.txt, sitemap and og tags consistent", async () => {
