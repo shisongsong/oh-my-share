@@ -107,6 +107,8 @@ function f() {
 	!n && (e.value === "0" || e.value === "2592000") && (e.value = "604800");
 	let r = document.getElementById("expiryHint");
 	r && (r.hidden = n);
+	let i = document.getElementById("slugGroup"), a = document.getElementById("slug-file"), o = document.getElementById("slugLockedHint");
+	i && (i.hidden = !n), a && (a.disabled = !n, n || (a.value = "")), o && (o.hidden = n);
 }
 function p() {
 	let e = t.authMode === "register";

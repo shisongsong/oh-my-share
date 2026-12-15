@@ -20,6 +20,8 @@ Paste code (or drag in a `.html` file) at **[openanthropic.com](https://openanth
 - **Public gallery** — publish works to `/gallery`, searchable by keyword, sortable by newest/popular
 - **Creator workspace** — `/dashboard` lists works, views, 7-day views, filtering and bulk actions
 - **Template library** — `/templates` provides three distinct art directions plus copy-ready AI prompts
+- **Custom link slugs** — signed-in accounts with active benefits can claim a readable slug such as `/view/my-report`; claimed slugs stay reserved
+- **Publishing tools** — `/tools` collects browser-only helpers: Open Graph preview, UTM builder, Markdown to HTML and color contrast checker
 - **Abuse review** — reports and scanner hits go to the admin queue for review instead of automatic takedown
 - **Referrer-Policy + sandboxed rendering** — shared pages are served with `no-referrer` and a sandbox CSP so they can't touch your session
 
@@ -122,7 +124,7 @@ npx wrangler d1 migrations apply oh-my-share-db --remote
 # local development (uses the same bindings)
 npm run dev
 
-# tests (119 unit/integration tests, Cloudflare Workers pool)
+# tests (121 unit/integration tests, Cloudflare Workers pool)
 npm test
 
 # build + deploy

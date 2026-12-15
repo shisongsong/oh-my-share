@@ -62,6 +62,16 @@ function updateExpiryOptions() {
   }
   const hint = document.getElementById('expiryHint');
   if (hint) hint.hidden = hasBenefits;
+
+  const slugGroup = document.getElementById('slugGroup');
+  const slugInput = document.getElementById('slug-file');
+  const slugLockedHint = document.getElementById('slugLockedHint');
+  if (slugGroup) slugGroup.hidden = !hasBenefits;
+  if (slugInput) {
+    slugInput.disabled = !hasBenefits;
+    if (!hasBenefits) slugInput.value = '';
+  }
+  if (slugLockedHint) slugLockedHint.hidden = hasBenefits;
 }
 
 export function updateAuthMode() {

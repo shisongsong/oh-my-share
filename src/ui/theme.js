@@ -851,9 +851,10 @@ export function accountActionHtml(t, viewer) {
 
 export function renderNav(lang, activePath, actionsHtml) {
   const t = I18N[lang] || I18N.en;
-  // Slim nav: community + the two integration entry points. Everything else
-  // lives in the footer and the home-page "More tools" section.
+  // Slim nav: tools, community and the integration entry points. Everything
+  // else lives in the footer and the home-page "More tools" section.
   const links = [
+    { href: '/tools', key: 'navTools' },
     { href: '/community', key: 'navGallery' },
     { href: '/mcp-guide', key: 'navMcp' },
     { href: '/corsproxy', key: 'navCors' },
@@ -909,6 +910,7 @@ export function renderFooter(lang) {
       <a href="/codepen-alternative" data-i18n="navAlternative">${t.navAlternative}</a>
       <a href="/ai-html-publish" data-i18n="navAiPublish">${t.navAiPublish}</a>
       <a href="/mcp-guide" data-i18n="navMcp">${t.navMcp}</a>
+      <a href="/tools" data-i18n="navTools">${t.navTools}</a>
       <a href="/templates" data-i18n="navTemplates">${t.navTemplates}</a>
       <a href="/guides" data-i18n="navGuides">${t.navGuides}</a>
       <a href="/invite" data-i18n="navInvite">${t.navInvite}</a>

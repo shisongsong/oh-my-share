@@ -25,6 +25,7 @@ import { handleInvitePage } from './handlers/invite.js';
 import { handleBenefitsPage } from './handlers/benefits.js';
 import { handleDashboardPage } from './handlers/dashboard.js';
 import { handleTemplatesPage, handleTemplatePreview } from './handlers/templates.js';
+import { handleToolsIndex, handleToolPage } from './handlers/tools.js';
 import { handleSeoSpec, handleSeoSpecApi } from './handlers/seo-spec.js';
 import { handleRobotsTxt, handleSitemap, notFoundPage } from './handlers/seo.js';
 import { handleAdminPage, handleAdminReportAction, handleAdminContentAction, handleAdminPreview } from './handlers/admin.js';
@@ -169,6 +170,10 @@ export default {
         response = handleSeoSpecApi(request);
       } else if (url.pathname === '/dashboard') {
         response = await handleDashboardPage(request, env);
+      } else if (url.pathname === '/tools') {
+        response = await handleToolsIndex(request, env);
+      } else if (url.pathname.startsWith('/tools/') && request.method === 'GET') {
+        response = await handleToolPage(request, env, url.pathname.slice('/tools/'.length));
       } else if (url.pathname === '/templates') {
         response = await handleTemplatesPage(request, env);
       } else if (url.pathname.startsWith('/templates/') && request.method === 'GET') {

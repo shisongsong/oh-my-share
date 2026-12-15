@@ -1,6 +1,6 @@
 import { CONFIG } from '../config.js';
 import { getCurrentUser } from '../auth.js';
-import { grantBenefitDays, hasPaidEntitlement, hasPaidSubscription } from '../entitlements.js';
+import { grantBenefitDays, hasPaidEntitlement, hasPaidSubscription, hasBenefits } from '../entitlements.js';
 import { parseEncryptionMetadata } from '../encryption.js';
 import { hashPagePassword, generateEditToken } from '../crypto.js';
 import {
@@ -190,7 +190,16 @@ export async function handleUpload(request, env) {
   }
 
   let id;
+  let slugClaimed = false;
   if (customSlug && customSlug !== null && customSlug !== '') {
+    if (!currentUser || !(await hasBenefits(env, currentUser.id))) {
+      return json(
+        { error: 'Custom slugs are a registered-account benefit and require active benefits', code: 'errSlugBenefit' },
+        403,
+        { 'Cache-Control': 'no-store' }
+      );
+    }
+
     const validated = validateSlug(customSlug);
     if (!validated) return json({ error: 'Invalid slug format' }, 400);
 
@@ -200,7 +209,30 @@ export async function handleUpload(request, env) {
       .bind(validated)
       .first();
     if (existing) return json({ error: 'Slug already taken' }, 409);
+    const reserved = await database
+      .prepare('SELECT slug FROM slug_registry WHERE slug = ?')
+      .bind(validated)
+      .first();
+    if (reserved) return json({ error: 'Slug already taken' }, 409);
+    const activeSlug = await database
+      .prepare(
+        `SELECT r.slug
+           FROM slug_registry r
+           INNER JOIN files f ON f.id = r.file_id
+          WHERE r.owner_id = ?
+          LIMIT 1`
+      )
+      .bind(currentUser.id)
+      .first();
+    if (activeSlug) {
+      return json(
+        { error: 'Your account already has an active custom slug', code: 'errSlugLimit' },
+        409,
+        { 'Cache-Control': 'no-store' }
+      );
+    }
     id = validated;
+    slugClaimed = true;
   } else {
     id = generateId();
   }
@@ -238,6 +270,7 @@ export async function handleUpload(request, env) {
   }
 
   let objectStored = false;
+  let rowStored = false;
   try {
     await bucket.put(id, fileContent, {
       httpMetadata: { contentType: storedContentType },
@@ -272,12 +305,28 @@ export async function handleUpload(request, env) {
         (request.headers.get('User-Agent') || '').slice(0, 200) || null
       )
       .run();
+    rowStored = true;
+    if (slugClaimed) {
+      await database
+        .prepare(
+          `INSERT INTO slug_registry (slug, owner_id, file_id, created_at) VALUES (?, ?, ?, ?)`
+        )
+        .bind(id, currentUser.id, id, createdAt)
+        .run();
+    }
   } catch (error) {
     if (objectStored) {
       try {
         await bucket.delete(id);
       } catch (cleanupError) {
         console.error('Storage cleanup failed:', cleanupError);
+      }
+    }
+    if (rowStored) {
+      try {
+        await database.prepare('DELETE FROM files WHERE id = ?').bind(id).run();
+      } catch (cleanupError) {
+        console.error('File row cleanup failed:', cleanupError);
       }
     }
     console.error('Upload write failed:', error);

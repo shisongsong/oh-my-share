@@ -3,7 +3,12 @@ export const CONFIG = Object.freeze({
   MAX_CODE_SIZE: 500 * 1024,
   SLUG_MIN: 3,
   SLUG_MAX: 32,
-  RESERVED_SLUGS: ['api', 'view', 'admin', 'static', 'assets', 'favicon.ico', 'edit', 'manage', 'stats', 'report'],
+  RESERVED_SLUGS: [
+    'api', 'view', 'admin', 'static', 'assets', 'favicon.ico', 'edit', 'manage', 'stats', 'report',
+    'login', 'logout', 'register', 'auth', 'oauth', 'mcp', 'gallery', 'community', 'templates',
+    'guides', 'dashboard', 'badge', 'benefits', 'invite', 'tools', 'p', 's', 'privacy', 'terms',
+    'contact', 'abuse', 'demo', 'feed', 'robots', 'sitemap', 'llms', 'corsproxy', 'share',
+  ],
   RATE_UPLOAD_PER_HOUR: 10,
   RATE_UPLOAD_PER_DAY: 50,
   RATE_VIEW_PER_HOUR: 500,

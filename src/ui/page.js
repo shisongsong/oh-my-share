@@ -244,10 +244,12 @@ ${renderNav(
                 <a class="action-btn" href="/seo-spec" target="_blank" rel="noopener" data-i18n="seoAgentSpec">${t.seoAgentSpec}</a>
               </div>
             </div>
-            <div class="input-group folder-hide">
-              <label><span data-i18n="slugLabel">${t.slugLabel}</span><span class="optional" data-i18n="optional">${t.optional}</span></label>
-              <input type="text" id="slug-file" data-i18n="slugPlaceholderFile" placeholder="${t.slugPlaceholderFile}">
+            <div class="input-group folder-hide" id="slugGroup" data-benefit-only hidden>
+              <label><span data-i18n="slugLabel">${t.slugLabel}</span><span class="optional" data-i18n="slugBenefitTag">${t.slugBenefitTag}</span></label>
+              <input type="text" id="slug-file" data-i18n="slugPlaceholderFile" placeholder="${t.slugPlaceholderFile}" maxlength="32" autocomplete="off" autocapitalize="off" spellcheck="false">
+              <p class="option-hint" data-i18n="slugBenefitHint">${t.slugBenefitHint}</p>
             </div>
+            <p class="option-hint folder-hide" id="slugLockedHint" data-i18n="slugBenefitLocked">${t.slugBenefitLocked}</p>
             <div class="input-group">
               <label data-i18n="expiryLabel">${t.expiryLabel}</label>
               <select id="expirySelect">

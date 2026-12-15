@@ -141,7 +141,7 @@ describe("Oh My Share worker", () => {
 		expect(validateSlug("bad_slug")).toBeNull();
 	});
 
-	it("uploads pasted code without overwriting an existing slug", async () => {
+	it("rejects custom slugs for anonymous uploads", async () => {
 		const uploadEnv = createUploadEnv();
 		const formData = new FormData();
 		formData.set("code", "<!doctype html><h1>Share</h1>");
@@ -157,26 +157,74 @@ describe("Oh My Share worker", () => {
 		);
 		const data = await response.json();
 
-		expect(response.status).toBe(200);
-		expect(data).toEqual({
-			url: "https://example.com/view/demo-page",
-			id: "demo-page",
-			editToken: expect.stringMatching(/^edt_/),
-			expiresAt: expect.any(Number),
-		});
-		expect(uploadEnv.files.get("demo-page")).toEqual({ filename: "pasted-code.html" });
-		expect(uploadEnv.objects.get("demo-page")).toBe("<!doctype html><h1>Share</h1>");
+		expect(response.status).toBe(403);
+		expect(data.code).toBe("errSlugBenefit");
+	});
 
-		const duplicateResponse = await handleUpload(
-			new Request("https://example.com/api/upload", {
+	it("gives active-benefit accounts a reserved custom slug", async () => {
+		const email = `slug-${Date.now()}@test.com`;
+		const register = await fetchWorker(
+			new Request("http://example.com/api/auth/register", {
 				method: "POST",
-				body: formData,
-				headers: { "CF-Connecting-IP": "203.0.113.10" },
-			}),
-			uploadEnv
+				headers: { "Content-Type": "application/json", Origin: "http://example.com" },
+				body: JSON.stringify({ email, password: "Passw0rd123" }),
+			})
+		);
+		expect(register.status).toBe(201);
+		const cookie = (register.headers.get("set-cookie") || "").split(";")[0];
+		const slug = `my-report-${Date.now()}`;
+		const upload = (body) => fetchWorker(
+			new Request("http://example.com/api/upload", {
+				method: "POST",
+				headers: {
+					"Content-Type": "application/json",
+					Origin: "http://example.com",
+					Cookie: cookie,
+					"CF-Connecting-IP": "203.0.113.88",
+				},
+				body: JSON.stringify(body),
+			})
 		);
 
-		expect(duplicateResponse.status).toBe(409);
+		const response = await upload({ code: "<h1>custom slug</h1>", slug });
+		const data = await response.json();
+		expect(response.status).toBe(200);
+		expect(data.id).toBe(slug);
+		expect(data.url).toBe(`http://example.com/view/${slug}`);
+		expect(await (await fetchWorker(new Request(`http://example.com/view/${slug}`))).text()).toContain("custom slug");
+
+		const duplicate = await upload({ code: "<h1>again</h1>", slug });
+		expect(duplicate.status).toBe(409);
+
+		const secondSlug = await upload({ code: "<h1>second</h1>", slug: `second-${Date.now()}` });
+		expect(secondSlug.status).toBe(409);
+		expect((await secondSlug.json()).code).toBe("errSlugLimit");
+
+		const row = await env.DB.prepare("SELECT owner_id FROM slug_registry WHERE slug = ?").bind(slug).first();
+		expect(row.owner_id).toBeTruthy();
+
+		const registerExpired = await fetchWorker(
+			new Request("http://example.com/api/auth/register", {
+				method: "POST",
+				headers: { "Content-Type": "application/json", Origin: "http://example.com" },
+				body: JSON.stringify({ email: `expired-${Date.now()}@test.com`, password: "Passw0rd123" }),
+			})
+		);
+		const expiredCookie = (registerExpired.headers.get("set-cookie") || "").split(";")[0];
+		await env.DB.prepare("UPDATE users SET benefit_until = 0 WHERE email LIKE ?").bind("expired-%@test.com").run();
+		const expiredUpload = await fetchWorker(
+			new Request("http://example.com/api/upload", {
+				method: "POST",
+				headers: {
+					"Content-Type": "application/json",
+					Origin: "http://example.com",
+					Cookie: expiredCookie,
+					"CF-Connecting-IP": "203.0.113.89",
+				},
+				body: JSON.stringify({ code: "<h1>expired</h1>", slug: `expired-${Date.now()}` }),
+			})
+		);
+		expect(expiredUpload.status).toBe(403);
 	});
 
 	it("deletes an asset that has visit records (FK cascade)", async () => {
@@ -1148,6 +1196,32 @@ describe("Oh My Share worker", () => {
 		expect(xml).toContain("<rss version=\"2.0\"");
 		expect(xml).toContain("<channel>");
 		expect(xml).toContain("https://openanthropic.com/feed.xml");
+	});
+
+	it("serves semantic tool pages with WebApplication schema and sitemap entries", async () => {
+		const index = await fetchWorker(new Request("http://example.com/tools"));
+		expect(index.status).toBe(200);
+		const indexHtml = await index.text();
+		expect(indexHtml).toContain('href="/tools/open-graph-preview"');
+		expect(indexHtml).toContain('href="/tools/utm-builder"');
+		expect(indexHtml).toContain('href="/tools/markdown-to-html"');
+		expect(indexHtml).toContain('href="/tools/color-contrast-checker"');
+
+		for (const slug of ["open-graph-preview", "utm-builder", "markdown-to-html", "color-contrast-checker"]) {
+			const page = await fetchWorker(new Request(`http://example.com/tools/${slug}`));
+			expect(page.status).toBe(200);
+			const html = await page.text();
+			expect(html).toContain(`rel="canonical" href="https://openanthropic.com/tools/${slug}"`);
+			expect(html).toContain('"@type":"WebApplication"');
+			expect(html).toContain("No account is required");
+			expect(html).toContain('href="/?utm_source=tools');
+		}
+
+		const missing = await fetchWorker(new Request("http://example.com/tools/not-a-tool"));
+		expect(missing.status).toBe(404);
+		const sitemap = await (await fetchWorker(new Request("http://example.com/sitemap.xml"))).text();
+		expect(sitemap).toContain("https://openanthropic.com/tools/open-graph-preview");
+		expect(sitemap).toContain("https://openanthropic.com/tools/color-contrast-checker");
 	});
 
 	it("keeps llms.txt, sitemap and og tags consistent", async () => {

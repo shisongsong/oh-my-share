@@ -48,9 +48,9 @@ const GUIDES = {
               code: '```json\n{\n  "url": "https://openanthropic.com/view/a1b2c3d4e5",\n  "id": "a1b2c3d4e5",\n  "editToken": "edt_9f8e7d6c5b4a3210",\n  "expiresAt": null\n}\n```' },
             {
               list: [
-                'JSON 字段：code、slug（自定义链接后缀）、title、description、tags、password、expiresIn（秒；免费最长 604800，0 和更长时效仅登录且有有效权益的账户）',
+                'JSON 字段：code、slug（自定义链接后缀，仅登录且权益有效的账户）、title、description、tags、password、expiresIn（秒；免费最长 604800，0 和更长时效仅登录且有有效权益的账户）',
                 '免费用户省略 expiresIn 时默认 604800（7 天）',
-                'slug 只允许字母、数字和连字符，且不能与已有链接冲突',
+                'slug 只允许字母、数字和连字符，且不能与已有链接或已保留链接冲突；领取后永久保留',
                 '管理页面地址是 /edit/<id>?token=<editToken>',
               ],
             },
@@ -134,9 +134,9 @@ const GUIDES = {
               code: '```json\n{\n  "url": "https://openanthropic.com/view/a1b2c3d4e5",\n  "id": "a1b2c3d4e5",\n  "editToken": "edt_9f8e7d6c5b4a3210",\n  "expiresAt": null\n}\n```' },
             {
               list: [
-                'JSON fields: code, slug (custom suffix), title, description, tags, password, expiresIn (seconds; free max 604800; 0 or longer requires a signed-in account with active benefits)',
+                'JSON fields: code, slug (custom suffix; signed-in accounts with active benefits only), title, description, tags, password, expiresIn (seconds; free max 604800; 0 or longer requires a signed-in account with active benefits)',
                 'Free uploads that omit expiresIn default to 604800 (7 days)',
-                'slugs accept letters, digits and hyphens, and must not collide with an existing link',
+                'slugs accept letters, digits and hyphens, and must not collide with an existing or reserved link; once claimed it stays reserved',
                 'The manage page lives at /edit/<id>?token=<editToken>',
               ],
             },
