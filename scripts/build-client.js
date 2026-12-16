@@ -3,21 +3,24 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const builtFile = path.join(__dirname, '..', 'public', 'app.js');
-const outputFile = path.join(__dirname, '..', 'src', 'ui', 'client-built.js');
+const root = path.join(__dirname, '..');
 
-if (fs.existsSync(builtFile)) {
-  const content = fs.readFileSync(builtFile, 'utf-8');
-  // Escape for template literal: backticks and ${
-  // Backslashes in regex patterns need to stay as-is because
-  // template literals preserve backslash sequences
+function wrap(sourceFile, outputFile, exportName) {
+  const fullSource = path.join(root, sourceFile);
+  if (!fs.existsSync(fullSource)) {
+    console.error(`${sourceFile} not found at:`, fullSource);
+    process.exitCode = 1;
+    return;
+  }
+  const content = fs.readFileSync(fullSource, 'utf-8');
   const escaped = content
-    .replace(/\\/g, '\\\\')  // Escape all backslashes first
-    .replace(/`/g, '\\`')    // Escape backticks
-    .replace(/\$\{/g, '\\${');  // Escape ${
-  const wrapped = `export const CLIENT_SCRIPT = \`${escaped}\`;`;
-  fs.writeFileSync(outputFile, wrapped);
-  console.log('Created client-built.js');
-} else {
-  console.error('public/app.js not found at:', builtFile);
+    .replace(/\\/g, '\\\\')
+    .replace(/`/g, '\\`')
+    .replace(/\$\{/g, '\\${');
+  const wrapped = `export const ${exportName} = \`${escaped}\`;`;
+  fs.writeFileSync(path.join(root, outputFile), wrapped);
+  console.log(`Created ${outputFile}`);
 }
+
+wrap('public/app.js', 'src/ui/client-built.js', 'CLIENT_SCRIPT');
+wrap('public/tools-app.js', 'src/ui/tools-client-built.js', 'TOOLS_CLIENT_SCRIPT');

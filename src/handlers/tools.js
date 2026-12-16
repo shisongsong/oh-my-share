@@ -1,1019 +1,632 @@
 import { I18N, resolveLang } from '../i18n.js';
 import { getCurrentUser } from '../auth.js';
 import { renderDocument } from '../ui/render-document.js';
-import { breadcrumbs, renderNav, accountActionHtml } from '../ui/theme.js';
+import { renderNav, accountActionHtml } from '../ui/theme.js';
 import { notFoundPage } from './seo.js';
+import { TOOLS_CLIENT_SCRIPT } from '../ui/tools-client-built.js';
+import { TOOLS, TOOLS_ZH, TOOL_LIST, INDEX_COPY } from './tools-content.js';
 
 const BASE_URL = 'https://openanthropic.com';
 
+function esc(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
 const TOOLS_CSS = `
-.tools-main { max-width: 1120px; margin: 0 auto; padding: clamp(40px, 7vw, 76px) var(--space-5) var(--space-16); }
-.tools-hero { max-width: 720px; margin-bottom: var(--space-8); }
-.tools-kicker { color: var(--color-terracotta); font-size: 12px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; margin: 0 0 var(--space-2); }
-.tools-title { font-family: var(--font-display); font-size: clamp(34px, 5.5vw, 56px); line-height: 1.04; letter-spacing: -.035em; margin: 0 0 var(--space-3); }
-.tools-lead { color: var(--color-text-secondary); font-size: 16px; line-height: 1.7; margin: 0; }
-.tools-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
-.tool-card { display: flex; flex-direction: column; min-width: 0; padding: var(--space-5); border: 1px solid var(--color-hairline); border-radius: var(--radius-card); background: var(--color-surface); box-shadow: var(--shadow-card); text-decoration: none; color: inherit; transition: transform var(--duration-fast) ease, box-shadow var(--duration-fast) ease; }
-.tool-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-card-hover); }
-.tool-card-kicker { color: var(--color-terracotta); font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 8px; }
-.tool-card h2 { font-family: var(--font-display); font-size: 23px; line-height: 1.15; margin: 0 0 8px; }
-.tool-card p { flex: 1; color: var(--color-text-secondary); font-size: 13.5px; line-height: 1.65; margin: 0 0 16px; }
+.tools-main { max-width: 1180px; margin: 0 auto; padding: clamp(34px, 5vw, 56px) var(--space-5) var(--space-16); }
+.tools-hero { max-width: 800px; margin-bottom: 28px; }
+.tools-kicker { color: var(--color-terracotta); font-size: 11.5px; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; margin: 0 0 10px; }
+.tools-title { font-family: var(--font-display); font-size: clamp(32px, 5vw, 48px); line-height: 1.05; letter-spacing: -.03em; margin: 0 0 14px; }
+.tools-lead { color: var(--color-text-secondary); font-size: 15.5px; line-height: 1.7; margin: 0; }
+.tools-trust { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.tools-trust span { display: inline-flex; align-items: center; gap: 6px; min-height: 27px; padding: 0 10px; border: 1px solid var(--color-hairline); border-radius: var(--radius-pill); background: var(--color-surface); color: var(--color-text-secondary); font-size: 11.5px; font-weight: 700; }
+.tools-trust span::before { content: '●'; color: var(--color-accent); font-size: 7px; }
+.tools-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.tool-card { display: flex; flex-direction: column; min-width: 0; padding: 24px; border: 1px solid var(--color-hairline); border-radius: var(--radius-card); background: var(--color-surface); box-shadow: var(--shadow-card); text-decoration: none; color: inherit; transition: transform var(--duration-fast) ease, box-shadow var(--duration-fast) ease, border-color var(--duration-fast) ease; }
+.tool-card:hover { transform: translateY(-2px); border-color: var(--color-hairline-strong); box-shadow: var(--shadow-card-hover); }
+.tool-card:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 3px; }
+.tool-card-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.tool-card-kicker { color: var(--color-terracotta); font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .09em; text-transform: uppercase; }
+.tool-card-index { color: var(--color-text-tertiary); font-family: var(--font-mono); font-size: 11px; }
+.tool-card h2 { font-family: var(--font-display); font-size: 25px; line-height: 1.15; margin: 0 0 8px; }
+.tool-card > p { color: var(--color-text-secondary); font-size: 13.5px; line-height: 1.65; margin: 0 0 14px; }
+.tool-card-features { list-style: none; margin: 0 0 18px; padding: 0; display: grid; gap: 6px; flex: 1; align-content: start; }
+.tool-card-features li { display: flex; gap: 8px; align-items: flex-start; color: var(--color-text-secondary); font-size: 12.5px; line-height: 1.5; }
+.tool-card-check { flex: 0 0 auto; width: 16px; height: 16px; margin-top: 1px; border-radius: 50%; background: var(--success-bg); color: var(--color-accent-strong); font: 800 10px/16px var(--font-sans); text-align: center; }
 .tool-card-cta { color: var(--color-link); font-size: 13px; font-weight: 700; }
-.tool-shell { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-4); align-items: start; margin: var(--space-6) 0 var(--space-8); }
-.tool-panel { padding: var(--space-5); border: 1px solid var(--color-hairline); border-radius: var(--radius-card); background: var(--color-surface); box-shadow: var(--shadow-card); }
-.tool-preview { padding: var(--space-5); border: 1px solid var(--color-hairline); border-radius: var(--radius-card); background: var(--color-surface-2); min-width: 0; }
-.tool-preview-label { margin: 0 0 10px; color: var(--color-text-tertiary); font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
-.tool-field { display: block; margin-bottom: var(--space-3); }
-.tool-field span { display: block; color: var(--color-text-secondary); font-size: 12px; font-weight: 700; margin-bottom: 5px; }
-.tool-field input, .tool-field textarea, .tool-field select { width: 100%; min-height: 40px; padding: 9px 11px; border: 1px solid var(--color-hairline-strong); border-radius: var(--radius-md); background: var(--color-input); color: var(--color-text); font: inherit; font-size: 13px; box-sizing: border-box; }
-.tool-field textarea { min-height: 120px; resize: vertical; }
-.tool-field input:focus, .tool-field textarea:focus { outline: none; border-color: var(--color-accent); box-shadow: var(--shadow-glow); }
-.tool-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: var(--space-4); }
-.tool-actions .btn { min-height: 38px; font-size: 12.5px; cursor: pointer; }
-.tool-status { min-height: 18px; margin: 10px 0 0; color: var(--color-accent-strong); font-size: 12px; }
-.tool-status.error { color: var(--color-danger); }
-.tool-code { margin: 0; padding: 14px; max-height: 300px; overflow: auto; border: 1px solid var(--color-hairline); border-radius: var(--radius-md); background: #171410; color: #f4efe4; font: 12px/1.6 var(--font-mono); white-space: pre-wrap; word-break: break-word; }
-.tool-preview-frame { width: 100%; height: 360px; border: 1px solid var(--color-hairline); border-radius: var(--radius-md); background: #fff; }
-.tool-result-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-.tool-result-pill { display: inline-flex; align-items: center; min-height: 28px; padding: 0 10px; border-radius: var(--radius-pill); background: var(--color-fill); color: var(--color-text-secondary); font-size: 12px; font-weight: 700; }
-.tool-result-pill.pass { background: rgba(79,107,82,.13); color: var(--color-accent-strong); }
-.tool-result-pill.fail { background: var(--error-bg); color: var(--color-danger); }
-.og-card { overflow: hidden; border: 1px solid var(--color-hairline); border-radius: var(--radius-md); background: #fff; color: #1c1a17; box-shadow: var(--shadow-card); }
-.og-image { display: flex; align-items: center; justify-content: center; aspect-ratio: 1.91 / 1; overflow: hidden; background: linear-gradient(135deg, #efe8dc, #d9cbb8); color: #7a6d5c; font: 700 13px var(--font-sans); }
-.og-image img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.og-body { padding: 14px 16px 16px; }
-.og-domain { display: block; color: #6b6358; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 5px; }
-.og-title { display: block; font-size: 16px; line-height: 1.3; margin-bottom: 5px; }
-.og-desc { color: #5e574d; font-size: 13px; line-height: 1.45; margin: 0; }
-.contrast-preview { padding: 22px; border: 1px solid var(--color-hairline); border-radius: var(--radius-md); margin-bottom: 14px; }
-.contrast-preview strong { display: block; font-size: 25px; line-height: 1.2; margin-bottom: 6px; }
-.contrast-preview p { margin: 0; font-size: 14px; line-height: 1.5; }
-.contrast-ratio { font-family: var(--font-display); font-size: clamp(34px, 6vw, 52px); line-height: 1; margin: 0 0 8px; }
+.tools-note { margin-top: 20px; color: var(--color-text-tertiary); font-size: 12.5px; line-height: 1.6; }
 .tools-content { max-width: 760px; }
-.tools-content h2 { font-family: var(--font-display); font-size: clamp(24px, 4vw, 32px); line-height: 1.15; margin: var(--space-8) 0 var(--space-3); }
+.tools-content h2 { font-family: var(--font-display); font-size: clamp(23px, 3.5vw, 30px); line-height: 1.18; margin: var(--space-8) 0 var(--space-3); }
 .tools-content p, .tools-content li { color: var(--color-text-secondary); font-size: 15px; line-height: 1.75; }
-.tools-content ul, .tools-content ol { padding-left: 22px; }
+.tools-content ul, .tools-content ol { padding-left: 22px; margin: 10px 0; }
+.tools-content li { margin: 4px 0; }
+.tools-content code { font-family: var(--font-mono); font-size: .88em; padding: 2px 5px; border-radius: 5px; background: var(--color-fill); color: var(--color-text); }
 .tools-content details { padding: 14px 0; border-top: 1px solid var(--color-hairline); }
 .tools-content summary { cursor: pointer; color: var(--color-text); font-size: 14px; font-weight: 700; }
 .tools-content details p { margin: 8px 0 0; }
 .tool-cta { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px; margin-top: var(--space-8); padding: var(--space-5); border: 1px solid var(--color-hairline); border-radius: var(--radius-card); background: var(--color-surface-2); }
-.tool-cta strong { display: block; font-family: var(--font-display); font-size: 22px; margin-bottom: 4px; }
+.tool-cta strong { display: block; font-family: var(--font-display); font-size: 21px; margin-bottom: 4px; }
 .tool-cta p { margin: 0; font-size: 13px; color: var(--color-text-secondary); }
 .tool-cta-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .tool-related { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: var(--space-6); padding-top: var(--space-4); border-top: 1px solid var(--color-hairline); }
 .tool-related a { color: var(--color-link); font-size: 13px; font-weight: 700; text-decoration: none; }
 .tool-related a:hover { text-decoration: underline; }
-.tools-note { margin-top: var(--space-5); color: var(--color-text-tertiary); font-size: 12.5px; line-height: 1.6; }
-@media (max-width: 820px) { .tool-shell { grid-template-columns: 1fr; } }
-@media (max-width: 640px) { .tools-grid { grid-template-columns: 1fr; } .tools-main { padding-left: var(--space-4); padding-right: var(--space-4); } .tool-panel, .tool-preview { padding: var(--space-4); } }
+
+.tw-workbench { --tw-bg: #191612; --tw-panel: #1f1b16; --tw-panel-2: #27221b; --tw-code: #12110e; --tw-ink: #f4efe4; --tw-soft: #d8d0c1; --tw-muted: #a89f90; --tw-dim: #7f776b; --tw-border: rgba(243,236,223,.12); --tw-border-strong: rgba(243,236,223,.2); --tw-accent: #d18a64; --tw-sage: #9cba96; --tw-amber: #d5ad6a; --tw-danger: #f08b76; display: block; margin: 26px 0 30px; border-radius: 20px; border: 1px solid rgba(28,26,23,.32); background: var(--tw-bg); color: var(--tw-ink); box-shadow: 0 28px 60px -36px rgba(28,26,23,.65), 0 1px 0 rgba(255,255,255,.04) inset; overflow: hidden; position: relative; font-family: var(--font-sans); }
+.tw-workbench *, .tw-workbench *::before, .tw-workbench *::after { box-sizing: border-box; }
+.tw-workbench.is-dragging { box-shadow: 0 0 0 3px rgba(209,138,100,.45), 0 28px 60px -36px rgba(28,26,23,.65); }
+.tw-bar { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; padding: 13px 18px; background: #211d17; border-bottom: 1px solid var(--tw-border); }
+.tw-brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.tw-brand-mark { width: 34px; height: 34px; flex: 0 0 34px; display: flex; align-items: center; justify-content: center; border-radius: 10px; background: rgba(209,138,100,.16); border: 1px solid rgba(209,138,100,.38); color: #f0b18e; font: 700 15px var(--font-mono); }
+.tw-brand > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.tw-brand strong { font-family: var(--font-display); font-size: 17px; line-height: 1.15; letter-spacing: -.01em; color: var(--tw-ink); }
+.tw-brand span { font-size: 11px; color: var(--tw-muted); letter-spacing: .02em; }
+.tw-bar-actions { display: flex; align-items: center; gap: 7px; flex-wrap: nowrap; }
+.tw-bar-actions .tw-select { max-width: 190px; }
+.tw-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 34px; padding: 0 12px; border: 1px solid var(--tw-border); border-radius: 9px; background: var(--tw-panel-2); color: var(--tw-ink); font: 600 12.5px/1 var(--font-sans); cursor: pointer; white-space: nowrap; transition: background var(--duration-fast) ease, border-color var(--duration-fast) ease, color var(--duration-fast) ease; }
+.tw-btn:hover { background: #312a21; border-color: var(--tw-border-strong); }
+.tw-btn:focus-visible, .tw-mini-btn:focus-visible, .tw-seg-btn:focus-visible, .tw-flag:focus-visible, .tw-tree-copy:focus-visible, .tw-ref-btn:focus-visible, .tw-drop:focus-visible { outline: 2px solid var(--tw-accent); outline-offset: 2px; }
+.tw-btn:disabled { opacity: .45; cursor: not-allowed; }
+.tw-btn-primary { background: var(--tw-accent); border-color: transparent; color: #24140c; }
+.tw-btn-primary:hover { background: #e2a17e; border-color: transparent; }
+.tw-btn-ghost { background: transparent; border-color: transparent; color: var(--tw-muted); }
+.tw-btn-ghost:hover { background: rgba(243,236,223,.07); border-color: var(--tw-border); color: var(--tw-ink); }
+.tw-btn kbd { font: 700 10px/1 var(--font-mono); padding: 2px 4px; border-radius: 4px; background: rgba(0,0,0,.14); color: inherit; opacity: .8; }
+.tw-mini-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 28px; padding: 0 9px; border: 1px solid var(--tw-border); border-radius: 7px; background: transparent; color: var(--tw-soft); font: 600 11.5px/1 var(--font-sans); cursor: pointer; white-space: nowrap; }
+.tw-mini-btn:hover { background: rgba(243,236,223,.08); color: var(--tw-ink); }
+.tw-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 9px 14px; padding: 10px 18px; background: #1b1814; border-bottom: 1px solid var(--tw-border); }
+.tw-seg { display: inline-flex; align-items: center; gap: 2px; padding: 3px; border: 1px solid var(--tw-border); border-radius: 9px; background: #14120f; }
+.tw-seg-btn { min-height: 28px; padding: 0 10px; border: 0; border-radius: 6px; background: transparent; color: var(--tw-muted); font: 600 12px/1 var(--font-sans); cursor: pointer; white-space: nowrap; }
+.tw-seg-btn:hover { color: var(--tw-soft); }
+.tw-seg-btn.is-active { background: var(--tw-panel-2); color: var(--tw-ink); box-shadow: 0 1px 0 rgba(255,255,255,.06) inset; }
+.tw-opt { display: inline-flex; align-items: center; gap: 7px; color: var(--tw-muted); font-size: 12px; font-weight: 600; white-space: nowrap; }
+.tw-opt:has(input:disabled) { opacity: .45; }
+.tw-select { min-height: 32px; padding: 0 26px 0 9px; border: 1px solid var(--tw-border); border-radius: 8px; background: #14120f; color: var(--tw-ink); font: 600 12px var(--font-sans); }
+.tw-select:focus-visible, .tw-input-sm:focus-visible, .tw-re-pattern:focus-visible, .tw-jwt-textarea:focus-visible, .tw-key-input:focus-visible, .tw-b64-area:focus-visible { outline: none; border-color: var(--tw-accent); box-shadow: 0 0 0 2px rgba(209,138,100,.18); }
+.tw-check { cursor: pointer; }
+.tw-check input { width: 14px; height: 14px; accent-color: var(--tw-accent); }
+.tw-spacer { flex: 1; }
+.tw-alert { display: flex; align-items: center; gap: 10px; padding: 10px 18px; background: rgba(240,139,118,.11); border-bottom: 1px solid rgba(240,139,118,.28); color: #ffd3c7; font-size: 12.5px; line-height: 1.5; }
+.tw-alert-icon { width: 18px; height: 18px; flex: 0 0 18px; border-radius: 50%; background: var(--tw-danger); color: #20110d; text-align: center; font: 800 12px/18px var(--font-sans); }
+.tw-alert-action { margin-left: auto; flex: 0 0 auto; min-height: 26px; padding: 0 9px; border: 1px solid rgba(240,139,118,.4); border-radius: 7px; background: rgba(240,139,118,.12); color: #ffd3c7; font: 700 11px var(--font-sans); cursor: pointer; }
+.tw-alert-action:hover { background: rgba(240,139,118,.22); }
+.tw-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1px; background: var(--tw-border); }
+.tw-pane { display: flex; flex-direction: column; min-width: 0; background: var(--tw-panel); }
+.tw-pane-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-height: 42px; padding: 7px 12px 7px 14px; border-bottom: 1px solid var(--tw-border); }
+.tw-pane-title { color: var(--tw-muted); font-size: 10.5px; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; }
+.tw-pane-meta { margin-left: 2px; color: var(--tw-muted); font: 500 10.5px var(--font-mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 210px; }
+.tw-code { position: relative; display: grid; grid-template-columns: 46px minmax(0, 1fr); height: clamp(320px, 44vh, 480px); overflow: hidden; background: var(--tw-code); font: 13px/1.65 var(--font-mono); }
+.tw-gutter { overflow: hidden; padding: 14px 9px 14px 0; border-right: 1px solid rgba(243,236,223,.06); background: var(--tw-code); color: #5f584d; text-align: right; user-select: none; }
+.tw-gutter-inner { display: flex; flex-direction: column; will-change: transform; }
+.tw-gutter-inner span { display: block; height: 21.45px; line-height: 21.45px; font-size: 11.5px; }
+.tw-gutter-inner span.is-error-line { color: var(--tw-danger); font-weight: 800; }
+.tw-code-main { position: relative; min-width: 0; overflow: hidden; }
+pre.tw-highlight, textarea.tw-input { margin: 0; padding: 14px 16px; border: 0; font: inherit; line-height: inherit; tab-size: 2; white-space: pre; overflow-wrap: normal; word-break: normal; }
+pre.tw-highlight { position: absolute; inset: 0; overflow: hidden; background: transparent; color: #e9e1d3; pointer-events: none; }
+pre.tw-highlight code { display: block; min-width: max-content; font: inherit; }
+textarea.tw-input { position: absolute; inset: 0; width: 100%; height: 100%; resize: none; overflow: auto; outline: none; background: transparent; color: transparent; caret-color: var(--tw-ink); -webkit-text-fill-color: transparent; }
+textarea.tw-input::selection { background: rgba(209,138,100,.32); color: transparent; -webkit-text-fill-color: transparent; }
+textarea.tw-input::placeholder { color: var(--tw-muted); -webkit-text-fill-color: var(--tw-muted); opacity: .7; }
+pre.tw-output { overflow: auto; pointer-events: auto; }
+.tok-key { color: #e7a882; }
+.tok-string { color: #b7d1a8; }
+.tok-number { color: #e3c17d; }
+.tok-bool { color: #9fc4dd; }
+.tok-null { color: #b7a999; }
+.tok-punct { color: #a89f90; }
+.tw-empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 20px; text-align: center; color: var(--tw-muted); font: 500 12.5px/1.6 var(--font-sans); pointer-events: none; }
+.tw-empty-inline { position: static; padding: 24px 14px; }
+.tw-tree-wrap { position: relative; display: flex; flex-direction: column; height: clamp(320px, 44vh, 480px); overflow: hidden; background: #15130f; }
+.tw-tree-tools { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-bottom: 1px solid var(--tw-border); background: var(--tw-panel); }
+.tw-input-sm { min-width: 0; flex: 1; min-height: 32px; padding: 0 10px; border: 1px solid var(--tw-border); border-radius: 8px; background: var(--tw-code); color: var(--tw-ink); font: 500 12px var(--font-sans); }
+.tw-tree { flex: 1; overflow: auto; padding: 10px 12px 20px; font: 12px/1.7 var(--font-mono); }
+.tw-tree-node > summary { display: flex; align-items: center; gap: 7px; padding: 1px 0; list-style: none; cursor: pointer; color: var(--tw-ink); border-radius: 4px; }
+.tw-tree-node > summary::-webkit-details-marker { display: none; }
+.tw-tree-node > summary::before { content: '▸'; width: 10px; flex: 0 0 10px; color: var(--tw-muted); font-size: 10px; transition: transform .15s ease; }
+.tw-tree-node[open] > summary::before { transform: rotate(90deg); }
+.tw-tree-node > summary:hover .tw-tree-key { text-decoration: underline; }
+.tw-tree-children { margin-left: 9px; padding-left: 12px; border-left: 1px solid rgba(243,236,223,.09); }
+.tw-tree-row { display: flex; align-items: baseline; gap: 6px; padding: 1px 0 1px 18px; white-space: nowrap; }
+.tw-tree-key { color: #e7a882; }
+.tw-tree-bracket { color: var(--tw-muted); }
+.tw-tree-val { overflow: hidden; text-overflow: ellipsis; }
+.tw-tree-type { color: var(--tw-dim); font: 500 10px var(--font-sans); }
+.tw-tree-copy { margin-left: auto; padding: 0 3px; border: 0; border-radius: 4px; background: transparent; color: var(--tw-muted); font-size: 11px; cursor: pointer; opacity: .45; }
+.tw-tree-row:hover .tw-tree-copy, .tw-tree-copy:focus-visible { opacity: 1; }
+.tw-tree-copy:hover { color: var(--tw-ink); background: rgba(243,236,223,.08); }
+.tw-tree-no-match { padding: 22px 6px; color: var(--tw-muted); font-family: var(--font-sans); text-align: center; }
+.tw-statusbar { display: flex; align-items: center; flex-wrap: wrap; gap: 7px 16px; padding: 9px 16px; background: #191612; border-top: 1px solid var(--tw-border); color: var(--tw-muted); font-size: 11.5px; }
+.tw-status { display: inline-flex; align-items: center; gap: 7px; min-width: 0; }
+.tw-dot { width: 7px; height: 7px; flex: 0 0 7px; border-radius: 50%; background: var(--tw-dim); }
+.tw-status.is-ok .tw-dot { background: var(--tw-sage); box-shadow: 0 0 0 3px rgba(156,186,150,.12); }
+.tw-status.is-error { color: #ffc1b1; }
+.tw-status.is-error .tw-dot { background: var(--tw-danger); box-shadow: 0 0 0 3px rgba(240,139,118,.14); }
+.tw-stats { color: var(--tw-muted); font: 500 10.5px var(--font-mono); }
+.tw-local { margin-left: auto; display: inline-flex; align-items: center; gap: 5px; color: var(--tw-sage); font-size: 10px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+.tw-local::before { content: '●'; font-size: 7px; }
+.tw-note { color: var(--tw-muted); font-size: 11px; line-height: 1.5; margin: 8px 0 0; }
+
+.tw-re-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 12px; padding: 11px 18px; background: var(--tw-panel); border-bottom: 1px solid var(--tw-border); }
+.tw-re-pattern-wrap { flex: 1 1 360px; display: flex; align-items: center; gap: 7px; min-height: 42px; padding: 0 12px; border: 1px solid var(--tw-border); border-radius: 10px; background: var(--tw-code); }
+.tw-re-pattern-wrap:focus-within { border-color: var(--tw-accent); box-shadow: 0 0 0 2px rgba(209,138,100,.18); }
+.tw-re-slash { color: var(--tw-accent); font: 700 16px var(--font-mono); }
+.tw-re-pattern { flex: 1; min-width: 0; padding: 8px 0; border: 0; outline: none; background: transparent; color: var(--tw-ink); font: 13px/1.4 var(--font-mono); }
+.tw-flags { display: flex; flex-wrap: wrap; gap: 5px; }
+.tw-flag { width: 31px; height: 31px; border: 1px solid var(--tw-border); border-radius: 7px; background: #14120f; color: var(--tw-muted); font: 700 12px var(--font-mono); cursor: pointer; }
+.tw-flag:hover { color: var(--tw-soft); }
+.tw-flag.is-on { background: rgba(209,138,100,.16); border-color: rgba(209,138,100,.58); color: #f0b18e; }
+.tw-re-editor { position: relative; height: clamp(330px, 46vh, 500px); overflow: hidden; background: var(--tw-code); }
+.tw-re-backdrop, .tw-re-textarea { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 14px 16px; border: 0; font: 13px/1.75 var(--font-mono); tab-size: 2; white-space: pre-wrap; overflow-wrap: break-word; word-break: break-word; }
+.tw-re-backdrop { overflow: hidden; color: #e9e1d3; pointer-events: none; }
+.tw-re-backdrop code { font: inherit; }
+.tw-re-textarea { resize: none; overflow: auto; outline: none; background: transparent; color: transparent; caret-color: var(--tw-ink); -webkit-text-fill-color: transparent; }
+.tw-re-textarea::selection { background: rgba(209,138,100,.32); color: transparent; -webkit-text-fill-color: transparent; }
+.tw-re-textarea::placeholder { color: var(--tw-muted); -webkit-text-fill-color: var(--tw-muted); opacity: .65; }
+.re-hl { padding: 0; color: inherit; border-radius: 3px; }
+.re-hl-0 { background: rgba(209,138,100,.25); box-shadow: inset 0 -2px 0 rgba(209,138,100,.78); }
+.re-hl-1 { background: rgba(156,186,150,.22); box-shadow: inset 0 -2px 0 rgba(156,186,150,.72); }
+.re-hl-2 { background: rgba(213,173,106,.22); box-shadow: inset 0 -2px 0 rgba(213,173,106,.72); }
+.re-hl-3 { background: rgba(159,196,221,.2); box-shadow: inset 0 -2px 0 rgba(159,196,221,.72); }
+.re-hl-zero::after { content: ''; display: inline-block; width: 2px; height: 1.15em; vertical-align: -.2em; background: var(--tw-accent); }
+.tw-pane-re-result > [data-re-panel] { height: clamp(330px, 46vh, 500px); overflow: auto; padding: 12px 14px; position: relative; }
+.tw-re-summary { color: var(--tw-muted); font: 600 10.5px var(--font-sans); letter-spacing: .05em; text-transform: uppercase; margin-bottom: 7px; }
+.tw-match { display: flex; gap: 10px; padding: 10px 0; border-bottom: 1px solid rgba(243,236,223,.07); }
+.tw-match:last-child { border-bottom: 0; }
+.tw-match-index { flex: 0 0 25px; height: 24px; border: 0; border-radius: 6px; color: #f4efe4; font: 700 11px var(--font-mono); cursor: pointer; box-shadow: none !important; }
+.tw-match-index.re-hl-0 { background: rgba(209,138,100,.28); }
+.tw-match-index.re-hl-1 { background: rgba(156,186,150,.26); }
+.tw-match-index.re-hl-2 { background: rgba(213,173,106,.26); }
+.tw-match-index.re-hl-3 { background: rgba(159,196,221,.26); }
+.tw-match-body { flex: 1; min-width: 0; }
+.tw-match-main { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px 10px; }
+.tw-match-value { color: #f3ecdf; font: 600 12.5px/1.5 var(--font-mono); white-space: pre-wrap; word-break: break-all; }
+.tw-match-value.is-empty { color: var(--tw-muted); font-style: italic; font-weight: 500; }
+.tw-match-pos { margin-left: auto; color: var(--tw-muted); font: 500 10.5px var(--font-mono); }
+.tw-groups { display: flex; flex-wrap: wrap; gap: 5px 12px; margin-top: 6px; }
+.tw-group { display: inline-flex; align-items: baseline; gap: 5px; max-width: 100%; color: var(--tw-muted); font-size: 11px; }
+.tw-group-label { color: var(--tw-dim); font-family: var(--font-mono); }
+.tw-group code { color: #cfc6b7; font-family: var(--font-mono); word-break: break-all; }
+.tw-replace-box { display: flex; gap: 8px; margin-bottom: 10px; }
+.tw-replace-output { margin: 0; min-height: 230px; padding: 13px 14px; border: 1px solid var(--tw-border); border-radius: 10px; background: var(--tw-code); color: #e9e1d3; font: 12.5px/1.7 var(--font-mono); white-space: pre-wrap; overflow-wrap: break-word; }
+.tw-ref { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+[data-re-panel="replace"] > .tw-empty { position: static; padding: 18px 0 0; }
+.tw-ref-btn { display: flex; flex-direction: column; gap: 2px; align-items: flex-start; padding: 7px 9px; border: 1px solid var(--tw-border); border-radius: 8px; background: #15130f; color: var(--tw-muted); text-align: left; cursor: pointer; }
+.tw-ref-btn:hover { border-color: rgba(209,138,100,.5); background: rgba(209,138,100,.07); }
+.tw-ref-btn code { color: #e7a882; font: 600 12px var(--font-mono); }
+.tw-ref-btn span { font-size: 10.5px; line-height: 1.35; }
+
+.tw-jwt-input-pane { padding: 11px 16px 14px; background: var(--tw-panel); border-bottom: 1px solid var(--tw-border); }
+.tw-jwt-input-pane .tw-pane-head { padding: 0 0 8px; border-bottom: 0; min-height: 0; }
+.tw-jwt-textarea { display: block; width: 100%; min-height: 108px; max-height: 220px; resize: vertical; padding: 11px 13px; border: 1px solid var(--tw-border); border-radius: 10px; outline: none; background: var(--tw-code); color: var(--tw-ink); font: 12.5px/1.65 var(--font-mono); word-break: break-all; }
+.tw-token-strip { display: flex; align-items: center; gap: 4px; margin-top: 9px; color: var(--tw-muted); font: 700 9.5px var(--font-sans); letter-spacing: .07em; text-transform: uppercase; }
+.tw-token-seg { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 4px 8px; border: 1px solid; border-radius: 5px; }
+.tw-token-seg.part-header { color: #f0b18e; border-color: rgba(209,138,100,.4); background: rgba(209,138,100,.1); }
+.tw-token-seg.part-payload { color: #bfd6b7; border-color: rgba(156,186,150,.4); background: rgba(156,186,150,.1); }
+.tw-token-seg.part-sig { color: #e3c17d; border-color: rgba(213,173,106,.4); background: rgba(213,173,106,.1); }
+.tw-token-dot { color: #6f675c; }
+.tw-token-empty { color: var(--tw-dim); font: 500 10.5px var(--font-mono); letter-spacing: 0; text-transform: none; }
+.tw-jwt-layout { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); gap: 1px; background: var(--tw-border); }
+.tw-jwt-col { display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 14px; background: var(--tw-panel); }
+.tw-card { overflow: hidden; border: 1px solid var(--tw-border); border-radius: 12px; background: #15130f; }
+.tw-card-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 8px 11px; border-bottom: 1px solid var(--tw-border); background: var(--tw-panel); }
+.tw-card-title { color: var(--tw-muted); font-size: 10.5px; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; }
+.tw-badge { display: inline-flex; align-items: center; min-height: 21px; padding: 0 7px; border: 1px solid transparent; border-radius: var(--radius-pill); background: rgba(243,236,223,.06); color: var(--tw-muted); font: 700 10px/1 var(--font-sans); white-space: nowrap; }
+.tw-badge.is-ok, .tw-badge-ok { background: rgba(156,186,150,.14); border-color: rgba(156,186,150,.3); color: #c4dbbd; }
+.tw-badge.is-warn, .tw-badge-warn { background: rgba(213,173,106,.14); border-color: rgba(213,173,106,.3); color: #e6c68c; }
+.tw-badge.is-danger, .tw-badge-danger { background: rgba(240,139,118,.14); border-color: rgba(240,139,118,.3); color: #ffc1b1; }
+.tw-badge.is-muted, .tw-badge-info { background: rgba(159,196,221,.12); border-color: rgba(159,196,221,.25); color: #b8d0e0; }
+.tw-json-code { margin: 0; min-height: 54px; max-height: 240px; overflow: auto; padding: 12px 14px; background: var(--tw-code); color: #e9e1d3; font: 12px/1.65 var(--font-mono); white-space: pre; }
+.tw-claims { max-height: 310px; overflow: auto; padding: 2px 12px 8px; }
+.tw-claim { display: grid; grid-template-columns: minmax(96px, 132px) minmax(0, 1fr); gap: 10px; padding: 8px 2px; border-bottom: 1px solid rgba(243,236,223,.07); align-items: start; }
+.tw-claim:last-child { border-bottom: 0; }
+.tw-claim-key { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.tw-claim-key code { color: #e7a882; font: 600 11.5px var(--font-mono); word-break: break-word; }
+.tw-claim-key span { color: var(--tw-dim); font-size: 10px; }
+.tw-claim-value { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.tw-claim-value code { color: #e9e1d3; font: 11.5px/1.55 var(--font-mono); white-space: pre-wrap; word-break: break-word; }
+.tw-claim-note { color: var(--tw-muted); font-size: 10.5px; }
+.tw-claim.is-danger .tw-claim-note { color: #ffb3a2; }
+.tw-claim.is-warn .tw-claim-note { color: #e6c68c; }
+.tw-check-list { padding: 2px 12px; }
+.tw-check { display: flex; gap: 9px; padding: 9px 0; border-bottom: 1px solid rgba(243,236,223,.07); }
+.tw-check:last-child { border-bottom: 0; }
+.tw-check-dot { width: 7px; height: 7px; flex: 0 0 7px; margin-top: 5px; border-radius: 50%; background: var(--tw-dim); }
+.tw-check-ok .tw-check-dot { background: var(--tw-sage); }
+.tw-check-warn .tw-check-dot { background: var(--tw-amber); }
+.tw-check-danger .tw-check-dot { background: var(--tw-danger); }
+.tw-check-info .tw-check-dot { background: #8fa9bd; }
+.tw-check-body { flex: 1; min-width: 0; }
+.tw-check-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.tw-check-label { color: #e9e1d3; font: 700 10.5px var(--font-sans); letter-spacing: .06em; text-transform: uppercase; }
+.tw-check-text { margin: 3px 0 0; color: var(--tw-muted); font-size: 11.5px; line-height: 1.5; word-break: break-word; }
+.tw-verify-body { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; }
+.tw-verify-note { margin: 0; color: var(--tw-muted); font-size: 11.5px; line-height: 1.55; }
+.tw-field { display: flex; flex-direction: column; gap: 5px; }
+.tw-field > span { color: var(--tw-muted); font: 700 11px var(--font-sans); }
+.tw-key-input { width: 100%; resize: vertical; padding: 9px 10px; border: 1px solid var(--tw-border); border-radius: 9px; outline: none; background: var(--tw-code); color: var(--tw-ink); font: 11.5px/1.55 var(--font-mono); }
+.tw-field-inline { flex-direction: row; align-items: center; justify-content: space-between; gap: 10px; }
+.tw-field-inline > span { margin-right: auto; }
+.tw-verify-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.tw-verify-result { padding: 9px 10px; border: 1px solid; border-radius: 8px; font-size: 11.5px; line-height: 1.5; word-break: break-word; }
+.tw-verify-result.is-ok { background: rgba(156,186,150,.12); border-color: rgba(156,186,150,.35); color: #cfe0ca; }
+.tw-verify-result.is-danger { background: rgba(240,139,118,.12); border-color: rgba(240,139,118,.35); color: #ffc1b1; }
+.tw-verify-result.is-warn { background: rgba(213,173,106,.12); border-color: rgba(213,173,106,.35); color: #edd09b; }
+.tw-card-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.tw-b64-body { padding: 12px; }
+.tw-b64-area { display: block; width: 100%; height: clamp(280px, 40vh, 420px); resize: vertical; padding: 12px 14px; border: 1px solid var(--tw-border); border-radius: 10px; outline: none; background: var(--tw-code); color: var(--tw-ink); font: 12.5px/1.65 var(--font-mono); white-space: pre-wrap; overflow-wrap: break-word; }
+.tw-b64-area::placeholder { color: var(--tw-dim); }
+.tw-b64-file-panel { padding: 14px 16px 16px; background: var(--tw-panel); }
+.tw-drop { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 26px 18px; border: 1.5px dashed rgba(243,236,223,.22); border-radius: 12px; background: #15130f; text-align: center; cursor: pointer; transition: border-color var(--duration-fast) ease, background var(--duration-fast) ease; }
+.tw-drop:hover, .tw-drop:focus-visible { border-color: var(--tw-accent); background: rgba(209,138,100,.06); }
+.tw-drop-icon { width: 38px; height: 38px; display: flex; align-items: center; justify-content: center; border-radius: 10px; background: rgba(209,138,100,.14); color: #f0b18e; font-size: 18px; }
+.tw-drop strong { color: var(--tw-ink); font-size: 13.5px; }
+.tw-drop > span:last-child { color: var(--tw-muted); font-size: 11.5px; line-height: 1.5; }
+.tw-b64-file-result { margin-top: 12px; overflow: hidden; border: 1px solid var(--tw-border); border-radius: 12px; background: #15130f; }
+.tw-b64-file-head { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; padding: 10px 12px; border-bottom: 1px solid var(--tw-border); }
+.tw-b64-thumb { width: 44px; height: 44px; flex: 0 0 44px; display: flex; align-items: center; justify-content: center; overflow: hidden; border: 1px solid var(--tw-border); border-radius: 8px; background: var(--tw-code); }
+.tw-b64-thumb img { display: block; max-width: 100%; max-height: 100%; object-fit: contain; }
+.tw-file-glyph { color: #f0b18e; font: 700 10px var(--font-mono); }
+.tw-b64-file-meta { display: flex; flex-direction: column; gap: 2px; min-width: 0; margin-right: auto; }
+.tw-b64-file-meta strong { color: var(--tw-ink); font-size: 12.5px; overflow-wrap: anywhere; }
+.tw-b64-file-meta span { color: var(--tw-muted); font-size: 11px; }
+.tw-b64-file-result .tw-b64-area { height: 220px; border: 0; border-radius: 0; }
+.tw-b64-file-empty { padding: 18px 0 2px; color: var(--tw-muted); font-size: 12px; text-align: center; }
+.tw-b64-decode-box { margin-top: 14px; padding: 0 12px; border: 1px solid var(--tw-border); border-radius: 12px; background: #15130f; }
+.tw-b64-decode-box summary { padding: 11px 0; color: var(--tw-ink); font-size: 12.5px; font-weight: 700; cursor: pointer; }
+.tw-b64-decode-box[open] { padding-bottom: 12px; }
+.tw-b64-decode-box .tw-b64-area { height: 110px; margin-bottom: 8px; }
+.tw-b64-decode-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; color: var(--tw-muted); font-size: 11.5px; }
+
+@media (max-width: 900px) {
+  .tw-split, .tw-jwt-layout { grid-template-columns: 1fr; }
+  .tw-code { height: 340px; }
+  .tw-tree-wrap { height: 380px; }
+  .tw-re-editor, .tw-pane-re-result > [data-re-panel] { height: 340px; }
+}
+@media (max-width: 640px) {
+  .tools-main { padding-left: var(--space-4); padding-right: var(--space-4); }
+  .tools-grid { grid-template-columns: 1fr; }
+  .tool-card { padding: 20px; }
+  .tw-workbench { border-radius: 16px; margin-left: -4px; margin-right: -4px; }
+  .tw-bar, .tw-toolbar, .tw-re-bar { padding-left: 12px; padding-right: 12px; }
+  .tw-bar-actions { flex-wrap: wrap; }
+  .tw-bar-actions .tw-select { max-width: 100%; flex: 1 1 150px; }
+  .tw-brand strong { font-size: 15.5px; }
+  .tw-code { grid-template-columns: 38px minmax(0, 1fr); font-size: 12px; }
+  pre.tw-highlight, textarea.tw-input { padding: 12px 12px; }
+  .tw-ref { grid-template-columns: 1fr; }
+  .tw-claim { grid-template-columns: 1fr; gap: 4px; }
+  .tw-statusbar { padding-left: 12px; padding-right: 12px; }
+  .tw-local { margin-left: 0; }
+  .tw-jwt-col { padding: 10px; }
+  .tw-pane-re-result > [data-re-panel] { padding: 10px; }
+  .tw-match-pos { margin-left: 0; }
+  .tw-code { height: 290px; }
+  .tw-tree-wrap { height: 320px; }
+  .tw-re-editor, .tw-pane-re-result > [data-re-panel] { height: 280px; }
+  .tw-b64-area { height: 260px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tw-workbench *, .tools-grid * { transition: none !important; animation: none !important; }
+}
 `;
-const TOOL_LIST = [
-  { slug: 'json-formatter', name: 'JSON Formatter', nameZh: 'JSON 格式化', kicker: 'JSON', kickerZh: 'JSON', desc: 'Format, validate and minify JSON with readable indentation or a compact result.', descZh: '格式化、校验和压缩 JSON，支持易读缩进和紧凑输出。' },
-  { slug: 'base64-encoder', name: 'Base64 Encoder / Decoder', nameZh: 'Base64 编解码', kicker: 'Encoding', kickerZh: '编码', desc: 'Encode text to Base64 or decode Base64 back to text. Unicode-safe and local.', descZh: '把文本编码为 Base64，或把 Base64 解码回文本，支持中文，本地运行。' },
-  { slug: 'unix-timestamp-converter', name: 'Unix Timestamp Converter', nameZh: 'Unix 时间戳转换', kicker: 'Time', kickerZh: '时间', desc: 'Convert Unix timestamps to UTC, ISO and local dates, or convert a date back to a timestamp.', descZh: '把 Unix 时间戳转成 UTC、ISO 和本地时间，也能把日期转回时间戳。' },
-  { slug: 'regex-tester', name: 'Regex Tester', nameZh: '正则表达式测试', kicker: 'Developer', kickerZh: '开发', desc: 'Test JavaScript regular expressions with flags, match positions and groups.', descZh: '测试 JavaScript 正则表达式，支持 flags、匹配位置和分组结果。' },
-  { slug: 'hash-generator', name: 'Hash Generator', nameZh: '哈希生成器', kicker: 'Security', kickerZh: '安全', desc: 'Generate SHA-256, SHA-512 and SHA-1 hashes from text locally in your browser.', descZh: '在浏览器本地把文本生成 SHA-256、SHA-512 和 SHA-1 哈希。' },
-  { slug: 'uuid-generator', name: 'UUID Generator', nameZh: 'UUID 生成器', kicker: 'Developer', kickerZh: '开发', desc: 'Generate one or many random UUID v4 values and copy them in one click.', descZh: '生成一个或多个随机 UUID v4，一键复制。' },
-  { slug: 'url-encoder', name: 'URL Encoder / Decoder', nameZh: 'URL 编解码', kicker: 'Encoding', kickerZh: '编码', desc: 'Percent-encode text for a URL query or decode an encoded URL string.', descZh: '把文本进行 URL 百分号编码，或解码已编码的 URL 字符串。' },
-  { slug: 'jwt-decoder', name: 'JWT Decoder', nameZh: 'JWT 解码', kicker: 'Developer', kickerZh: '开发', desc: 'Decode a JWT header and payload to inspect claims and expiry. No signature verification.', descZh: '解码 JWT 的 header 和 payload，查看声明和过期时间；不验证签名。' },
-  { slug: 'markdown-to-html', name: 'Markdown to HTML', nameZh: 'Markdown 转 HTML', kicker: 'Convert', kickerZh: '转换', desc: 'Turn Markdown notes into a complete, copy-ready HTML fragment with a live preview.', descZh: '把 Markdown 笔记转成可复制的 HTML 片段，带实时预览。' },
-];
 
-const TOOLS = {
-  'markdown-to-html': {
-    title: 'Markdown to HTML Converter — Free Online | Oh My Share',
-    description: 'Convert Markdown to clean HTML in your browser. Live preview, headings, lists, links, code blocks and emphasis. No signup or upload required.',
-    h1: 'Markdown to HTML',
-    lead: 'Write or paste Markdown and copy clean HTML. A live preview shows the result while you type.',
-    category: 'DeveloperApplication',
-    toolHtml: `<div class="tool-shell" data-md-tool>
-  <div class="tool-panel">
-    <label class="tool-field"><span>Markdown</span><textarea data-md-input rows="14" spellcheck="false"># Weekly AI page
+function jsonMarkup(zh) {
+  const sample = JSON.stringify({
+    service: 'Oh My Share',
+    version: 2,
+    billing: { active: true, plan: 'free' },
+    tools: [
+      { id: 'json', name: 'JSON Workbench', local: true },
+      { id: 'regex', name: 'Regex Workbench', local: true },
+      { id: 'jwt', name: 'JWT Inspector', local: true },
+      { id: 'base64', name: 'Base64 Studio', local: true },
+    ],
+    limits: { maxSizeMb: 8, keyboardShortcuts: true },
+    meta: { updated: '2026-01-01T00:00:00Z', tags: ['developer', 'browser', 'private'] },
+  }, null, 2);
+  return `<div class="tw-workbench" data-tool-root data-tool="json">
+  <div class="tw-bar">
+    <div class="tw-brand"><span class="tw-brand-mark" aria-hidden="true">{ }</span><div><strong>${zh ? 'JSON 工作台' : 'JSON Workbench'}</strong><span>${zh ? '校验 · 格式化 · 浏览' : 'Validate · format · explore'}</span></div></div>
+    <div class="tw-bar-actions">
+      <button type="button" class="tw-btn" data-json-upload-btn>${zh ? '上传文件' : 'Upload'}</button>
+      <input type="file" accept=".json,.txt,.log,application/json,text/plain" data-json-file hidden>
+      <button type="button" class="tw-btn" data-json-sample>${zh ? '示例' : 'Sample'}</button>
+      <button type="button" class="tw-btn tw-btn-ghost" data-json-clear>${zh ? '清空' : 'Clear'}</button>
+    </div>
+  </div>
+  <div class="tw-toolbar">
+    <div class="tw-seg" role="group" aria-label="${esc(zh ? '输出模式' : 'Output mode')}">
+      <button type="button" class="tw-seg-btn is-active" data-json-mode="pretty" aria-pressed="true">${zh ? '格式化' : 'Pretty'}</button>
+      <button type="button" class="tw-seg-btn" data-json-mode="minify" aria-pressed="false">${zh ? '压缩' : 'Minified'}</button>
+    </div>
+    <label class="tw-opt">${zh ? '缩进' : 'Indent'} <select class="tw-select" data-json-indent><option value="2">2 ${zh ? '空格' : 'spaces'}</option><option value="4">4 ${zh ? '空格' : 'spaces'}</option><option value="tab">Tab</option></select></label>
+    <label class="tw-opt tw-check"><input type="checkbox" data-json-sort> ${zh ? '键排序' : 'Sort keys'}</label>
+    <span class="tw-spacer"></span>
+    <button type="button" class="tw-btn tw-btn-primary" data-json-format>${zh ? '格式化' : 'Format'} <kbd>⌘↵</kbd></button>
+  </div>
+  <div class="tw-alert" data-json-alert role="alert" hidden><span class="tw-alert-icon" aria-hidden="true">!</span><span data-json-alert-text></span><button type="button" class="tw-alert-action" data-json-jump hidden>${zh ? '跳到错误行' : 'Go to line'}</button></div>
+  <div class="tw-split">
+    <section class="tw-pane">
+      <div class="tw-pane-head"><span class="tw-pane-title">${zh ? '输入' : 'Source'}</span><span class="tw-pane-meta" data-json-input-meta></span><span class="tw-spacer"></span><button type="button" class="tw-mini-btn" data-json-paste>${zh ? '粘贴' : 'Paste'}</button></div>
+      <div class="tw-code tw-editor" data-json-editor>
+        <div class="tw-gutter"><div class="tw-gutter-inner" data-json-gutter aria-hidden="true"></div></div>
+        <div class="tw-code-main">
+          <pre class="tw-highlight" aria-hidden="true"><code data-json-highlight></code></pre>
+          <textarea class="tw-input" data-json-input spellcheck="false" wrap="off" autocomplete="off" autocapitalize="off" autocorrect="off" aria-label="${esc(zh ? 'JSON 输入' : 'JSON input')}" placeholder="${esc(zh ? '在这里粘贴 JSON…' : 'Paste JSON here…')}">${esc(sample)}</textarea>
+        </div>
+      </div>
+    </section>
+    <section class="tw-pane">
+      <div class="tw-pane-head">
+        <span class="tw-pane-title">${zh ? '结果' : 'Result'}</span>
+        <div class="tw-seg" role="tablist" aria-label="${esc(zh ? '结果视图' : 'Result view')}">
+          <button type="button" class="tw-seg-btn is-active" data-json-view="code" role="tab" aria-selected="true">${zh ? '代码' : 'Code'}</button>
+          <button type="button" class="tw-seg-btn" data-json-view="tree" role="tab" aria-selected="false">${zh ? '树视图' : 'Tree'}</button>
+        </div>
+        <span class="tw-spacer"></span>
+        <button type="button" class="tw-mini-btn" data-json-copy>${zh ? '复制' : 'Copy'}</button>
+        <button type="button" class="tw-mini-btn" data-json-download>${zh ? '下载' : 'Download'}</button>
+      </div>
+      <div class="tw-code tw-output-code" data-json-code-view>
+        <div class="tw-gutter"><div class="tw-gutter-inner" data-json-out-gutter aria-hidden="true"></div></div>
+        <div class="tw-code-main">
+          <pre class="tw-highlight tw-output" data-json-output-scroll tabindex="0"><code data-json-output></code></pre>
+          <div class="tw-empty" data-json-code-empty>${zh ? '格式化后的 JSON 会显示在这里' : 'Formatted JSON appears here'}</div>
+        </div>
+      </div>
+      <div class="tw-tree-wrap" data-json-tree-view hidden>
+        <div class="tw-tree-tools"><input class="tw-input-sm" data-json-filter placeholder="${esc(zh ? '筛选键或值…' : 'Filter keys or values…')}" aria-label="${esc(zh ? '筛选树视图' : 'Filter tree')}"><span class="tw-pane-meta" data-json-tree-meta></span></div>
+        <div class="tw-tree" data-json-tree></div>
+        <div class="tw-empty" data-json-tree-empty>${zh ? '解析 JSON 后可在这里浏览树结构' : 'Parse JSON to explore its tree'}</div>
+      </div>
+    </section>
+  </div>
+  <div class="tw-statusbar">
+    <div class="tw-status" data-json-status><span class="tw-dot" aria-hidden="true"></span><span data-json-status-text>${zh ? '就绪' : 'Ready'}</span></div>
+    <div class="tw-stats" data-json-stats></div>
+    <span class="tw-local">${zh ? '仅本地处理' : 'Local only'}</span>
+  </div>
+</div>`;
+}
 
-A small **report** for the team.
+function regexMarkup(zh) {
+  const pattern = '(?<year>\\d{4})-(?<month>\\d{2})-(?<day>\\d{2})';
+  const text = 'Invoice 1042 issued 2026-10-23, due 2026-11-22.\nInvoice 1043 issued 2026-12-01, due 2026-12-31.';
+  const replacement = '$<month>/$<day>/$<year>';
+  const flags = [
+    ['g', zh ? '全局：查找所有匹配' : 'global — find every match'],
+    ['i', zh ? '忽略大小写' : 'ignore case'],
+    ['m', zh ? '多行：^ $ 匹配每行' : 'multiline ^ $'],
+    ['s', zh ? 'dotAll：. 匹配换行' : 'dotAll — . matches newline'],
+    ['u', zh ? 'Unicode 模式' : 'Unicode mode'],
+    ['y', zh ? '粘性匹配' : 'sticky matching'],
+  ];
+  const flagButtons = flags.map(([flag, title]) => `<button type="button" class="tw-flag${flag === 'g' ? ' is-on' : ''}" data-re-flag="${flag}" aria-pressed="${flag === 'g' ? 'true' : 'false'}" title="${esc(title)}">${flag}</button>`).join('');
+  const examples = [
+    ['date', zh ? '日期 · 命名分组与替换' : 'Dates · named groups + replace'],
+    ['email', zh ? '邮箱地址' : 'Email addresses'],
+    ['url', zh ? 'URL 链接' : 'URLs'],
+    ['ipv4', zh ? 'IPv4 地址' : 'IPv4 addresses'],
+    ['uuid', zh ? 'UUID' : 'UUIDs'],
+    ['log', zh ? '日志行 · 多行模式' : 'Log lines · multiline'],
+  ];
+  const exampleOptions = examples.map(([value, label]) => `<option value="${value}">${esc(label)}</option>`).join('');
+  const tokens = [
+    ['\\d', zh ? '数字' : 'digit'], ['\\w', zh ? '单词字符' : 'word character'], ['\\s', zh ? '空白字符' : 'whitespace'], ['.', zh ? '任意字符（不含换行）' : 'any char (not newline)'],
+    ['^', zh ? '行 / 字符串开头' : 'start of line/string'], ['$', zh ? '行 / 字符串结尾' : 'end of line/string'], ['\\b', zh ? '单词边界' : 'word boundary'], ['+', zh ? '1 次或多次' : '1 or more times'],
+    ['*', zh ? '0 次或多次' : '0 or more times'], ['?', zh ? '0 或 1 次' : '0 or 1 time'], ['{2,4}', zh ? '2 到 4 次' : '2 to 4 times'], ['[abc]', zh ? '字符集合' : 'character set'],
+    ['[^abc]', zh ? '排除集合' : 'negated set'], ['(abc)', zh ? '捕获分组' : 'capture group'], ['(?:abc)', zh ? '非捕获分组' : 'non-capturing group'], ['(?<name>...)', zh ? '命名分组' : 'named group'],
+    ['(?=...)', zh ? '正向先行断言' : 'positive lookahead'], ['(?!...)', zh ? '负向先行断言' : 'negative lookahead'], ['(?<=...)', zh ? '正向后行断言' : 'positive lookbehind'], ['(?<!...)', zh ? '负向后行断言' : 'negative lookbehind'],
+    ['\\p{L}', zh ? 'Unicode 字母（需 u）' : 'Unicode letter (needs u)'],
+  ];
+  const refButtons = tokens.map(([token, label]) => `<button type="button" class="tw-ref-btn" data-re-insert="${esc(token)}" title="${esc(zh ? `插入 ${token}` : `Insert ${token}`)}"><code>${esc(token)}</code><span>${esc(label)}</span></button>`).join('');
+  return `<div class="tw-workbench" data-tool-root data-tool="regex">
+  <div class="tw-bar">
+    <div class="tw-brand"><span class="tw-brand-mark" aria-hidden="true">.*</span><div><strong>${zh ? '正则工作台' : 'Regex Workbench'}</strong><span>${zh ? '实时匹配 · 分组 · 替换' : 'Live matching · groups · replace'}</span></div></div>
+    <div class="tw-bar-actions">
+      <select class="tw-select" data-re-example aria-label="${esc(zh ? '载入示例' : 'Load an example')}"><option value="">${zh ? '载入示例…' : 'Load an example…'}</option>${exampleOptions}</select>
+      <button type="button" class="tw-btn" data-re-sample>${zh ? '默认示例' : 'Sample'}</button>
+      <button type="button" class="tw-btn tw-btn-ghost" data-re-clear>${zh ? '清空' : 'Clear'}</button>
+    </div>
+  </div>
+  <div class="tw-re-bar">
+    <div class="tw-re-pattern-wrap">
+      <span class="tw-re-slash" aria-hidden="true">/</span>
+      <input class="tw-re-pattern" data-re-pattern type="text" value="${esc(pattern)}" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" aria-label="${esc(zh ? '正则模式' : 'Regex pattern')}" placeholder="${esc(zh ? '输入正则表达式（不含两侧斜杠）' : 'regular expression (no surrounding slashes)')}">
+      <span class="tw-re-slash" aria-hidden="true">/</span>
+    </div>
+    <div class="tw-flags" role="group" aria-label="${esc(zh ? '正则 flags' : 'Regex flags')}">${flagButtons}</div>
+    <button type="button" class="tw-btn" data-re-copy-code>${zh ? '复制 JS' : 'Copy JS'}</button>
+  </div>
+  <div class="tw-alert" data-re-alert role="alert" hidden><span class="tw-alert-icon" aria-hidden="true">!</span><span data-re-alert-text></span></div>
+  <div class="tw-split tw-split-re">
+    <section class="tw-pane">
+      <div class="tw-pane-head"><span class="tw-pane-title">${zh ? '测试文本' : 'Test string'}</span><span class="tw-pane-meta" data-re-count>${zh ? '0 个匹配' : '0 matches'}</span></div>
+      <div class="tw-re-editor" data-re-editor>
+        <pre class="tw-re-backdrop" aria-hidden="true"><code data-re-highlight></code></pre>
+        <textarea class="tw-re-textarea" data-re-text spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" aria-label="${esc(zh ? '测试文本' : 'Test string')}" placeholder="${esc(zh ? '在这里粘贴测试文本…' : 'Paste test text here…')}">${esc(text)}</textarea>
+      </div>
+    </section>
+    <section class="tw-pane tw-pane-re-result">
+      <div class="tw-pane-head">
+        <div class="tw-seg" role="tablist" aria-label="${esc(zh ? '结果视图' : 'Result views')}">
+          <button type="button" class="tw-seg-btn is-active" data-re-tab="matches" role="tab" aria-selected="true">${zh ? '匹配' : 'Matches'}</button>
+          <button type="button" class="tw-seg-btn" data-re-tab="replace" role="tab" aria-selected="false">${zh ? '替换' : 'Replace'}</button>
+          <button type="button" class="tw-seg-btn" data-re-tab="reference" role="tab" aria-selected="false">${zh ? '参考' : 'Reference'}</button>
+        </div>
+        <span class="tw-spacer"></span>
+        <button type="button" class="tw-mini-btn" data-re-copy-matches>${zh ? '复制 JSON' : 'Copy JSON'}</button>
+      </div>
+      <div class="tw-re-panel" data-re-panel="matches">
+        <div class="tw-re-summary" data-re-summary>${zh ? '0 个匹配' : '0 matches'}</div>
+        <div class="tw-re-matches" data-re-matches></div>
+        <div class="tw-empty tw-empty-inline" data-re-matches-empty>${zh ? '没有匹配，调整模式或测试文本。' : 'No matches — adjust the pattern or test string.'}</div>
+      </div>
+      <div class="tw-re-panel" data-re-panel="replace" hidden>
+        <div class="tw-replace-box"><input class="tw-input-sm" data-re-replacement type="text" value="${esc(replacement)}" spellcheck="false" autocomplete="off" aria-label="${esc(zh ? '替换文本' : 'Replacement text')}" placeholder="${esc(zh ? '替换为… 支持 $1、$<name>、$&、$$' : 'Replace with… supports $1, $<name>, $&, $$')}"><button type="button" class="tw-btn" data-re-copy-replace>${zh ? '复制' : 'Copy'}</button></div>
+        <pre class="tw-replace-output" data-re-replace-output></pre>
+        <div class="tw-empty" data-re-replace-empty>${zh ? '替换后的文本会显示在这里' : 'Replaced text appears here.'}</div>
+      </div>
+      <div class="tw-re-panel" data-re-panel="reference" hidden>
+        <div class="tw-ref">${refButtons}</div>
+      </div>
+    </section>
+  </div>
+  <div class="tw-statusbar">
+    <div class="tw-status" data-re-status><span class="tw-dot" aria-hidden="true"></span><span data-re-status-text>${zh ? '就绪' : 'Ready'}</span></div>
+    <div class="tw-stats" data-re-stats></div>
+    <span class="tw-local">${zh ? '仅本地处理' : 'Local only'}</span>
+  </div>
+</div>`;
+}
 
-- Paste generated HTML
-- Preview it in the browser
-- Publish it as a link
+function jwtMarkup(zh) {
+  const examples = [
+    ['hs256', zh ? 'HS256 · 有效签名示例' : 'HS256 · valid signature'],
+    ['expired', zh ? 'HS256 · 已过期' : 'HS256 · expired'],
+    ['none', zh ? 'alg: none · 未签名' : 'alg: none · unsigned'],
+  ];
+  const exampleOptions = examples.map(([value, label]) => `<option value="${value}">${esc(label)}</option>`).join('');
+  return `<div class="tw-workbench" data-tool-root data-tool="jwt">
+  <div class="tw-bar">
+    <div class="tw-brand"><span class="tw-brand-mark" aria-hidden="true">JWT</span><div><strong>${zh ? 'JWT 检查器' : 'JWT Inspector'}</strong><span>${zh ? '解码 · 声明 · 本地验签' : 'Decode · claims · local verification'}</span></div></div>
+    <div class="tw-bar-actions">
+      <select class="tw-select" data-jwt-example aria-label="${esc(zh ? '载入示例' : 'Load an example')}"><option value="">${zh ? '载入示例…' : 'Load an example…'}</option>${exampleOptions}</select>
+      <button type="button" class="tw-btn tw-btn-ghost" data-jwt-clear>${zh ? '清空' : 'Clear'}</button>
+    </div>
+  </div>
+  <div class="tw-jwt-input-pane">
+    <div class="tw-pane-head"><span class="tw-pane-title">${zh ? '编码后的 token' : 'Encoded token'}</span><span class="tw-pane-meta" data-jwt-input-meta></span><span class="tw-spacer"></span><button type="button" class="tw-mini-btn" data-jwt-paste>${zh ? '粘贴' : 'Paste'}</button></div>
+    <textarea class="tw-jwt-textarea" data-jwt-input spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" aria-label="JWT" placeholder="${zh ? '粘贴 JWT（可带 Bearer 前缀）…' : 'Paste a JWT (an optional Bearer prefix is fine)…'}"></textarea>
+    <div class="tw-token-strip" data-jwt-strip aria-hidden="true"><span class="tw-token-empty">header.payload.signature</span></div>
+  </div>
+  <div class="tw-alert" data-jwt-alert role="alert" hidden><span class="tw-alert-icon" aria-hidden="true">!</span><span data-jwt-alert-text></span></div>
+  <div class="tw-jwt-layout">
+    <div class="tw-jwt-col">
+      <section class="tw-card">
+        <div class="tw-card-head"><span class="tw-card-title">Header</span><span class="tw-badge" data-jwt-alg-badge></span><span class="tw-spacer"></span><button type="button" class="tw-mini-btn" data-jwt-copy-header>${zh ? '复制' : 'Copy'}</button></div>
+        <pre class="tw-json-code"><code data-jwt-header></code></pre>
+      </section>
+      <section class="tw-card">
+        <div class="tw-card-head">
+          <div class="tw-seg" role="tablist" aria-label="${esc(zh ? 'payload 视图' : 'Payload view')}">
+            <button type="button" class="tw-seg-btn is-active" data-jwt-payload-tab="claims" role="tab" aria-selected="true">${zh ? '声明' : 'Claims'}</button>
+            <button type="button" class="tw-seg-btn" data-jwt-payload-tab="json" role="tab" aria-selected="false">JSON</button>
+          </div>
+          <span class="tw-spacer"></span><button type="button" class="tw-mini-btn" data-jwt-copy-payload>${zh ? '复制' : 'Copy'}</button>
+        </div>
+        <div data-jwt-payload-panel="claims"><div class="tw-claims" data-jwt-claims></div><div class="tw-empty tw-empty-inline" data-jwt-claims-empty>${zh ? '粘贴 JWT 查看声明' : 'Paste a JWT to inspect its claims'}</div></div>
+        <div data-jwt-payload-panel="json" hidden><pre class="tw-json-code"><code data-jwt-payload></code></pre></div>
+      </section>
+    </div>
+    <div class="tw-jwt-col">
+      <section class="tw-card">
+        <div class="tw-card-head"><span class="tw-card-title">${zh ? '检查' : 'Inspector'}</span></div>
+        <div class="tw-check-list" data-jwt-checks></div>
+      </section>
+      <section class="tw-card">
+        <div class="tw-card-head"><span class="tw-card-title">${zh ? '验证签名' : 'Verify signature'}</span><span class="tw-badge is-muted" data-jwt-verify-badge>${zh ? '未验证' : 'Not verified'}</span></div>
+        <div class="tw-verify-body">
+          <p class="tw-verify-note" data-jwt-verify-note></p>
+          <label class="tw-field" data-jwt-key-field><span data-jwt-key-label>${zh ? '密钥' : 'Key'}</span><textarea class="tw-key-input" data-jwt-key rows="4" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off"></textarea></label>
+          <label class="tw-field tw-field-inline" data-jwt-enc-wrap><span>${zh ? '密钥编码' : 'Secret encoding'}</span><select class="tw-select" data-jwt-secret-encoding><option value="utf8">${zh ? 'UTF-8 文本' : 'UTF-8 text'}</option><option value="base64">Base64</option><option value="base64url">Base64URL</option></select></label>
+          <div class="tw-verify-actions"><button type="button" class="tw-btn tw-btn-primary" data-jwt-verify>${zh ? '验证签名' : 'Verify signature'}</button></div>
+          <div class="tw-verify-result" data-jwt-verify-result hidden role="status"></div>
+        </div>
+      </section>
+      <div class="tw-card-actions"><button type="button" class="tw-btn" data-jwt-copy-decode>${zh ? '复制解码 JSON' : 'Copy decoded JSON'}</button><button type="button" class="tw-btn" data-jwt-download>${zh ? '下载 .json' : 'Download .json'}</button></div>
+    </div>
+  </div>
+  <div class="tw-statusbar">
+    <div class="tw-status" data-jwt-status><span class="tw-dot" aria-hidden="true"></span><span data-jwt-status-text>${zh ? '就绪' : 'Ready'}</span></div>
+    <div class="tw-stats" data-jwt-stats></div>
+    <span class="tw-local">${zh ? '仅本地处理' : 'Local only'}</span>
+  </div>
+</div>`;
+}
 
-> One link is easier than an attachment.
+function base64Markup(zh) {
+  return `<div class="tw-workbench" data-tool-root data-tool="base64">
+  <div class="tw-bar">
+    <div class="tw-brand"><span class="tw-brand-mark" aria-hidden="true">B64</span><div><strong>${zh ? 'Base64 工作室' : 'Base64 Studio'}</strong><span>${zh ? '文本 · 文件 · 图片 · Data URI' : 'Text · files · images · Data URI'}</span></div></div>
+    <div class="tw-bar-actions"><button type="button" class="tw-btn tw-btn-ghost" data-b64-clear>${zh ? '清空' : 'Clear'}</button></div>
+  </div>
+  <div class="tw-toolbar">
+    <div class="tw-seg" role="tablist" aria-label="${esc(zh ? '工作模式' : 'Mode')}">
+      <button type="button" class="tw-seg-btn is-active" data-b64-mode="text" role="tab" aria-selected="true">${zh ? '文本' : 'Text'}</button>
+      <button type="button" class="tw-seg-btn" data-b64-mode="file" role="tab" aria-selected="false">${zh ? '文件与图片' : 'File & image'}</button>
+    </div>
+    <div class="tw-seg" data-b64-direction-group role="group" aria-label="${esc(zh ? '方向' : 'Direction')}">
+      <button type="button" class="tw-seg-btn is-active" data-b64-direction="encode" aria-pressed="true">${zh ? '编码' : 'Encode'}</button>
+      <button type="button" class="tw-seg-btn" data-b64-direction="decode" aria-pressed="false">${zh ? '解码' : 'Decode'}</button>
+    </div>
+    <label class="tw-opt tw-check"><input type="checkbox" data-b64-urlsafe> URL-safe</label>
+    <label class="tw-opt tw-check"><input type="checkbox" data-b64-wrap> ${zh ? '76 字符换行' : '76-char lines'}</label>
+    <span class="tw-spacer"></span>
+    <button type="button" class="tw-btn" data-b64-swap>${zh ? '交换 ⇄' : 'Swap ⇄'}</button>
+  </div>
+  <div class="tw-alert" data-b64-alert role="alert" hidden><span class="tw-alert-icon" aria-hidden="true">!</span><span data-b64-alert-text></span></div>
+  <div data-b64-text-panel>
+    <div class="tw-split">
+      <section class="tw-pane">
+        <div class="tw-pane-head"><span class="tw-pane-title" data-b64-input-title>${zh ? '原始文本' : 'Plain text'}</span><span class="tw-pane-meta" data-b64-input-meta></span><span class="tw-spacer"></span><button type="button" class="tw-mini-btn" data-b64-paste>${zh ? '粘贴' : 'Paste'}</button></div>
+        <div class="tw-b64-body"><textarea class="tw-b64-area" data-b64-input spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" aria-label="${esc(zh ? '输入' : 'Input')}">Hello, Oh My Share! 你好 👋</textarea></div>
+      </section>
+      <section class="tw-pane">
+        <div class="tw-pane-head"><span class="tw-pane-title" data-b64-output-title>Base64 ${zh ? '输出' : 'output'}</span><span class="tw-pane-meta" data-b64-output-meta></span><span class="tw-spacer"></span><button type="button" class="tw-mini-btn" data-b64-copy>${zh ? '复制' : 'Copy'}</button><button type="button" class="tw-mini-btn" data-b64-download>${zh ? '下载' : 'Download'}</button></div>
+        <div class="tw-b64-body"><textarea class="tw-b64-area" data-b64-output spellcheck="false" readonly aria-label="${esc(zh ? 'Base64 输出' : 'Base64 output')}" placeholder="${esc(zh ? 'Base64 会显示在这里' : 'Base64 appears here')}"></textarea></div>
+      </section>
+    </div>
+  </div>
+  <div class="tw-b64-file-panel" data-b64-file-panel hidden>
+    <div class="tw-drop" data-b64-drop role="button" tabindex="0" aria-label="${esc(zh ? '选择要编码的文件' : 'Choose a file to encode')}">
+      <span class="tw-drop-icon" aria-hidden="true">⇧</span>
+      <strong>${zh ? '拖入文件，或点击选择' : 'Drop a file here, or click to browse'}</strong>
+      <span>${zh ? '把任意文件编码为 Base64 或 Data URI · 最大 20 MB' : 'Encode any file as Base64 or a Data URI · up to 20 MB'}</span>
+    </div>
+    <input type="file" data-b64-file hidden>
+    <div class="tw-b64-file-empty" data-b64-file-empty>${zh ? '还没有选择文件。' : 'No file selected yet.'}</div>
+    <div class="tw-b64-file-result" data-b64-file-result hidden>
+      <div class="tw-b64-file-head">
+        <div class="tw-b64-thumb" data-b64-thumb></div>
+        <div class="tw-b64-file-meta"><strong data-b64-file-name></strong><span data-b64-file-type></span></div>
+        <button type="button" class="tw-mini-btn" data-b64-copy-file>${zh ? '复制 Base64' : 'Copy Base64'}</button>
+        <button type="button" class="tw-mini-btn" data-b64-copy-uri>${zh ? '复制 Data URI' : 'Copy Data URI'}</button>
+        <button type="button" class="tw-mini-btn" data-b64-download-file>${zh ? '下载 .txt' : 'Download .txt'}</button>
+      </div>
+      <textarea class="tw-b64-area" data-b64-file-output spellcheck="false" readonly aria-label="${esc(zh ? '文件 Base64 输出' : 'File Base64 output')}"></textarea>
+    </div>
+    <details class="tw-b64-decode-box">
+      <summary>${zh ? '把 Base64 或 Data URI 解码为文件' : 'Decode Base64 or Data URI to a file'}</summary>
+      <textarea class="tw-b64-area" data-b64-decode-input spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" placeholder="${esc(zh ? 'data:image/png;base64,… 或原始 Base64' : 'data:image/png;base64,… or raw Base64')}"></textarea>
+      <div class="tw-b64-decode-actions"><button type="button" class="tw-btn tw-btn-primary" data-b64-decode-file>${zh ? '解码并下载' : 'Decode & download'}</button><span data-b64-decode-result role="status"></span></div>
+    </details>
+  </div>
+  <div class="tw-statusbar">
+    <div class="tw-status" data-b64-status><span class="tw-dot" aria-hidden="true"></span><span data-b64-status-text>${zh ? '就绪' : 'Ready'}</span></div>
+    <div class="tw-stats" data-b64-stats></div>
+    <span class="tw-local">${zh ? '仅本地处理' : 'Local only'}</span>
+  </div>
+</div>`;
+}
 
-\`\`\`js
-console.log('hello');
-\`\`\`
-
-[Open Oh My Share](https://openanthropic.com/)</textarea></label>
-    <div class="tool-actions">
-      <button type="button" class="btn btn-primary" data-md-copy>Copy HTML</button>
-      <button type="button" class="btn" data-md-reset>Reset</button>
-    </div>
-    <p class="tool-status" data-md-status role="status" aria-live="polite"></p>
-  </div>
-  <div class="tool-preview">
-    <p class="tool-preview-label">Live preview</p>
-    <iframe class="tool-preview-frame" data-md-preview sandbox="" title="Markdown preview"></iframe>
-    <p class="tool-preview-label" style="margin-top:18px">HTML output</p>
-    <pre class="tool-code" data-md-output></pre>
-  </div>
-</div>`,
-    script: String.raw`(() => {
-  const root = document.querySelector('[data-md-tool]');
-  if (!root) return;
-  const input = root.querySelector('[data-md-input]');
-  const preview = root.querySelector('[data-md-preview]');
-  const output = root.querySelector('[data-md-output]');
-  const status = root.querySelector('[data-md-status]');
-  const zh = (document.documentElement.lang || '').toLowerCase().startsWith('zh');
-  const initial = input.value;
-  function escapeHtml(value) {
-    return String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-  }
-  function inline(text) {
-    let s = escapeHtml(text);
-    s = s.replace(/\x60([^\x60]+)\x60/g, '<code>$1</code>');
-    s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
-    s = s.replace(/\*([^*]+)\*/g, '<em>$1</em>');
-    s = s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (match, label, href) => {
-      const safe = /^(https?:|mailto:|#|\/)/i.test(href) ? href : '#';
-      return '<a href="' + safe + '" rel="noopener">' + label + '</a>';
-    });
-    return s;
-  }
-  function convert(markdown) {
-    const lines = String(markdown).replace(/\r\n?/g, '\n').split('\n');
-    const html = [];
-    let codeFence = false;
-    let codeLines = [];
-    let listType = '';
-    const closeList = () => { if (listType) { html.push('</' + listType + '>'); listType = ''; } };
-    const openList = (type) => { if (listType !== type) { closeList(); listType = type; html.push('<' + type + '>'); } };
-    for (const line of lines) {
-      if (/^\s*\x60\x60\x60/.test(line)) {
-        if (codeFence) { html.push('<pre><code>' + codeLines.join('\n') + '</code></pre>'); codeLines = []; codeFence = false; }
-        else { closeList(); codeFence = true; codeLines = []; }
-        continue;
-      }
-      if (codeFence) { codeLines.push(escapeHtml(line)); continue; }
-      if (!line.trim()) { closeList(); continue; }
-      const heading = line.match(/^(#{1,6})\s+(.+)$/);
-      if (heading) { closeList(); const level = heading[1].length; html.push('<h' + level + '>' + inline(heading[2]) + '</h' + level + '>'); continue; }
-      if (/^(-{3,}|\*{3,})$/.test(line.trim())) { closeList(); html.push('<hr>'); continue; }
-      const quote = line.match(/^>\s?(.*)$/);
-      if (quote) { closeList(); html.push('<blockquote>' + inline(quote[1]) + '</blockquote>'); continue; }
-      const bullet = line.match(/^\s*[-*+]\s+(.+)$/);
-      if (bullet) { openList('ul'); html.push('<li>' + inline(bullet[1]) + '</li>'); continue; }
-      const ordered = line.match(/^\s*\d+\.\s+(.+)$/);
-      if (ordered) { openList('ol'); html.push('<li>' + inline(ordered[1]) + '</li>'); continue; }
-      closeList();
-      html.push('<p>' + inline(line.trim()) + '</p>');
-    }
-    if (codeFence) html.push('<pre><code>' + codeLines.join('\n') + '</code></pre>');
-    closeList();
-    return html.join('\n');
-  }
-  function update() {
-    const html = convert(input.value);
-    output.textContent = html;
-    preview.srcdoc = '<!doctype html><meta charset="utf-8"><style>body{font:15px/1.65 system-ui,sans-serif;color:#1c1a17;margin:18px;max-width:680px}code{font-family:ui-monospace,monospace;background:#f3eee5;padding:2px 5px;border-radius:4px}pre{background:#171410;color:#f4efe4;padding:12px;border-radius:8px;overflow:auto}blockquote{border-left:3px solid #a34d2c;margin-left:0;padding-left:12px;color:#5e574d}a{color:#7b3b20}</style>' + html;
-    status.textContent = html ? (zh ? 'HTML 已更新。' : 'HTML regenerated.') : (zh ? '输入一些 Markdown 开始。' : 'Write some Markdown to start.');
-    status.classList.remove('error');
-  }
-  input.addEventListener('input', update);
-  root.querySelector('[data-md-copy]').addEventListener('click', async () => {
-    try { await navigator.clipboard.writeText(output.textContent); status.textContent = zh ? '已复制 HTML。' : 'HTML copied.'; status.classList.remove('error'); }
-    catch { status.textContent = zh ? '复制失败，请手动选择 HTML。' : 'Copy failed — select the HTML manually.'; status.classList.add('error'); }
-  });
-  root.querySelector('[data-md-reset]').addEventListener('click', () => { input.value = initial; update(); });
-  update();
-})();`,
-    content: `<h2>What this tool does</h2>
-<p>Markdown is quick to write; browsers want HTML. This converter turns headings, emphasis, lists, block quotes, fenced code blocks and links into a clean HTML fragment you can paste into a page, email template or article.</p>
-<h2>How to use it</h2>
-<ol>
-  <li>Paste your Markdown into the left panel, or edit the sample.</li>
-  <li>Check the live preview.</li>
-  <li>Copy the HTML output and place it in your page body.</li>
-</ol>
-<h2>What is supported</h2>
-<p>Headings (<code>#</code> to <code>######</code>), bold, italic, inline code, fenced code blocks, unordered and ordered lists, block quotes, horizontal rules and links. Raw HTML is escaped rather than rendered, which keeps pasted content predictable.</p>
-<h2>FAQ</h2>
-<details><summary>Does my Markdown leave the browser?</summary><p>No. Conversion happens locally in your browser. Nothing is uploaded unless you choose to publish the result separately.</p></details>
-<details><summary>Can I paste the output into a then-published page?</summary><p>Yes. Copy the fragment into the body of an HTML file, then paste that file into Oh My Share or publish it through the MCP server.</p></details>`,
-  },
-  'json-formatter': {
-    title: 'JSON Formatter, Validator & Minifier — Free Online | Oh My Share',
-    description: 'Format, validate and minify JSON in your browser. Get readable indentation or a compact string, with clear syntax errors. Free, no signup.',
-    h1: 'JSON Formatter',
-    lead: 'Paste JSON to validate it, format it for reading, or minify it for transport. Everything runs locally in your browser.',
-    category: 'DeveloperApplication',
-    toolHtml: `<div class="tool-shell" data-json-tool>
-  <div class="tool-panel">
-    <label class="tool-field"><span>JSON input</span><textarea data-json-input rows="12" spellcheck="false">{"name":"Oh My Share","tools":["json","base64"],"ok":true}</textarea></label>
-    <div class="tool-actions">
-      <button type="button" class="btn btn-primary" data-json-format>Format</button>
-      <button type="button" class="btn" data-json-minify>Minify</button>
-      <button type="button" class="btn" data-json-copy>Copy result</button>
-    </div>
-    <p class="tool-status" data-json-status role="status" aria-live="polite"></p>
-  </div>
-  <div class="tool-preview">
-    <p class="tool-preview-label">Result</p>
-    <pre class="tool-code" data-json-output></pre>
-    <p class="tools-note" data-json-stats></p>
-  </div>
-</div>`,
-    script: String.raw`(() => {
-  const root = document.querySelector('[data-json-tool]');
-  if (!root) return;
-  const input = root.querySelector('[data-json-input]');
-  const output = root.querySelector('[data-json-output]');
-  const status = root.querySelector('[data-json-status]');
-  const stats = root.querySelector('[data-json-stats]');
-  const zh = (document.documentElement.lang || '').toLowerCase().startsWith('zh');
-  const label = (en, cn) => zh ? cn : en;
-  function run(mode) {
-    try {
-      const parsed = JSON.parse(input.value);
-      output.textContent = JSON.stringify(parsed, null, mode === 'minify' ? 0 : 2);
-      const bytes = new TextEncoder().encode(output.textContent).byteLength;
-      stats.textContent = label('Output: ' + bytes + ' bytes', '输出：' + bytes + ' 字节');
-      status.textContent = mode === 'minify' ? label('Minified.', '已压缩。') : label('Formatted.', '已格式化。');
-      status.classList.remove('error');
-    } catch (error) {
-      output.textContent = '';
-      stats.textContent = '';
-      status.textContent = label('Invalid JSON: ', 'JSON 无效：') + error.message;
-      status.classList.add('error');
-    }
-  }
-  root.querySelector('[data-json-format]').addEventListener('click', () => run('format'));
-  root.querySelector('[data-json-minify]').addEventListener('click', () => run('minify'));
-  root.querySelector('[data-json-copy]').addEventListener('click', async () => {
-    try { await navigator.clipboard.writeText(output.textContent); status.textContent = label('Result copied.', '已复制结果。'); status.classList.remove('error'); }
-    catch { status.textContent = label('Copy failed.', '复制失败。'); status.classList.add('error'); }
-  });
-  run('format');
-})();`,
-    content: `<h2>What this tool does</h2>
-<p>JSON is easy for machines and hard for people to scan. This formatter validates the syntax, indents nested objects and arrays, and can also produce a compact single-line version for APIs or logs.</p>
-<h2>How to use it</h2>
-<ol><li>Paste JSON into the left panel.</li><li>Click Format for readable output or Minify for the smallest valid string.</li><li>Copy the result when it looks right.</li></ol>
-<h2>FAQ</h2>
-<details><summary>Does it upload my JSON?</summary><p>No. Parsing and formatting happen entirely in your browser; nothing is sent to a server.</p></details>
-<details><summary>Why does it say invalid JSON?</summary><p>Common causes are trailing commas, single quotes and unquoted keys. The error message points to the position where parsing stopped.</p></details>`,
-  },
-  'base64-encoder': {
-    title: 'Base64 Encoder & Decoder — Free Online | Oh My Share',
-    description: 'Encode text to Base64 or decode Base64 back to text in your browser. Unicode-safe, with copy and one-click swap. Free, no signup.',
-    h1: 'Base64 Encoder / Decoder',
-    lead: 'Encode text to Base64 or decode Base64 back to readable text. Chinese and emoji are handled correctly.',
-    category: 'DeveloperApplication',
-    toolHtml: `<div class="tool-shell" data-b64-tool>
-  <div class="tool-panel">
-    <label class="tool-field"><span>Input</span><textarea data-b64-input rows="11" spellcheck="false">Hello, Oh My Share!</textarea></label>
-    <div class="tool-actions">
-      <button type="button" class="btn btn-primary" data-b64-encode>Encode</button>
-      <button type="button" class="btn" data-b64-decode>Decode</button>
-      <button type="button" class="btn" data-b64-copy>Copy result</button>
-    </div>
-    <p class="tool-status" data-b64-status role="status" aria-live="polite"></p>
-  </div>
-  <div class="tool-preview">
-    <p class="tool-preview-label">Result</p>
-    <pre class="tool-code" data-b64-output></pre>
-    <p class="tools-note">Standard Base64, not URL-safe. Whitespace in decoded input is ignored.</p>
-  </div>
-</div>`,
-    script: String.raw`(() => {
-  const root = document.querySelector('[data-b64-tool]');
-  if (!root) return;
-  const input = root.querySelector('[data-b64-input]');
-  const output = root.querySelector('[data-b64-output]');
-  const status = root.querySelector('[data-b64-status]');
-  const zh = (document.documentElement.lang || '').toLowerCase().startsWith('zh');
-  const label = (en, cn) => zh ? cn : en;
-  function encode() {
-    try {
-      const bytes = new TextEncoder().encode(input.value);
-      let binary = '';
-      bytes.forEach((byte) => { binary += String.fromCharCode(byte); });
-      output.textContent = btoa(binary);
-      status.textContent = label('Encoded.', '已编码。');
-      status.classList.remove('error');
-    } catch (error) { output.textContent = ''; status.textContent = label('Encoding failed.', '编码失败。'); status.classList.add('error'); }
-  }
-  function decode() {
-    try {
-      const clean = input.value.replace(/\s+/g, '');
-      const binary = atob(clean);
-      const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
-      output.textContent = new TextDecoder().decode(bytes);
-      status.textContent = label('Decoded.', '已解码。');
-      status.classList.remove('error');
-    } catch (error) { output.textContent = ''; status.textContent = label('Invalid Base64 input.', 'Base64 输入无效。'); status.classList.add('error'); }
-  }
-  root.querySelector('[data-b64-encode]').addEventListener('click', encode);
-  root.querySelector('[data-b64-decode]').addEventListener('click', decode);
-  root.querySelector('[data-b64-copy]').addEventListener('click', async () => {
-    try { await navigator.clipboard.writeText(output.textContent); status.textContent = label('Result copied.', '已复制结果。'); status.classList.remove('error'); }
-    catch { status.textContent = label('Copy failed.', '复制失败。'); status.classList.add('error'); }
-  });
-  encode();
-})();`,
-    content: `<h2>What this tool does</h2>
-<p>Base64 turns arbitrary bytes into text that can travel through systems that only accept ASCII. This tool encodes UTF-8 text into standard Base64 and decodes it back without corrupting Chinese or emoji.</p>
-<h2>How to use it</h2>
-<ol><li>Paste plain text and click Encode.</li><li>Or paste Base64 and click Decode.</li><li>Copy the result from the right panel.</li></ol>
-<h2>FAQ</h2>
-<details><summary>Is Base64 encryption?</summary><p>No. It is an encoding; anyone can decode it. Use encryption when the content needs to stay private.</p></details>
-<details><summary>Does it support URL-safe Base64?</summary><p>This tool uses the standard alphabet. Replace + with - and / with _ yourself when a service requires URL-safe Base64.</p></details>`,
-  },
-  'unix-timestamp-converter': {
-    title: 'Unix Timestamp Converter — Free Online | Oh My Share',
-    description: 'Convert Unix timestamps to UTC, ISO 8601 and local time, or turn a local date and time back into a Unix timestamp.',
-    h1: 'Unix Timestamp Converter',
-    lead: 'Convert seconds or milliseconds to a readable date and time, or convert a local date back to a timestamp.',
-    category: 'DeveloperApplication',
-    toolHtml: `<div class="tool-shell" data-ts-tool>
-  <div class="tool-panel">
-    <label class="tool-field"><span>Unix timestamp</span><input data-ts-input type="text" inputmode="numeric" placeholder="e.g. 1765764000"></label>
-    <div class="tool-actions">
-      <button type="button" class="btn btn-primary" data-ts-to-date>Convert to date</button>
-      <button type="button" class="btn" data-ts-now>Use current time</button>
-    </div>
-    <label class="tool-field" style="margin-top:16px"><span>Local date and time</span><input data-ts-date type="datetime-local"></label>
-    <div class="tool-actions">
-      <button type="button" class="btn" data-ts-to-ts>Convert to timestamp</button>
-    </div>
-    <p class="tool-status" data-ts-status role="status" aria-live="polite"></p>
-  </div>
-  <div class="tool-preview">
-    <p class="tool-preview-label">Result</p>
-    <pre class="tool-code" data-ts-output></pre>
-  </div>
-</div>`,
-    script: String.raw`(() => {
-  const root = document.querySelector('[data-ts-tool]');
-  if (!root) return;
-  const input = root.querySelector('[data-ts-input]');
-  const date = root.querySelector('[data-ts-date]');
-  const output = root.querySelector('[data-ts-output]');
-  const status = root.querySelector('[data-ts-status]');
-  const zh = (document.documentElement.lang || '').toLowerCase().startsWith('zh');
-  const label = (en, cn) => zh ? cn : en;
-  function show(ms) {
-    output.textContent = [
-      label('Unix seconds: ', 'Unix 秒：') + Math.floor(ms / 1000),
-      label('Unix milliseconds: ', 'Unix 毫秒：') + ms,
-      'ISO 8601: ' + new Date(ms).toISOString(),
-      'UTC: ' + new Date(ms).toUTCString(),
-      label('Local: ', '本地时间：') + new Date(ms).toLocaleString()
-    ].join('\n');
-  }
-  function toDate() {
-    const raw = input.value.trim();
-    if (!raw) { status.textContent = label('Enter a Unix timestamp first.', '请先输入 Unix 时间戳。'); status.classList.add('error'); return; }
-    const n = Number(raw);
-    if (!Number.isFinite(n)) { status.textContent = label('That is not a number.', '这不是有效数字。'); status.classList.add('error'); return; }
-    const ms = Math.abs(n) > 1e12 ? n : n * 1000;
-    const d = new Date(ms);
-    if (Number.isNaN(d.getTime())) { status.textContent = label('That timestamp is out of range.', '时间戳超出范围。'); status.classList.add('error'); return; }
-    show(ms); status.textContent = label('Converted.', '已转换。'); status.classList.remove('error');
-  }
-  root.querySelector('[data-ts-to-date]').addEventListener('click', toDate);
-  root.querySelector('[data-ts-now]').addEventListener('click', () => {
-    const ms = Date.now(); input.value = Math.floor(ms / 1000); show(ms); status.textContent = label('Current time.', '已填入当前时间。'); status.classList.remove('error');
-  });
-  root.querySelector('[data-ts-to-ts]').addEventListener('click', () => {
-    if (!date.value) { status.textContent = label('Choose a date and time first.', '请先选择日期和时间。'); status.classList.add('error'); return; }
-    const ms = new Date(date.value).getTime();
-    if (Number.isNaN(ms)) { status.textContent = label('That date is invalid.', '日期无效。'); status.classList.add('error'); return; }
-    input.value = Math.floor(ms / 1000); show(ms); status.textContent = label('Converted.', '已转换。'); status.classList.remove('error');
-  });
-  const now = Date.now();
-  input.value = Math.floor(now / 1000);
-  show(now);
-})();`,
-    content: `<h2>What this tool does</h2>
-<p>Unix time is the number of seconds since 1970-01-01 00:00:00 UTC. APIs, logs and JWTs use it constantly; this tool turns it into dates you can read and back again.</p>
-<h2>How to use it</h2>
-<ol><li>Paste a Unix timestamp and click Convert to date.</li><li>Or pick a local date and time and click Convert to timestamp.</li><li>Seconds and milliseconds are detected automatically.</li></ol>
-<h2>FAQ</h2>
-<details><summary>Which timezone is shown?</summary><p>ISO and UTC are timezone-independent. The local line uses your browser's timezone.</p></details>
-<details><summary>Does it handle milliseconds?</summary><p>Yes. Values larger than 10^12 are treated as milliseconds.</p></details>`,
-  },
-
-  'regex-tester': {
-    title: 'Regex Tester — Free Online JavaScript Regex Tool | Oh My Share',
-    description: 'Test JavaScript regular expressions in your browser. See matches, positions and capture groups with global, ignore-case and multiline flags.',
-    h1: 'Regex Tester',
-    lead: 'Enter a regular expression and a test string to see matches, positions and groups. Runs locally in your browser.',
-    category: 'DeveloperApplication',
-    toolHtml: `<div class="tool-shell" data-re-tool>
-  <div class="tool-panel">
-    <label class="tool-field"><span>Pattern</span><input data-re-pattern type="text" value="\\b\\w{4,}\\b" spellcheck="false" placeholder="regular expression"></label>
-    <div class="tool-actions" aria-label="Flags">
-      <label><input type="checkbox" data-re-flag="g" checked> g</label>
-      <label><input type="checkbox" data-re-flag="i"> i</label>
-      <label><input type="checkbox" data-re-flag="m"> m</label>
-      <label><input type="checkbox" data-re-flag="s"> s</label>
-      <label><input type="checkbox" data-re-flag="u"> u</label>
-    </div>
-    <label class="tool-field" style="margin-top:14px"><span>Test string</span><textarea data-re-text rows="8" spellcheck="false">Oh My Share makes HTML easy to share in 2026.</textarea></label>
-    <div class="tool-actions">
-      <button type="button" class="btn btn-primary" data-re-run>Test</button>
-      <button type="button" class="btn" data-re-copy>Copy matches</button>
-    </div>
-    <p class="tool-status" data-re-status role="status" aria-live="polite"></p>
-  </div>
-  <div class="tool-preview">
-    <p class="tool-preview-label">Matches</p>
-    <pre class="tool-code" data-re-output></pre>
-  </div>
-</div>`,
-    script: String.raw`(() => {
-  const root = document.querySelector('[data-re-tool]');
-  if (!root) return;
-  const pattern = root.querySelector('[data-re-pattern]');
-  const text = root.querySelector('[data-re-text]');
-  const output = root.querySelector('[data-re-output]');
-  const status = root.querySelector('[data-re-status]');
-  const zh = (document.documentElement.lang || '').toLowerCase().startsWith('zh');
-  const label = (en, cn) => zh ? cn : en;
-  function run() {
-    const flags = Array.from(root.querySelectorAll('[data-re-flag]:checked')).map((box) => box.dataset.reFlag).join('');
-    let re;
-    try { re = new RegExp(pattern.value, flags); }
-    catch (error) { output.textContent = ''; status.textContent = label('Invalid regex: ', '正则无效：') + error.message; status.classList.add('error'); return; }
-    const source = text.value;
-    const lines = [];
-    let match;
-    let guard = 0;
-    if (re.global) {
-      while ((match = re.exec(source)) !== null && guard < 200) {
-        lines.push('#' + (lines.length + 1) + ' @ ' + match.index + ': ' + JSON.stringify(match[0]) + (match.length > 1 ? ' groups: ' + JSON.stringify(match.slice(1)) : ''));
-        if (match[0] === '') re.lastIndex += 1;
-        guard += 1;
-      }
-    } else {
-      match = re.exec(source);
-      if (match) lines.push('#' + 1 + ' @ ' + match.index + ': ' + JSON.stringify(match[0]) + (match.length > 1 ? ' groups: ' + JSON.stringify(match.slice(1)) : ''));
-    }
-    output.textContent = lines.join('\n');
-    status.textContent = label(lines.length + ' match(es).', '匹配到 ' + lines.length + ' 处。');
-    status.classList.remove('error');
-  }
-  root.querySelector('[data-re-run]').addEventListener('click', run);
-  root.querySelector('[data-re-copy]').addEventListener('click', async () => {
-    try { await navigator.clipboard.writeText(output.textContent); status.textContent = label('Matches copied.', '已复制匹配结果。'); status.classList.remove('error'); }
-    catch { status.textContent = label('Copy failed.', '复制失败。'); status.classList.add('error'); }
-  });
-  run();
-})();`,
-    content: `<h2>What this tool does</h2>
-<p>Regular expressions are hard to debug by reading alone. This tester runs a JavaScript <code>RegExp</code> against sample text and prints each match, its index and capture groups.</p>
-<h2>How to use it</h2>
-<ol><li>Enter the pattern without surrounding slashes.</li><li>Select the flags you need (g, i, m, s, u).</li><li>Paste the test string and click Test.</li></ol>
-<h2>FAQ</h2>
-<details><summary>Does it support lookbehind?</summary><p>Support depends on your browser engine. Modern Chrome, Safari and Firefox support lookbehind; very old browsers may not.</p></details>
-<details><summary>Why are matches limited?</summary><p>A global pattern that can match empty strings can loop forever. The tester stops after 200 matches to protect the tab.</p></details>`,
-  },
-  'hash-generator': {
-    title: 'Hash Generator — SHA-256, SHA-512, SHA-1 Online | Oh My Share',
-    description: 'Generate SHA-256, SHA-512 and SHA-1 hashes from text in your browser with Web Crypto. Free, local and copy-friendly.',
-    h1: 'Hash Generator',
-    lead: 'Turn text into a SHA-256, SHA-512 or SHA-1 digest. Hashing happens locally with Web Crypto.',
-    category: 'DeveloperApplication',
-    toolHtml: `<div class="tool-shell" data-hash-tool>
-  <div class="tool-panel">
-    <label class="tool-field"><span>Text</span><textarea data-hash-input rows="9" spellcheck="false">hello</textarea></label>
-    <label class="tool-field"><span>Algorithm</span><select data-hash-algo><option value="SHA-256">SHA-256</option><option value="SHA-512">SHA-512</option><option value="SHA-1">SHA-1</option></select></label>
-    <div class="tool-actions">
-      <button type="button" class="btn btn-primary" data-hash-run>Generate hash</button>
-      <button type="button" class="btn" data-hash-copy>Copy hash</button>
-    </div>
-    <p class="tool-status" data-hash-status role="status" aria-live="polite"></p>
-  </div>
-  <div class="tool-preview">
-    <p class="tool-preview-label">Hex digest</p>
-    <pre class="tool-code" data-hash-output></pre>
-    <p class="tools-note">Hashes are one-way fingerprints, not encryption. SHA-1 is included for legacy checks only.</p>
-  </div>
-</div>`,
-    script: String.raw`(() => {
-  const root = document.querySelector('[data-hash-tool]');
-  if (!root) return;
-  const input = root.querySelector('[data-hash-input]');
-  const algo = root.querySelector('[data-hash-algo]');
-  const output = root.querySelector('[data-hash-output]');
-  const status = root.querySelector('[data-hash-status]');
-  const zh = (document.documentElement.lang || '').toLowerCase().startsWith('zh');
-  const label = (en, cn) => zh ? cn : en;
-  async function run() {
-    try {
-      if (!root || !crypto || !crypto.subtle) throw new Error('Web Crypto unavailable');
-      const bytes = new TextEncoder().encode(input.value);
-      const digest = await crypto.subtle.digest(algo.value, bytes);
-      const hex = Array.from(new Uint8Array(digest)).map((byte) => byte.toString(16).padStart(2, '0')).join('');
-      output.textContent = hex;
-      status.textContent = label('Hash generated.', '哈希已生成。');
-      status.classList.remove('error');
-    } catch (error) { output.textContent = ''; status.textContent = label('Hashing failed: ', '哈希失败：') + error.message; status.classList.add('error'); }
-  }
-  root.querySelector('[data-hash-run]').addEventListener('click', run);
-  algo.addEventListener('change', run);
-  root.querySelector('[data-hash-copy]').addEventListener('click', async () => {
-    try { await navigator.clipboard.writeText(output.textContent); status.textContent = label('Hash copied.', '已复制哈希。'); status.classList.remove('error'); }
-    catch { status.textContent = label('Copy failed.', '复制失败。'); status.classList.add('error'); }
-  });
-  run();
-})();`,
-    content: `<h2>What this tool does</h2>
-<p>A cryptographic hash turns any input into a fixed-length fingerprint. SHA-256 is the common default for checksums and signatures; SHA-512 produces a longer digest; SHA-1 remains for legacy verification only.</p>
-<h2>How to use it</h2>
-<ol><li>Type or paste the text you want to fingerprint.</li><li>Choose an algorithm.</li><li>Copy the hex digest.</li></ol>
-<h2>FAQ</h2>
-<details><summary>Is a hash encryption?</summary><p>No. A hash is one-way; you cannot decrypt it back to the original text. Use encryption when you need to recover the content.</p></details>
-<details><summary>Is MD5 supported?</summary><p>No. Web Crypto does not expose MD5, and SHA-256 is the better default for new work.</p></details>`,
-  },
-  'uuid-generator': {
-    title: 'UUID Generator — Free Random UUID v4 Online | Oh My Share',
-    description: 'Generate one or many random UUID v4 values in your browser. Copy all or pick a single identifier. Free, no signup.',
-    h1: 'UUID Generator',
-    lead: 'Generate random UUID v4 identifiers in bulk and copy them as a newline-separated list.',
-    category: 'DeveloperApplication',
-    toolHtml: `<div class="tool-shell" data-uuid-tool>
-  <div class="tool-panel">
-    <label class="tool-field"><span>How many UUIDs?</span><input data-uuid-count type="number" min="1" max="100" value="5"></label>
-    <div class="tool-actions">
-      <button type="button" class="btn btn-primary" data-uuid-run>Generate</button>
-      <button type="button" class="btn" data-uuid-copy>Copy all</button>
-    </div>
-    <p class="tool-status" data-uuid-status role="status" aria-live="polite"></p>
-  </div>
-  <div class="tool-preview">
-    <p class="tool-preview-label">UUIDs</p>
-    <pre class="tool-code" data-uuid-output></pre>
-  </div>
-</div>`,
-    script: String.raw`(() => {
-  const root = document.querySelector('[data-uuid-tool]');
-  if (!root) return;
-  const count = root.querySelector('[data-uuid-count]');
-  const output = root.querySelector('[data-uuid-output]');
-  const status = root.querySelector('[data-uuid-status]');
-  const zh = (document.documentElement.lang || '').toLowerCase().startsWith('zh');
-  const label = (en, cn) => zh ? cn : en;
-  function fallbackUuid() {
-    const bytes = crypto.getRandomValues(new Uint8Array(16));
-    bytes[6] = (bytes[6] & 0x0f) | 0x40;
-    bytes[8] = (bytes[8] & 0x3f) | 0x80;
-    const hex = Array.from(bytes).map((b) => b.toString(16).padStart(2, '0')).join('');
-    return hex.slice(0, 8) + '-' + hex.slice(8, 12) + '-' + hex.slice(12, 16) + '-' + hex.slice(16, 20) + '-' + hex.slice(20);
-  }
-  function run() {
-    const n = Math.max(1, Math.min(100, parseInt(count.value, 10) || 1));
-    count.value = String(n);
-    const ids = [];
-    for (let index = 0; index < n; index += 1) {
-      ids.push(typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : fallbackUuid());
-    }
-    output.textContent = ids.join('\n');
-    status.textContent = label(n + ' UUID(s) generated.', '已生成 ' + n + ' 个 UUID。');
-    status.classList.remove('error');
-  }
-  root.querySelector('[data-uuid-run]').addEventListener('click', run);
-  root.querySelector('[data-uuid-copy]').addEventListener('click', async () => {
-    try { await navigator.clipboard.writeText(output.textContent); status.textContent = label('UUIDs copied.', '已复制 UUID。'); status.classList.remove('error'); }
-    catch { status.textContent = label('Copy failed.', '复制失败。'); status.classList.add('error'); }
-  });
-  run();
-})();`,
-    content: `<h2>What this tool does</h2>
-<p>UUID v4 is a 128-bit identifier with enough randomness for database keys, request IDs and file names. This generator uses the browser's cryptographic random source and can produce up to 100 at once.</p>
-<h2>How to use it</h2>
-<ol><li>Set how many identifiers you need.</li><li>Click Generate.</li><li>Copy the list, one UUID per line.</li></ol>
-<h2>FAQ</h2>
-<details><summary>Are these UUIDs random?</summary><p>Yes. They use <code>crypto.randomUUID()</code> when available and fall back to the Web Crypto random source with the v4 version bits set.</p></details>
-<details><summary>Can I use them as secrets?</summary><p>UUIDs are identifiers, not passwords or API tokens. Use a dedicated secret generator when security depends on unpredictability.</p></details>`,
-  },
-  'url-encoder': {
-    title: 'URL Encoder & Decoder — Free Online | Oh My Share',
-    description: 'Percent-encode text for a URL query or decode an encoded URL component in your browser. Unicode-safe and instant.',
-    h1: 'URL Encoder / Decoder',
-    lead: 'Encode text for use inside a URL query or path, or decode a percent-encoded component back to readable text.',
-    category: 'DeveloperApplication',
-    toolHtml: `<div class="tool-shell" data-url-tool>
-  <div class="tool-panel">
-    <label class="tool-field"><span>Input</span><textarea data-url-input rows="10" spellcheck="false">https://example.com/search?q=hello world&lang=中文</textarea></label>
-    <div class="tool-actions">
-      <button type="button" class="btn btn-primary" data-url-encode>Encode</button>
-      <button type="button" class="btn" data-url-decode>Decode</button>
-      <button type="button" class="btn" data-url-copy>Copy result</button>
-    </div>
-    <p class="tool-status" data-url-status role="status" aria-live="polite"></p>
-  </div>
-  <div class="tool-preview">
-    <p class="tool-preview-label">Result</p>
-    <pre class="tool-code" data-url-output></pre>
-  </div>
-</div>`,
-    script: String.raw`(() => {
-  const root = document.querySelector('[data-url-tool]');
-  if (!root) return;
-  const input = root.querySelector('[data-url-input]');
-  const output = root.querySelector('[data-url-output]');
-  const status = root.querySelector('[data-url-status]');
-  const zh = (document.documentElement.lang || '').toLowerCase().startsWith('zh');
-  const label = (en, cn) => zh ? cn : en;
-  function encode() {
-    try { output.textContent = encodeURIComponent(input.value); status.textContent = label('Encoded.', '已编码。'); status.classList.remove('error'); }
-    catch (error) { output.textContent = ''; status.textContent = label('Encoding failed.', '编码失败。'); status.classList.add('error'); }
-  }
-  function decode() {
-    try { output.textContent = decodeURIComponent(input.value); status.textContent = label('Decoded.', '已解码。'); status.classList.remove('error'); }
-    catch (error) { output.textContent = ''; status.textContent = label('Invalid percent-encoding.', '百分号编码无效。'); status.classList.add('error'); }
-  }
-  root.querySelector('[data-url-encode]').addEventListener('click', encode);
-  root.querySelector('[data-url-decode]').addEventListener('click', decode);
-  root.querySelector('[data-url-copy]').addEventListener('click', async () => {
-    try { await navigator.clipboard.writeText(output.textContent); status.textContent = label('Result copied.', '已复制结果。'); status.classList.remove('error'); }
-    catch { status.textContent = label('Copy failed.', '复制失败。'); status.classList.add('error'); }
-  });
-  encode();
-})();`,
-    content: `<h2>What this tool does</h2>
-<p>URLs reserve characters such as spaces, ampersands and non-ASCII letters. Percent-encoding turns text into a form that can safely sit inside a query value or path segment. This tool uses JavaScript's <code>encodeURIComponent</code> and <code>decodeURIComponent</code>.</p>
-<h2>How to use it</h2>
-<ol><li>Paste text or a URL component.</li><li>Click Encode to escape it, or Decode to read a percent-encoded value.</li><li>Copy the result.</li></ol>
-<h2>FAQ</h2>
-<details><summary>Should I encode a whole URL?</summary><p>No. Encode each query value separately; encoding a whole URL would turn <code>://</code> into escaped characters. Use this on the piece you are inserting.</p></details>
-<details><summary>Why does decode fail?</summary><p>A malformed percent sign, such as a lone <code>%</code> or <code>%ZZ</code>, is not valid encoding. Check the input for missing hex digits.</p></details>`,
-  },
-  'jwt-decoder': {
-    title: 'JWT Decoder — Inspect Header & Payload Online | Oh My Share',
-    description: 'Decode a JWT header and payload in your browser to inspect claims and expiry. Does not verify signatures and never uploads the token.',
-    h1: 'JWT Decoder',
-    lead: 'Paste a JSON Web Token to inspect its header, payload and expiration. Nothing is uploaded; signatures are not verified.',
-    category: 'DeveloperApplication',
-    toolHtml: `<div class="tool-shell" data-jwt-tool>
-  <div class="tool-panel">
-    <label class="tool-field"><span>JWT</span><textarea data-jwt-input rows="8" spellcheck="false" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."></textarea></label>
-    <div class="tool-actions">
-      <button type="button" class="btn btn-primary" data-jwt-run>Decode</button>
-      <button type="button" class="btn" data-jwt-copy>Copy JSON</button>
-    </div>
-    <p class="tool-status" data-jwt-status role="status" aria-live="polite"></p>
-  </div>
-  <div class="tool-preview">
-    <p class="tool-preview-label">Decoded token</p>
-    <pre class="tool-code" data-jwt-output></pre>
-    <p class="tools-note">Decoding is not verification. Never trust claims from a token whose signature you have not checked on a server.</p>
-  </div>
-</div>`,
-    script: String.raw`(() => {
-  const root = document.querySelector('[data-jwt-tool]');
-  if (!root) return;
-  const input = root.querySelector('[data-jwt-input]');
-  const output = root.querySelector('[data-jwt-output]');
-  const status = root.querySelector('[data-jwt-status]');
-  const zh = (document.documentElement.lang || '').toLowerCase().startsWith('zh');
-  const label = (en, cn) => zh ? cn : en;
-  function decodePart(part) {
-    const padded = part.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - part.length % 4) % 4);
-    const binary = atob(padded);
-    const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
-    return JSON.parse(new TextDecoder().decode(bytes));
-  }
-  function run() {
-    try {
-      const parts = input.value.trim().split('.');
-      if (parts.length !== 3) throw new Error(label('expected 3 dot-separated parts', '需要 3 段以点分隔的内容'));
-      const header = decodePart(parts[0]);
-      const payload = decodePart(parts[1]);
-      const lines = [label('HEADER:', 'HEADER：'), JSON.stringify(header, null, 2), '', label('PAYLOAD:', 'PAYLOAD：'), JSON.stringify(payload, null, 2)];
-      if (payload && typeof payload.exp === 'number') {
-        const when = new Date(payload.exp * 1000);
-        lines.push('', label('Expires: ', '过期时间：') + when.toISOString() + (when.getTime() < Date.now() ? label(' (expired)', '（已过期）') : ''));
-      }
-      output.textContent = lines.join('\n');
-      status.textContent = label('Decoded locally. Signature not verified.', '已在本地解码，未验证签名。');
-      status.classList.remove('error');
-    } catch (error) { output.textContent = ''; status.textContent = label('Invalid JWT: ', 'JWT 无效：') + error.message; status.classList.add('error'); }
-  }
-  root.querySelector('[data-jwt-run]').addEventListener('click', run);
-  root.querySelector('[data-jwt-copy]').addEventListener('click', async () => {
-    try { await navigator.clipboard.writeText(output.textContent); status.textContent = label('Decoded JSON copied.', '已复制解码结果。'); status.classList.remove('error'); }
-    catch { status.textContent = label('Copy failed.', '复制失败。'); status.classList.add('error'); }
-  });
-})();`,
-    content: `<h2>What this tool does</h2>
-<p>A JWT has three dot-separated parts: header, payload and signature. This tool Base64URL-decodes the first two so you can inspect the algorithm, claims and expiration while debugging authentication.</p>
-<h2>How to use it</h2>
-<ol><li>Paste a JWT into the input.</li><li>Click Decode to see the header and payload.</li><li>If an <code>exp</code> claim exists, the tool shows the expiration time and whether it has passed.</li></ol>
-<h2>FAQ</h2>
-<details><summary>Does it verify the signature?</summary><p>No. It only decodes the token. Verify signatures and claims on your server before trusting them.</p></details>
-<details><summary>Is it safe to paste a production token?</summary><p>Decoding happens locally in your browser and nothing is sent to a server. Still, treat real tokens as secrets and avoid pasting them into untrusted tools.</p></details>`,
-  },
-
-};
-
-const TOOLS_ZH = {
-  'markdown-to-html': {
-    title: 'Markdown 转 HTML — 免费在线转换 | Oh My Share',
-    description: '在浏览器中把 Markdown 转成干净的 HTML。支持标题、列表、链接、代码块和强调，带实时预览，无需注册或上传。',
-    h1: 'Markdown 转 HTML',
-    lead: '输入或粘贴 Markdown，复制干净的 HTML；实时预览会随着输入同步更新。',
-    toolHtml: `<div class="tool-shell" data-md-tool>
-  <div class="tool-panel">
-    <label class="tool-field"><span>Markdown</span><textarea data-md-input rows="14" spellcheck="false"># 每周 AI 页面
-
-一份给团队的**小报告**。
-
-- 粘贴生成的 HTML
-- 在浏览器里预览
-- 发布成链接
-
-&gt; 一条链接比附件更方便。
-
-\`\`\`js
-console.log('hello');
-\`\`\`
-
-[打开 Oh My Share](https://openanthropic.com/)</textarea></label>
-    <div class="tool-actions">
-      <button type="button" class="btn btn-primary" data-md-copy>复制 HTML</button>
-      <button type="button" class="btn" data-md-reset>重置</button>
-    </div>
-    <p class="tool-status" data-md-status role="status" aria-live="polite"></p>
-  </div>
-  <div class="tool-preview">
-    <p class="tool-preview-label">实时预览</p>
-    <iframe class="tool-preview-frame" data-md-preview sandbox="" title="Markdown 预览"></iframe>
-    <p class="tool-preview-label" style="margin-top:18px">HTML 输出</p>
-    <pre class="tool-code" data-md-output></pre>
-  </div>
-</div>`,
-    content: `<h2>这个工具做什么</h2>
-<p>Markdown 写起来快，浏览器需要的是 HTML。这个转换器把标题、强调、列表、引用、代码块和链接转成干净的 HTML 片段，可以直接粘到页面、邮件模板或文章里。</p>
-<h2>怎么用</h2>
-<ol>
-  <li>把 Markdown 粘贴到左侧，或者直接修改示例。</li>
-  <li>检查实时预览。</li>
-  <li>复制 HTML 输出，放到页面正文里。</li>
-</ol>
-<h2>支持哪些语法</h2>
-<p>标题（<code>#</code> 到 <code>######</code>）、粗体、斜体、行内代码、围栏代码块、无序和有序列表、引用、分割线和链接。原始 HTML 会被转义而不会渲染，粘贴内容更可控。</p>
-<h2>常见问题</h2>
-<details><summary>我的 Markdown 会离开浏览器吗？</summary><p>不会。转换在浏览器本地完成，除非你之后主动发布，否则不会上传任何内容。</p></details>
-<details><summary>输出的片段可以放进要发布的页面吗？</summary><p>可以。把片段复制到 HTML 文件的 body 里，再把文件粘贴到 Oh My Share，或者通过 MCP 发布。</p></details>`,
-  },
-  'json-formatter': {
-    title: 'JSON 格式化、校验与压缩 — 免费在线 | Oh My Share',
-    description: '在浏览器中格式化、校验和压缩 JSON，获得易读缩进或紧凑字符串，并显示清晰语法错误。免费、无需注册。',
-    h1: 'JSON 格式化',
-    lead: '粘贴 JSON，校验语法、格式化以便阅读，或压缩后传输。所有处理都在浏览器本地完成。',
-    toolHtml: `<div class="tool-shell" data-json-tool>
-  <div class="tool-panel">
-    <label class="tool-field"><span>JSON 输入</span><textarea data-json-input rows="12" spellcheck="false">{"name":"Oh My Share","tools":["json","base64"],"ok":true}</textarea></label>
-    <div class="tool-actions">
-      <button type="button" class="btn btn-primary" data-json-format>格式化</button>
-      <button type="button" class="btn" data-json-minify>压缩</button>
-      <button type="button" class="btn" data-json-copy>复制结果</button>
-    </div>
-    <p class="tool-status" data-json-status role="status" aria-live="polite"></p>
-  </div>
-  <div class="tool-preview">
-    <p class="tool-preview-label">结果</p>
-    <pre class="tool-code" data-json-output></pre>
-    <p class="tools-note" data-json-stats></p>
-  </div>
-</div>`,
-    content: `<h2>这个工具做什么</h2>
-<p>JSON 对机器友好，对人眼不友好。这个工具校验语法、缩进嵌套对象和数组，也可以生成紧凑的单行版本，方便放进 API 或日志。</p>
-<h2>怎么用</h2>
-<ol><li>把 JSON 粘贴到左侧。</li><li>点击格式化获得易读结果，或点击压缩得到最短合法字符串。</li><li>确认无误后复制结果。</li></ol>
-<h2>常见问题</h2>
-<details><summary>会上传我的 JSON 吗？</summary><p>不会。解析和格式化完全在浏览器本地完成，不会发送到服务器。</p></details>
-<details><summary>为什么提示 JSON 无效？</summary><p>常见原因是尾随逗号、单引号和未加引号的键。错误信息会指出解析停止的位置。</p></details>`,
-  },
-  'base64-encoder': {
-    title: 'Base64 编码与解码 — 免费在线 | Oh My Share',
-    description: '在浏览器中把文本编码为 Base64，或把 Base64 解码回文本。支持中文和 emoji，一键复制。免费、无需注册。',
-    h1: 'Base64 编解码',
-    lead: '把文本编码为 Base64，或把 Base64 解码回可读文本；中文和 emoji 不会乱码。',
-    toolHtml: `<div class="tool-shell" data-b64-tool>
-  <div class="tool-panel">
-    <label class="tool-field"><span>输入</span><textarea data-b64-input rows="11" spellcheck="false">你好，Oh My Share！</textarea></label>
-    <div class="tool-actions">
-      <button type="button" class="btn btn-primary" data-b64-encode>编码</button>
-      <button type="button" class="btn" data-b64-decode>解码</button>
-      <button type="button" class="btn" data-b64-copy>复制结果</button>
-    </div>
-    <p class="tool-status" data-b64-status role="status" aria-live="polite"></p>
-  </div>
-  <div class="tool-preview">
-    <p class="tool-preview-label">结果</p>
-    <pre class="tool-code" data-b64-output></pre>
-    <p class="tools-note">使用标准 Base64，不是 URL-safe 变体。解码时会忽略空白字符。</p>
-  </div>
-</div>`,
-    content: `<h2>这个工具做什么</h2>
-<p>Base64 把任意字节转成只含 ASCII 的文本，方便通过只接受文本的系统传输。这个工具把 UTF-8 文本编码为标准 Base64，也能解码回来，不会破坏中文或 emoji。</p>
-<h2>怎么用</h2>
-<ol><li>粘贴普通文本，点击编码。</li><li>或粘贴 Base64，点击解码。</li><li>从右侧复制结果。</li></ol>
-<h2>常见问题</h2>
-<details><summary>Base64 是加密吗？</summary><p>不是，它只是编码，任何人都能解码。需要保密的内容请使用加密。</p></details>
-<details><summary>支持 URL-safe Base64 吗？</summary><p>本工具使用标准字符表。如果服务要求 URL-safe，请自行把 + 换成 -，把 / 换成 _。</p></details>`,
-  },
-  'unix-timestamp-converter': {
-    title: 'Unix 时间戳转换 — 免费在线 | Oh My Share',
-    description: '把 Unix 时间戳转换为 UTC、ISO 8601 和本地时间，或把本地日期时间转换回 Unix 时间戳。',
-    h1: 'Unix 时间戳转换',
-    lead: '把秒或毫秒时间戳转换成人能读懂的日期时间，也可以把本地日期转换回时间戳。',
-    toolHtml: `<div class="tool-shell" data-ts-tool>
-  <div class="tool-panel">
-    <label class="tool-field"><span>Unix 时间戳</span><input data-ts-input type="text" inputmode="numeric" placeholder="例如 1765764000"></label>
-    <div class="tool-actions">
-      <button type="button" class="btn btn-primary" data-ts-to-date>转换为日期</button>
-      <button type="button" class="btn" data-ts-now>使用当前时间</button>
-    </div>
-    <label class="tool-field" style="margin-top:16px"><span>本地日期和时间</span><input data-ts-date type="datetime-local"></label>
-    <div class="tool-actions">
-      <button type="button" class="btn" data-ts-to-ts>转换为时间戳</button>
-    </div>
-    <p class="tool-status" data-ts-status role="status" aria-live="polite"></p>
-  </div>
-  <div class="tool-preview">
-    <p class="tool-preview-label">结果</p>
-    <pre class="tool-code" data-ts-output></pre>
-  </div>
-</div>`,
-    content: `<h2>这个工具做什么</h2>
-<p>Unix 时间是从 1970-01-01 00:00:00 UTC 起经过的秒数。API、日志和 JWT 经常使用它；这个工具把它变成可读日期，也能反向转换。</p>
-<h2>怎么用</h2>
-<ol><li>粘贴 Unix 时间戳，点击转换为日期。</li><li>或选择本地日期时间，点击转换为时间戳。</li><li>自动识别秒和毫秒。</li></ol>
-<h2>常见问题</h2>
-<details><summary>显示的是哪个时区？</summary><p>ISO 和 UTC 不受时区影响；本地时间使用浏览器的时区。</p></details>
-<details><summary>支持毫秒吗？</summary><p>支持。大于 10^12 的值会按毫秒处理。</p></details>`,
-  },
-
-  'regex-tester': {
-    title: '正则表达式测试 — 免费在线 JavaScript 正则工具 | Oh My Share',
-    description: '在浏览器中测试 JavaScript 正则表达式。查看匹配结果、位置和捕获分组，支持全局、忽略大小写和多行 flags。',
-    h1: '正则表达式测试',
-    lead: '输入正则表达式和测试文本，查看匹配结果、位置和分组。全部在浏览器本地运行。',
-    toolHtml: `<div class="tool-shell" data-re-tool>
-  <div class="tool-panel">
-    <label class="tool-field"><span>模式</span><input data-re-pattern type="text" value="\\b\\w{4,}\\b" spellcheck="false" placeholder="正则表达式"></label>
-    <div class="tool-actions" aria-label="Flags">
-      <label><input type="checkbox" data-re-flag="g" checked> g</label>
-      <label><input type="checkbox" data-re-flag="i"> i</label>
-      <label><input type="checkbox" data-re-flag="m"> m</label>
-      <label><input type="checkbox" data-re-flag="s"> s</label>
-      <label><input type="checkbox" data-re-flag="u"> u</label>
-    </div>
-    <label class="tool-field" style="margin-top:14px"><span>测试文本</span><textarea data-re-text rows="8" spellcheck="false">Oh My Share makes HTML easy to share in 2026.</textarea></label>
-    <div class="tool-actions">
-      <button type="button" class="btn btn-primary" data-re-run>测试</button>
-      <button type="button" class="btn" data-re-copy>复制匹配结果</button>
-    </div>
-    <p class="tool-status" data-re-status role="status" aria-live="polite"></p>
-  </div>
-  <div class="tool-preview">
-    <p class="tool-preview-label">匹配结果</p>
-    <pre class="tool-code" data-re-output></pre>
-  </div>
-</div>`,
-    content: `<h2>这个工具做什么</h2>
-<p>正则表达式只靠阅读很难调试。这个测试器用 JavaScript 的 <code>RegExp</code> 运行示例文本，并输出每个匹配、位置和捕获分组。</p>
-<h2>怎么用</h2>
-<ol><li>输入模式，不要带两边的斜杠。</li><li>勾选需要的 flags（g、i、m、s、u）。</li><li>粘贴测试文本，点击测试。</li></ol>
-<h2>常见问题</h2>
-<details><summary>支持 lookbehind 吗？</summary><p>取决于浏览器引擎。新版 Chrome、Safari 和 Firefox 支持；很旧的浏览器可能不支持。</p></details>
-<details><summary>为什么匹配数量有限制？</summary><p>能匹配空字符串的全局正则会无限循环，所以测试器最多输出 200 个匹配，保护标签页。</p></details>`,
-  },
-  'hash-generator': {
-    title: '哈希生成器 — 在线 SHA-256、SHA-512、SHA-1 | Oh My Share',
-    description: '在浏览器中使用 Web Crypto 把文本生成 SHA-256、SHA-512 和 SHA-1 哈希。免费、本地运行、方便复制。',
-    h1: '哈希生成器',
-    lead: '把文本转换成 SHA-256、SHA-512 或 SHA-1 摘要，使用 Web Crypto 在本地计算。',
-    toolHtml: `<div class="tool-shell" data-hash-tool>
-  <div class="tool-panel">
-    <label class="tool-field"><span>文本</span><textarea data-hash-input rows="9" spellcheck="false">hello</textarea></label>
-    <label class="tool-field"><span>算法</span><select data-hash-algo><option value="SHA-256">SHA-256</option><option value="SHA-512">SHA-512</option><option value="SHA-1">SHA-1</option></select></label>
-    <div class="tool-actions">
-      <button type="button" class="btn btn-primary" data-hash-run>生成哈希</button>
-      <button type="button" class="btn" data-hash-copy>复制哈希</button>
-    </div>
-    <p class="tool-status" data-hash-status role="status" aria-live="polite"></p>
-  </div>
-  <div class="tool-preview">
-    <p class="tool-preview-label">十六进制摘要</p>
-    <pre class="tool-code" data-hash-output></pre>
-    <p class="tools-note">哈希是单向指纹，不是加密。SHA-1 仅保留用于兼容旧校验。</p>
-  </div>
-</div>`,
-    content: `<h2>这个工具做什么</h2>
-<p>加密哈希把任意输入变成固定长度的指纹。SHA-256 是校验和与签名的常见默认值；SHA-512 生成更长摘要；SHA-1 只用于兼容旧系统。</p>
-<h2>怎么用</h2>
-<ol><li>输入或粘贴要计算指纹的文本。</li><li>选择算法。</li><li>复制十六进制摘要。</li></ol>
-<h2>常见问题</h2>
-<details><summary>哈希是加密吗？</summary><p>不是。哈希是单向的，无法解密回原文；需要恢复内容时请使用加密。</p></details>
-<details><summary>支持 MD5 吗？</summary><p>不支持。Web Crypto 不提供 MD5，新项目应优先使用 SHA-256。</p></details>`,
-  },
-  'uuid-generator': {
-    title: 'UUID 生成器 — 免费在线随机 UUID v4 | Oh My Share',
-    description: '在浏览器中生成一个或多个随机 UUID v4，复制全部或单个标识符。免费、无需注册。',
-    h1: 'UUID 生成器',
-    lead: '批量生成随机 UUID v4 标识符，并按每行一个复制。',
-    toolHtml: `<div class="tool-shell" data-uuid-tool>
-  <div class="tool-panel">
-    <label class="tool-field"><span>生成数量</span><input data-uuid-count type="number" min="1" max="100" value="5"></label>
-    <div class="tool-actions">
-      <button type="button" class="btn btn-primary" data-uuid-run>生成</button>
-      <button type="button" class="btn" data-uuid-copy>复制全部</button>
-    </div>
-    <p class="tool-status" data-uuid-status role="status" aria-live="polite"></p>
-  </div>
-  <div class="tool-preview">
-    <p class="tool-preview-label">UUID 列表</p>
-    <pre class="tool-code" data-uuid-output></pre>
-  </div>
-</div>`,
-    content: `<h2>这个工具做什么</h2>
-<p>UUID v4 是 128 位随机标识符，适合用作数据库键、请求 ID 和文件名。这个生成器使用浏览器加密随机源，一次最多生成 100 个。</p>
-<h2>怎么用</h2>
-<ol><li>设置需要的数量。</li><li>点击生成。</li><li>复制列表，每行一个 UUID。</li></ol>
-<h2>常见问题</h2>
-<details><summary>这些 UUID 是随机的吗？</summary><p>是。浏览器支持时使用 <code>crypto.randomUUID()</code>；否则使用 Web Crypto 随机源并设置 v4 版本位。</p></details>
-<details><summary>能当密钥用吗？</summary><p>UUID 是标识符，不是密码或 API Token。安全性依赖不可预测性时，请使用专用的密钥生成器。</p></details>`,
-  },
-  'url-encoder': {
-    title: 'URL 编解码 — 免费在线 | Oh My Share',
-    description: '在浏览器中把文本进行 URL 百分号编码，或把已编码的 URL 组件解码回可读文本，支持中文。',
-    h1: 'URL 编解码',
-    lead: '把文本编码后放进 URL 查询或路径，或把百分号编码的组件解码回可读文本。',
-    toolHtml: `<div class="tool-shell" data-url-tool>
-  <div class="tool-panel">
-    <label class="tool-field"><span>输入</span><textarea data-url-input rows="10" spellcheck="false">https://example.com/search?q=hello world&lang=中文</textarea></label>
-    <div class="tool-actions">
-      <button type="button" class="btn btn-primary" data-url-encode>编码</button>
-      <button type="button" class="btn" data-url-decode>解码</button>
-      <button type="button" class="btn" data-url-copy>复制结果</button>
-    </div>
-    <p class="tool-status" data-url-status role="status" aria-live="polite"></p>
-  </div>
-  <div class="tool-preview">
-    <p class="tool-preview-label">结果</p>
-    <pre class="tool-code" data-url-output></pre>
-  </div>
-</div>`,
-    content: `<h2>这个工具做什么</h2>
-<p>URL 会保留空格、& 和非 ASCII 字符等特殊字符。百分号编码把文本转换成可以安全放进查询值或路径段的格式。本工具使用 JavaScript 的 <code>encodeURIComponent</code> 和 <code>decodeURIComponent</code>。</p>
-<h2>怎么用</h2>
-<ol><li>粘贴文本或 URL 组件。</li><li>点击编码进行转义，或点击解码读取百分号编码。</li><li>复制结果。</li></ol>
-<h2>常见问题</h2>
-<details><summary>应该编码整个 URL 吗？</summary><p>不要。请分别编码每个查询值；编码整个 URL 会把 <code>://</code> 也转义掉。这个工具用于要插入的那一段。</p></details>
-<details><summary>为什么解码失败？</summary><p>百分号后面缺少合法十六进制位，例如单独的 <code>%</code> 或 <code>%ZZ</code>，都会导致解码失败。</p></details>`,
-  },
-  'jwt-decoder': {
-    title: 'JWT 解码 — 在线查看 Header 与 Payload | Oh My Share',
-    description: '在浏览器中解码 JWT 的 header 和 payload，查看声明和过期时间。不验证签名，也不会把 token 上传到服务器。',
-    h1: 'JWT 解码',
-    lead: '粘贴 JSON Web Token，查看 header、payload 和过期时间。不会上传；不验证签名。',
-    toolHtml: `<div class="tool-shell" data-jwt-tool>
-  <div class="tool-panel">
-    <label class="tool-field"><span>JWT</span><textarea data-jwt-input rows="8" spellcheck="false" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."></textarea></label>
-    <div class="tool-actions">
-      <button type="button" class="btn btn-primary" data-jwt-run>解码</button>
-      <button type="button" class="btn" data-jwt-copy>复制 JSON</button>
-    </div>
-    <p class="tool-status" data-jwt-status role="status" aria-live="polite"></p>
-  </div>
-  <div class="tool-preview">
-    <p class="tool-preview-label">解码结果</p>
-    <pre class="tool-code" data-jwt-output></pre>
-    <p class="tools-note">解码不等于验证。签名未经服务端验证前，不要信任 token 里的任何声明。</p>
-  </div>
-</div>`,
-    content: `<h2>这个工具做什么</h2>
-<p>JWT 由点分隔的三部分组成：header、payload 和 signature。这个工具对前两部分做 Base64URL 解码，方便查看算法、声明和过期时间。</p>
-<h2>怎么用</h2>
-<ol><li>把 JWT 粘贴到输入框。</li><li>点击解码查看 header 和 payload。</li><li>如果存在 <code>exp</code> 声明，会显示过期时间以及是否已过期。</li></ol>
-<h2>常见问题</h2>
-<details><summary>会验证签名吗？</summary><p>不会，只做解码。信任声明之前，请在服务端验证签名和声明。</p></details>
-<details><summary>粘贴生产 token 安全吗？</summary><p>解码在浏览器本地完成，不会发送到服务器。但仍应把真实 token 当作密钥，避免粘贴进不可信工具。</p></details>`,
-  },
-
+const MARKUP = {
+  'json-formatter': jsonMarkup,
+  'regex-tester': regexMarkup,
+  'jwt-decoder': jwtMarkup,
+  'base64-encoder': base64Markup,
 };
 
 function getToolCopy(slug, lang) {
   const base = TOOLS[slug];
   if (!base) return null;
-  return lang === 'zh' && TOOLS_ZH[slug]
-    ? { ...base, ...TOOLS_ZH[slug] }
-    : base;
+  return lang === 'zh' && TOOLS_ZH[slug] ? { ...base, ...TOOLS_ZH[slug] } : base;
 }
 
 function renderRelated(slug, lang) {
@@ -1022,33 +635,6 @@ function renderRelated(slug, lang) {
     .map((tool) => `<a href="/tools/${tool.slug}">${lang === 'zh' ? tool.nameZh : tool.name}</a>`)
     .join('\n      ');
 }
-
-const INDEX_COPY = {
-  en: {
-    title: 'Free Developer & Text Tools | Oh My Share',
-    description: 'JSON formatter, Base64 encoder, Unix timestamp converter, regex tester, hash generator, UUID, URL encoder, JWT decoder and Markdown to HTML. Free in your browser.',
-    kicker: 'Browser utilities',
-    h1: 'Small tools that finish the job.',
-    lead: 'Fast, private, browser-only utilities for developers and writers. No signup, no upload; copy the result and go.',
-    note: 'No account is required. All processing stays in your browser; nothing is sent to a server.',
-    cta: 'Open tool →',
-    breadcrumb: 'Tools',
-    schemaName: 'Free developer and text tools',
-    schemaDescription: 'Browser-based utilities for JSON, encoding, time, regular expressions, hashing, identifiers and Markdown.',
-  },
-  zh: {
-    title: '免费开发者与文本工具 | Oh My Share',
-    description: 'JSON 格式化、Base64 编解码、Unix 时间戳转换、正则测试、哈希生成、UUID、URL 编解码、JWT 解码和 Markdown 转 HTML。浏览器本地运行，免费。',
-    kicker: '浏览器工具',
-    h1: '能把事情做完的小工具。',
-    lead: '给开发者和写作者的快速、隐私、纯浏览器工具。无需注册、无需上传，复制结果就能用。',
-    note: '不需要账号。所有处理都在浏览器本地完成，不会发送到服务器。',
-    cta: '打开工具 →',
-    breadcrumb: '工具',
-    schemaName: '免费开发者与文本工具',
-    schemaDescription: '用于 JSON、编码、时间、正则、哈希、标识符和 Markdown 的浏览器本地工具。',
-  },
-};;
 
 function renderToolsIndex(request, viewer, lang) {
   const langKey = lang === 'zh' ? 'zh' : 'en';
@@ -1059,12 +645,14 @@ function renderToolsIndex(request, viewer, lang) {
     '/tools',
     `<a class="lang-switch" href="/tools?lang=${altLang}">${altLang === 'zh' ? '中文' : 'EN'}</a>${accountActionHtml(I18N[langKey], viewer)}`
   );
-  const cards = TOOL_LIST.map((tool) => `<a class="tool-card" href="/tools/${tool.slug}">
-    <span class="tool-card-kicker">${langKey === 'zh' ? tool.kickerZh : tool.kicker}</span>
+  const cards = TOOL_LIST.map((tool, index) => `<a class="tool-card" href="/tools/${tool.slug}">
+    <div class="tool-card-top"><span class="tool-card-kicker">${langKey === 'zh' ? tool.kickerZh : tool.kicker}</span><span class="tool-card-index">0${index + 1}</span></div>
     <h2>${langKey === 'zh' ? tool.nameZh : tool.name}</h2>
     <p>${langKey === 'zh' ? tool.descZh : tool.desc}</p>
+    <ul class="tool-card-features">${(langKey === 'zh' ? tool.featuresZh : tool.features).map((feature) => `<li><span class="tool-card-check" aria-hidden="true">✓</span><span>${feature}</span></li>`).join('')}</ul>
     <span class="tool-card-cta">${copy.cta}</span>
   </a>`).join('\n  ');
+  const trust = copy.trust.map((item) => `<span>${item}</span>`).join('');
   const html = renderDocument({
     lang: langKey,
     title: copy.title,
@@ -1078,6 +666,12 @@ function renderToolsIndex(request, viewer, lang) {
       name: copy.schemaName,
       description: copy.schemaDescription,
       url: `${BASE_URL}/tools`,
+      hasPart: TOOL_LIST.map((tool) => ({
+        '@type': 'WebApplication',
+        name: langKey === 'zh' ? tool.nameZh : tool.name,
+        url: `${BASE_URL}/tools/${tool.slug}`,
+        applicationCategory: 'DeveloperApplication',
+      })),
       isPartOf: { '@type': 'WebSite', name: 'Oh My Share', url: BASE_URL },
     },
     og: true,
@@ -1089,6 +683,7 @@ function renderToolsIndex(request, viewer, lang) {
     <p class="tools-kicker">${copy.kicker}</p>
     <h1 class="tools-title">${copy.h1}</h1>
     <p class="tools-lead">${copy.lead}</p>
+    <div class="tools-trust">${trust}</div>
   </header>
   <div class="tools-grid">
   ${cards}
@@ -1117,6 +712,7 @@ export async function handleToolPage(request, env, slug) {
     });
   }
   const tool = getToolCopy(slug, lang);
+  const zh = lang === 'zh';
   const canonical = `${BASE_URL}/tools/${slug}`;
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -1144,7 +740,6 @@ export async function handleToolPage(request, env, slug) {
       acceptedAnswer: { '@type': 'Answer', text: match[2].replace(/<[^>]+>/g, '') },
     }));
   }
-  const zh = lang === 'zh';
   const altLang = zh ? 'en' : 'zh';
   const nav = renderNav(
     lang,
@@ -1165,11 +760,11 @@ export async function handleToolPage(request, env, slug) {
     nav,
     body: `<main class="tools-main">
   <header class="tools-hero">
-    <p class="tools-kicker">${zh ? '免费浏览器工具' : 'Free browser tool'}</p>
+    <p class="tools-kicker">${zh ? '免费浏览器工作台' : 'Free browser workbench'}</p>
     <h1 class="tools-title">${tool.h1}</h1>
     <p class="tools-lead">${tool.lead}</p>
   </header>
-  ${tool.toolHtml}
+  ${MARKUP[slug](zh)}
   <p class="tools-note">${zh ? '使用这个工具不需要账号。所有内容都在浏览器本地处理；只有想保存链接、发布到广场或领取自定义链接时才需要登录。' : 'No account is required to use this tool. Everything runs locally in your browser; sign in only when you want to keep links, publish to the gallery or claim a custom URL.'}</p>
   <div class="tools-content">
     ${tool.content}
@@ -1189,7 +784,7 @@ export async function handleToolPage(request, env, slug) {
     </nav>
   </div>
 </main>`,
-    scripts: [baseTool.script],
+    scripts: [TOOLS_CLIENT_SCRIPT],
   });
   return new Response(html, {
     headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=300, stale-while-revalidate=600', Vary: 'Accept-Language, Cookie' },

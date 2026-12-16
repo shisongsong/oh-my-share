@@ -201,15 +201,10 @@ export async function handleSitemap(env) {
     // Long-form guides (how-to / scenario queries)
     { loc: `${BASE_URL}/templates`, priority: '0.8', changefreq: 'monthly' },
     { loc: `${BASE_URL}/tools`, priority: '0.9', changefreq: 'weekly' },
-    { loc: `${BASE_URL}/tools/markdown-to-html`, priority: '0.8', changefreq: 'monthly' },
     { loc: `${BASE_URL}/tools/json-formatter`, priority: '0.8', changefreq: 'monthly' },
-    { loc: `${BASE_URL}/tools/base64-encoder`, priority: '0.8', changefreq: 'monthly' },
-    { loc: `${BASE_URL}/tools/unix-timestamp-converter`, priority: '0.8', changefreq: 'monthly' },
     { loc: `${BASE_URL}/tools/regex-tester`, priority: '0.8', changefreq: 'monthly' },
-    { loc: `${BASE_URL}/tools/hash-generator`, priority: '0.8', changefreq: 'monthly' },
-    { loc: `${BASE_URL}/tools/uuid-generator`, priority: '0.8', changefreq: 'monthly' },
-    { loc: `${BASE_URL}/tools/url-encoder`, priority: '0.8', changefreq: 'monthly' },
     { loc: `${BASE_URL}/tools/jwt-decoder`, priority: '0.8', changefreq: 'monthly' },
+    { loc: `${BASE_URL}/tools/base64-encoder`, priority: '0.8', changefreq: 'monthly' },
     { loc: `${BASE_URL}/guides`, priority: '0.7', changefreq: 'monthly' },
     ...listGuides().map((guide) => ({
       loc: `${BASE_URL}/guides/${guide.slug}`,

@@ -70,3 +70,9 @@ If there was a bug or a rework loop, add one line to this document or to the aff
 - Do not auto-hide reported content; queue it for human review.
 - Never claim traffic from badge requests, crawler HTML, or raw Cloudflare requests as human growth.
 - Templates are AI-prompt starters, not a "design something yourself" editor flow.
+
+## Tool rework record
+
+- Symptom: the first `/tools` release shipped nine thin textarea-and-button pages; the user rejected them as backward and not worth returning to.
+- Root cause: page count was treated as progress, and tool acceptance stopped at "page returns 200 and function works on the sample" instead of benchmarking workflow depth, feedback, error recovery, keyboard/mobile use and trust.
+- Rule: every `/tools` workbench must meet `docs/tools-standards.md` (one complete job, live recoverable errors, workflow depth, safety limits, local-first copy, keyboard/mobile verification). Retire weak tools with 301s to `/tools`; never pad the hub with commodity wrappers.

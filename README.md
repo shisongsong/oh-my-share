@@ -21,7 +21,7 @@ Paste code (or drag in a `.html` file) at **[openanthropic.com](https://openanth
 - **Creator workspace** — `/dashboard` lists works, views, 7-day views, filtering and bulk actions
 - **Template library** — `/templates` provides three distinct art directions plus copy-ready AI prompts
 - **Custom link slugs** — signed-in accounts with active benefits can claim a readable slug such as `/view/my-report`; claimed slugs stay reserved
-- **Browser tools** — `/tools` collects local utilities: JSON formatter, Base64, Unix timestamp, regex tester, hash generator, UUID, URL encoder, JWT decoder and Markdown to HTML
+- **Browser workbenches** — `/tools` hosts four local tools built for repeated work: JSON Workbench, Regex Workbench, JWT Inspector and Base64 Studio
 - **Abuse review** — reports and scanner hits go to the admin queue for review instead of automatic takedown
 - **Referrer-Policy + sandboxed rendering** — shared pages are served with `no-referrer` and a sandbox CSP so they can't touch your session
 

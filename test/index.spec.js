@@ -1248,18 +1248,19 @@ describe("Oh My Share worker", () => {
 		expect(xml).toContain("https://openanthropic.com/feed.xml");
 	});
 
-	it("serves the standalone tools and redirects retired ones", async () => {
-		const slugs = [
-			"json-formatter", "base64-encoder", "unix-timestamp-converter", "regex-tester",
-			"hash-generator", "uuid-generator", "url-encoder", "jwt-decoder", "markdown-to-html",
-		];
+	it("serves the four flagship workbenches and redirects retired tools", async () => {
+		const slugs = ["json-formatter", "regex-tester", "jwt-decoder", "base64-encoder"];
 		const index = await fetchWorker(new Request("http://example.com/tools"));
 		expect(index.status).toBe(200);
 		const indexHtml = await index.text();
 		for (const slug of slugs) expect(indexHtml).toContain(`href="/tools/${slug}"`);
-		expect(indexHtml).not.toContain("/tools/open-graph-preview");
-		expect(indexHtml).not.toContain("/tools/utm-builder");
-		expect(indexHtml).not.toContain("/tools/color-contrast-checker");
+		expect(indexHtml).toContain("JSON Workbench");
+		expect(indexHtml).toContain("Regex Workbench");
+		expect(indexHtml).toContain("JWT Inspector");
+		expect(indexHtml).toContain("Base64 Studio");
+		for (const old of ["unix-timestamp-converter", "hash-generator", "uuid-generator", "url-encoder", "markdown-to-html"]) {
+			expect(indexHtml).not.toContain(`/tools/${old}`);
+		}
 
 		for (const slug of slugs) {
 			const page = await fetchWorker(new Request(`http://example.com/tools/${slug}`));
@@ -1268,6 +1269,7 @@ describe("Oh My Share worker", () => {
 			expect(html).toContain(`rel="canonical" href="https://openanthropic.com/tools/${slug}"`);
 			expect(html).toContain('"@type":"WebApplication"');
 			expect(html).toContain("No account is required");
+			expect(html).toContain(`data-tool-root data-tool="${{ "json-formatter": "json", "regex-tester": "regex", "jwt-decoder": "jwt", "base64-encoder": "base64" }[slug]}"`);
 			expect(html).toContain('href="/?utm_source=tools');
 		}
 
@@ -1275,6 +1277,11 @@ describe("Oh My Share worker", () => {
 			["/tools/open-graph-preview", "/html-viewer"],
 			["/tools/utm-builder", "/tools"],
 			["/tools/color-contrast-checker", "/tools"],
+			["/tools/unix-timestamp-converter", "/tools"],
+			["/tools/hash-generator", "/tools"],
+			["/tools/uuid-generator", "/tools"],
+			["/tools/url-encoder", "/tools"],
+			["/tools/markdown-to-html", "/tools"],
 		]) {
 			const redirect = await fetchWorker(new Request(`http://example.com${oldPath}`));
 			expect(redirect.status).toBe(301);
@@ -1284,16 +1291,18 @@ describe("Oh My Share worker", () => {
 		const missing = await fetchWorker(new Request("http://example.com/tools/not-a-tool"));
 		expect(missing.status).toBe(404);
 		const sitemap = await (await fetchWorker(new Request("http://example.com/sitemap.xml"))).text();
-		expect(sitemap).toContain("https://openanthropic.com/tools/json-formatter");
+		for (const slug of slugs) expect(sitemap).toContain(`https://openanthropic.com/tools/${slug}`);
 		expect(sitemap).toContain("https://openanthropic.com/tools?lang=zh");
-		expect(sitemap).not.toContain("https://openanthropic.com/tools/open-graph-preview");
-		const zhPage = await fetchWorker(new Request("http://example.com/tools/json-formatter?lang=zh"));
+		for (const old of ["markdown-to-html", "unix-timestamp-converter", "hash-generator", "uuid-generator", "url-encoder"]) {
+			expect(sitemap).not.toContain(`https://openanthropic.com/tools/${old}`);
+		}
+		const zhPage = await fetchWorker(new Request("http://example.com/tools/jwt-decoder?lang=zh"));
 		expect(zhPage.status).toBe(200);
 		const zhHtml = await zhPage.text();
-		expect(zhHtml).toContain("JSON 格式化");
-		expect(zhHtml).toContain('rel="canonical" href="https://openanthropic.com/tools/json-formatter?lang=zh"');
-		expect(zhHtml).toContain('hreflang="zh" href="https://openanthropic.com/tools/json-formatter?lang=zh"');
-		expect(zhHtml).toContain('href="/tools/json-formatter?lang=en"');
+		expect(zhHtml).toContain("JWT 检查器");
+		expect(zhHtml).toContain('rel="canonical" href="https://openanthropic.com/tools/jwt-decoder?lang=zh"');
+		expect(zhHtml).toContain('hreflang="zh" href="https://openanthropic.com/tools/jwt-decoder?lang=zh"');
+		expect(zhHtml).toContain('href="/tools/jwt-decoder?lang=en"');
 	});
 
 	it("keeps llms.txt, sitemap and og tags consistent", async () => {

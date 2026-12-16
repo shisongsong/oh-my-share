@@ -85,6 +85,12 @@ const LEGACY_REDIRECTS = {
   '/tools/open-graph-preview': '/html-viewer',
   '/tools/utm-builder': '/tools',
   '/tools/color-contrast-checker': '/tools',
+  '/tools/unix-timestamp-converter': '/tools',
+  '/tools/hash-generator': '/tools',
+  '/tools/uuid-generator': '/tools',
+  '/tools/url-encoder': '/tools',
+  '/tools/markdown-to-html': '/tools',
+  '/tools/url-encode-decode': '/tools',
 };
 
 const ICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">

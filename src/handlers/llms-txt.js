@@ -61,7 +61,7 @@ curl -F "file=@page.html" ${origin}/api/upload
 
 - [Home](${origin}/): Main app — paste HTML, get a link
 - [Guides](${origin}/guides): How-to articles — sharing HTML files online, publishing AI-generated pages, sharing reports and portfolios
-- [Tools](${origin}/tools): Browser-only utilities — JSON formatter, Base64, Unix timestamp, regex tester, hash generator, UUID, URL encoder, JWT decoder and Markdown to HTML
+- [Tools](${origin}/tools): Browser-only workbenches — JSON Workbench, Regex Workbench, JWT Inspector and Base64 Studio
 - [Templates](${origin}/templates): Three page directions with copy-ready AI customization prompts
 - [Product demo](${origin}/demo): Animated walkthrough of the sharing flow
 - [CORS proxy](${origin}/corsproxy): Free browser CORS relay — get an API key in the console, docs, limits and interactive playground
@@ -153,7 +153,7 @@ ${origin}/guides collects step-by-step articles (bilingual, zh and en): sharing 
 
 ## Publishing tools
 
-${origin}/tools collects free browser-only utilities: JSON formatter, Base64, Unix timestamp converter, regex tester, hash generator, UUID generator, URL encoder, JWT decoder and Markdown to HTML. No account is required to use them.
+${origin}/tools hosts four free browser-only workbenches: JSON Workbench (validation, errors, tree), Regex Workbench (live highlights, groups, replace, timeout protection), JWT Inspector (claims, expiry, local HS/RS/PS/ES verification) and Base64 Studio (text, files, images, Data URIs). No account is required; all processing stays in the browser.
 
 ## Community features
 

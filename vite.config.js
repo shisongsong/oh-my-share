@@ -4,14 +4,12 @@ export default defineConfig({
   build: {
     outDir: 'public',
     lib: {
-      entry: 'src/ui/client.js',
-      formats: ['es'],
-      fileName: () => 'app.js',
-    },
-    rollupOptions: {
-      output: {
-        entryFileNames: 'app.js',
+      entry: {
+        app: 'src/ui/client.js',
+        'tools-app': 'src/ui/tools-app.js',
       },
+      formats: ['es'],
+      fileName: (_format, entryName) => `${entryName}.js`,
     },
     minify: true,
     sourcemap: false,
