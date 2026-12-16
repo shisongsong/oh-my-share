@@ -205,6 +205,8 @@ export async function handleSitemap(env) {
     { loc: `${BASE_URL}/tools/regex-tester`, priority: '0.8', changefreq: 'monthly' },
     { loc: `${BASE_URL}/tools/jwt-decoder`, priority: '0.8', changefreq: 'monthly' },
     { loc: `${BASE_URL}/tools/base64-encoder`, priority: '0.8', changefreq: 'monthly' },
+    { loc: `${BASE_URL}/tools/diff-checker`, priority: '0.8', changefreq: 'monthly' },
+    { loc: `${BASE_URL}/tools/cron-generator`, priority: '0.8', changefreq: 'monthly' },
     { loc: `${BASE_URL}/guides`, priority: '0.7', changefreq: 'monthly' },
     ...listGuides().map((guide) => ({
       loc: `${BASE_URL}/guides/${guide.slug}`,

@@ -31,3 +31,9 @@ A tool ships only if all of these are true:
 - Regex Workbench — live JS regex matching, highlighted text, numbered/named groups, replace preview, reference, JS snippet, worker timeout.
 - JWT Inspector — decode, claims/time checks, local HS/RS/PS/ES verification with secret encodings, PEM/JWK/JWKS, security warnings.
 - Base64 Studio — text encode/decode, files/images, Data URI preview/copy, URL-safe and wrapping, binary decode-to-file.
+- Diff Checker — live side-by-side/unified diff, word-level highlights, ignore rules, file upload/drop and patch export.
+- Cron Workbench — 5-field validation/explanation, presets, next 8 runs in local time/UTC, OR-rule warning.
+
+## Operating cadence
+
+Ideas are researched, scored and queued in `docs/tool-ideas.json`; the daily loop and optimization thresholds are in `docs/tool-ideas.md`. Metrics are anonymous per-tool counters (`tool_events`) plus browser-shaped page views; the admin dashboard and `npm run tools:metrics` show visits, bot hits, uses, copies, downloads, verifies, uploads and uses/visits.

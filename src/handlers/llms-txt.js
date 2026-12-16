@@ -61,7 +61,7 @@ curl -F "file=@page.html" ${origin}/api/upload
 
 - [Home](${origin}/): Main app — paste HTML, get a link
 - [Guides](${origin}/guides): How-to articles — sharing HTML files online, publishing AI-generated pages, sharing reports and portfolios
-- [Tools](${origin}/tools): Browser-only workbenches — JSON Workbench, Regex Workbench, JWT Inspector and Base64 Studio
+- [Tools](${origin}/tools): Browser-only workbenches — JSON Workbench, Regex Workbench, JWT Inspector, Base64 Studio, Diff Checker and Cron Workbench
 - [Templates](${origin}/templates): Three page directions with copy-ready AI customization prompts
 - [Product demo](${origin}/demo): Animated walkthrough of the sharing flow
 - [CORS proxy](${origin}/corsproxy): Free browser CORS relay — get an API key in the console, docs, limits and interactive playground
@@ -153,7 +153,7 @@ ${origin}/guides collects step-by-step articles (bilingual, zh and en): sharing 
 
 ## Publishing tools
 
-${origin}/tools hosts four free browser-only workbenches: JSON Workbench (validation, errors, tree), Regex Workbench (live highlights, groups, replace, timeout protection), JWT Inspector (claims, expiry, local HS/RS/PS/ES verification) and Base64 Studio (text, files, images, Data URIs). No account is required; all processing stays in the browser.
+${origin}/tools hosts free browser-only workbenches: JSON Workbench (validation, errors, tree), Regex Workbench (live highlights, groups, replace, timeout protection), JWT Inspector (claims, expiry, local HS/RS/PS/ES verification), Base64 Studio (text, files, images, Data URIs), Diff Checker (side-by-side/unified text and file diff with patch export) and Cron Workbench (5-field cron explanation, presets and next runs in local time or UTC). No account is required; all processing stays in the browser.
 
 ## Community features
 

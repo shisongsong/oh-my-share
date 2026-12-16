@@ -176,3 +176,27 @@ export function decodeBase64(text) {
   for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
   return bytes;
 }
+
+const TRACK_TOOL_SLUGS = {
+  json: 'json-formatter',
+  regex: 'regex-tester',
+  jwt: 'jwt-decoder',
+  base64: 'base64-encoder',
+  diff: 'diff-checker',
+  cron: 'cron-generator',
+};
+
+export function trackTool(root, event) {
+  try {
+    const tool = TRACK_TOOL_SLUGS[root?.dataset?.tool] || root?.dataset?.toolSlug || root?.dataset?.tool;
+    if (!tool) return;
+    const payload = JSON.stringify({ tool, event });
+    if (navigator.sendBeacon) {
+      const ok = navigator.sendBeacon('/api/tool-event', new Blob([payload], { type: 'application/json' }));
+      if (ok) return;
+    }
+    fetch('/api/tool-event', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: payload, keepalive: true }).catch(() => {});
+  } catch {
+    // analytics must never affect the tool
+  }
+}

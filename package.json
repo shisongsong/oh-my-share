@@ -18,7 +18,9 @@
     "deploy": "npm run build && wrangler deploy && node scripts/indexnow.js",
     "dev": "wrangler dev",
     "start": "wrangler dev",
-    "test": "vitest"
+    "test": "vitest",
+    "tools:daily": "node scripts/tool-daily.js",
+    "tools:metrics": "node scripts/tool-metrics.js"
   },
   "devDependencies": {
     "@cloudflare/vitest-plugin": "^1.0.0",

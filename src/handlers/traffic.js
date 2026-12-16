@@ -1,3 +1,7 @@
+import { TOOL_LIST } from './tools-content.js';
+
+const TOOL_PATHS = new Set(TOOL_LIST.map((tool) => `/tools/${tool.slug}`));
+
 const BOT_PATTERN = /bot|crawl|spider|slurp|spider|preview|monitor|scan|check|curl|wget|python-requests|axios|node-fetch|headless|lighthouse|pingdom|uptime|feed|validator/i;
 
 // Search-engine crawlers worth counting separately: their hit rate tells us
@@ -64,6 +68,7 @@ const ROUTE_BUCKETS = [
 ];
 
 export function normalizePath(pathname) {
+  if (pathname === '/tools' || TOOL_PATHS.has(pathname)) return pathname;
   if (TRACKED_PATHS.has(pathname)) return pathname;
   if (pathname.startsWith('/guides/')) {
     const slug = pathname.slice('/guides/'.length);

@@ -42,7 +42,29 @@ export const TOOL_LIST = [
     descZh: '编解码 UTF-8 文本、文件、图片和 Data URI，支持 URL-safe 输出与二进制文件还原。',
     features: ['Live text encode/decode with Unicode', 'Files + images, preview and Data URI', 'URL-safe, 76-char lines, decode to file'],
     featuresZh: ['实时文本编解码，支持中文和 emoji', '文件与图片，预览和 Data URI', 'URL-safe、76 字符换行、解码回文件'],
+  },  {
+    slug: 'diff-checker',
+    kicker: 'Compare',
+    kickerZh: '对比',
+    name: 'Diff Checker',
+    nameZh: '文本对比',
+    desc: 'Compare two texts or files live with side-by-side and unified views, word-level highlights, ignore rules and patch export.',
+    descZh: '实时对比两段文本或文件，支持并排/统一视图、词级高亮、忽略规则和补丁导出。',
+    features: ['Side-by-side + unified live diff', 'Word-level highlights and ignore options', 'File upload/drop, swap, copy/download patch'],
+    featuresZh: ['并排与统一视图实时对比', '词级高亮与忽略空白/大小写', '文件上传/拖放、交换、复制/下载补丁'],
   },
+  {
+    slug: 'cron-generator',
+    kicker: 'Time',
+    kickerZh: '时间',
+    name: 'Cron Workbench',
+    nameZh: 'Cron 工作台',
+    desc: 'Explain, validate and build 5-field cron expressions with presets, next run times, timezone selection and OR-rule warnings.',
+    descZh: '解释、校验和生成 5 字段 cron 表达式，提供预设、下次运行时间、时区选择和 OR 规则提醒。',
+    features: ['Plain-language schedule explanation', 'Next 8 runs in local time or UTC', 'Presets, named ranges, field breakdown, copy'],
+    featuresZh: ['自然语言解释表达式含义', '本地时间或 UTC 的下 8 次运行时间', '预设、命名范围、字段拆解、一键复制'],
+  },
+
 ];
 
 export const TOOLS = {
@@ -135,7 +157,51 @@ export const TOOLS = {
 <details><summary>Is Base64 encryption?</summary><p>No. It is a reversible encoding; anyone can decode it. Use encryption when content must stay private.</p></details>
 <details><summary>Why does text decoding say the bytes are not UTF-8?</summary><p>The Base64 may represent an image, PDF or other binary file. Switch to File &amp; image mode and use the “Decode Base64 or Data URI to a file” section.</p></details>
 <details><summary>Can I decode URL-safe Base64?</summary><p>Yes. Decoding accepts both standard and URL-safe alphabets, with or without padding, and ignores whitespace.</p></details>`,
+  },  'diff-checker': {
+    category: 'DeveloperApplication',
+    title: 'Diff Checker — Compare Text & Files Live in Your Browser | Oh My Share',
+    description: 'Compare two texts or files live with side-by-side and unified diff, word-level highlighting, ignore whitespace/case, file upload and patch export. Runs locally.',
+    h1: 'Diff Checker',
+    lead: 'Paste or drop two versions to see exactly what changed — side-by-side or unified, with word-level highlights and a copyable patch.',
+    content: `<h2>What this diff checker does</h2>
+<p>It compares two blocks of text line by line and shows additions, deletions and modifications as you type. Changed lines are paired and compared word by word, so a single edited value stands out instead of repainting the whole line.</p>
+<h2>Built for real comparisons</h2>
+<ul>
+  <li><strong>Two views</strong> — side-by-side for reading two versions together, unified for a compact git-style stream; mobile defaults to unified.</li>
+  <li><strong>Precise results</strong> — line numbers on both sides, word-level delete/insert marks, and options to ignore whitespace or letter case.</li>
+  <li><strong>Practical inputs and outputs</strong> — upload or drag files (up to 2 MB and 5,000 lines per side), swap sides, copy a unified patch or download a <code>.patch</code> file.</li>
+  <li><strong>Keyboard ready</strong> — <code>Cmd/Ctrl+Enter</code> compares immediately and <code>Cmd/Ctrl+S</code> downloads the patch.</li>
+</ul>
+<h2>Private by default</h2>
+<p>Comparison happens entirely in your browser. Text and files are never uploaded or stored; only anonymous usage counters are sent when you interact with the tool. Very large dissimilar inputs automatically fall back to a coarser line match instead of freezing the tab.</p>
+<h2>FAQ</h2>
+<details><summary>Does it upload my text or files?</summary><p>No. The diff runs locally in the tab. File uploads are read through the browser File API and never sent to a server.</p></details>
+<details><summary>What do the ignore options do?</summary><p>Ignore whitespace treats lines that differ only by collapsed or surrounding spaces/tabs as equal. Ignore case compares letters without regard to uppercase/lowercase. The original text is still displayed in the diff.</p></details>
+<details><summary>Is this the same as git diff?</summary><p>The comparison algorithm is line-based like git diff and the exported patch uses unified diff format with context lines. It is intended for reviewing and sharing changes, not as a replacement for testing <code>git apply</code> on binary files.</p></details>`,
   },
+  'cron-generator': {
+    category: 'DeveloperApplication',
+    title: 'Cron Workbench — Cron Expression Generator & Next Run Times | Oh My Share',
+    description: 'Explain, validate and build standard 5-field cron expressions with presets, plain-language meaning, next 8 run times in local time or UTC, and timezone-aware preview.',
+    h1: 'Cron Workbench',
+    lead: 'Write or pick a cron schedule, read it in plain language and check the next eight run times before you save it.',
+    content: `<h2>What this cron workbench does</h2>
+<p>It parses standard five-field Unix cron expressions (<code>minute hour day-of-month month weekday</code>), explains what they mean, and calculates the next eight run times in your local timezone or UTC. Invalid fields are called out by name with the allowed range.</p>
+<h2>Workflow</h2>
+<ul>
+  <li><strong>Start from a preset or type your own</strong> — every 5 minutes, hourly, daily, weekdays at 09:00, monthly, yearly and more; edit any field directly.</li>
+  <li><strong>See the meaning</strong> — field cards break the expression into minute, hour, day, month and weekday; click any card to select it in the input.</li>
+  <li><strong>Check real dates</strong> — next eight runs with weekday and relative time; switch between local timezone and UTC.</li>
+  <li><strong>Understand the gotchas</strong> — named months/weekdays, ranges, lists and steps (<code>*/15</code>, <code>1-5</code>) are supported, and the page explicitly warns when day-of-month and weekday both use cron's OR rule.</li>
+</ul>
+<h2>Supported syntax and limits</h2>
+<p>Supported: standard 5-field expressions, <code>@hourly</code>/<code>@daily</code>/<code>@weekly</code>/<code>@monthly</code>/<code>@yearly</code>, names (<code>JAN</code>–<code>DEC</code>, <code>SUN</code>–<code>SAT</code>), lists, ranges, steps and day-of-week <code>0</code>/<code>7</code> as Sunday. Not supported: Quartz 6/7-field seconds/year expressions, <code>L</code>, <code>W</code>, <code>#</code>, and <code>CRON_TZ</code> directives. Always confirm timezone and dialect in your target scheduler.</p>
+<h2>FAQ</h2>
+<details><summary>Which timezone are the next runs shown in?</summary><p>Choose local browser timezone or UTC with the timezone selector. The selected zone is shown next to the results; cron itself does not store a timezone, so your server or scheduler setting decides when it actually runs.</p></details>
+<details><summary>Why does 0 0 1 * 1 run on Mondays too?</summary><p>In standard cron, when both day-of-month and weekday are restricted, a job runs if <em>either</em> field matches (OR, not AND). The tool highlights this rule; use a single restricted field if you need an exact date.</p></details>
+<details><summary>Does it run my job?</summary><p>No. It only validates and previews the schedule locally in your browser. It sends no schedule or command anywhere.</p></details>`,
+  },
+
 };
 
 export const TOOLS_ZH = {
@@ -225,34 +291,76 @@ export const TOOLS_ZH = {
 <details><summary>Base64 是加密吗？</summary><p>不是。它是可逆编码，任何人都能解码。需要保密的内容请使用加密。</p></details>
 <details><summary>为什么文本解码提示不是 UTF-8？</summary><p>这段 Base64 可能代表图片、PDF 或其他二进制文件。请切换到「文件与图片」模式，使用「Base64 或 Data URI 解码为文件」。</p></details>
 <details><summary>能解码 URL-safe Base64 吗？</summary><p>可以。解码同时支持标准和 URL-safe 字符表，有无填充均可，并会忽略空白字符。</p></details>`,
+  },  'diff-checker': {
+    title: '文本对比工具 — 在线实时 Diff Checker | Oh My Share',
+    description: '实时对比两段文本或文件，支持并排与统一视图、词级高亮、忽略空白/大小写、文件上传和补丁导出，全部在浏览器本地完成。',
+    h1: '文本对比',
+    lead: '粘贴或拖入两个版本，立即看到每一处改动——支持并排或统一视图、词级高亮和可复制补丁。',
+    content: `<h2>这个文本对比工具做什么</h2>
+<p>逐行比较两段文本，实时显示新增、删除和修改。修改的行会进一步做词级对比，只改了一个值也能一眼看出来，而不是整行标红。</p>
+<h2>为真实对比场景设计</h2>
+<ul>
+  <li><strong>两种视图</strong> — 并排查看两个版本，或统一视图紧凑阅读；手机端默认统一视图。</li>
+  <li><strong>精确结果</strong> — 两侧行号、词级删除/新增标记，可选忽略空白和大小写。</li>
+  <li><strong>实用输入输出</strong> — 上传或拖入文件（每侧最大 2 MB / 5,000 行）、交换左右、复制统一补丁或下载 <code>.patch</code>。</li>
+  <li><strong>键盘操作</strong> — <code>Cmd/Ctrl+Enter</code> 立即对比，<code>Cmd/Ctrl+S</code> 下载补丁。</li>
+</ul>
+<h2>默认本地处理</h2>
+<p>对比完全在浏览器中完成，文本和文件不会上传或保存；只有你与工具交互时会发送匿名使用计数。极大且完全不同的输入会自动退化为较粗的行匹配，避免页面卡死。</p>
+<h2>常见问题</h2>
+<details><summary>会上传我的文本或文件吗？</summary><p>不会。对比在当前标签页本地完成，文件通过浏览器 File API 读取，不会发送到服务器。</p></details>
+<details><summary>忽略选项具体做什么？</summary><p>忽略空白会把仅因空白/缩进不同的行视为相同；忽略大小写不区分字母大小写。对比结果仍显示原始文本。</p></details>
+<details><summary>和 git diff 一样吗？</summary><p>对比算法同样基于行，导出的补丁使用带上下文行的 unified diff 格式，适合审阅和分享改动，但不替代对二进制文件执行 <code>git apply</code> 的验证。</p></details>`,
   },
+  'cron-generator': {
+    title: 'Cron 工作台 — Cron 表达式生成与下次运行时间 | Oh My Share',
+    description: '解释、校验和生成标准 5 字段 cron 表达式：预设、自然语言含义、本地时间或 UTC 的下 8 次运行时间，并提醒 OR 规则等陷阱。',
+    h1: 'Cron 工作台',
+    lead: '输入或选择 cron 计划，用自然语言理解含义，并在保存前检查接下来 8 次运行时间。',
+    content: `<h2>这个 Cron 工作台做什么</h2>
+<p>解析标准 5 字段 Unix cron 表达式（<code>分钟 小时 日 月 星期</code>），解释其含义，并计算本地时区或 UTC 下接下来 8 次运行时间。无效字段会按字段名报错并提示合法范围。</p>
+<h2>使用流程</h2>
+<ul>
+  <li><strong>从预设开始或直接输入</strong> — 每 5 分钟、每小时、每天、工作日 09:00、每月、每年等；每个字段都可直接编辑。</li>
+  <li><strong>看懂含义</strong> — 字段卡片拆解分钟、小时、日、月、星期；点击卡片可在输入框中选中对应字段。</li>
+  <li><strong>核对真实时间</strong> — 接下来 8 次运行时间、星期和相对时间；可切换本地时区与 UTC。</li>
+  <li><strong>理解陷阱</strong> — 支持月份/星期名称、范围、列表和步长（<code>*/15</code>、<code>1-5</code>），当「日」和「星期」都受限时明确提示 cron 的 OR 规则。</li>
+</ul>
+<h2>支持语法与限制</h2>
+<p>支持标准 5 字段表达式、<code>@hourly</code>/<code>@daily</code>/<code>@weekly</code>/<code>@monthly</code>/<code>@yearly</code>、名称（<code>JAN</code>–<code>DEC</code>、<code>SUN</code>–<code>SAT</code>）、列表、范围、步长，以及星期 <code>0</code>/<code>7</code> 表示周日。不支持 Quartz 6/7 字段秒/年表达式、<code>L</code>、<code>W</code>、<code>#</code> 和 <code>CRON_TZ</code> 指令。请始终在目标调度器中确认时区和语法方言。</p>
+<h2>常见问题</h2>
+<details><summary>下次运行时间用哪个时区？</summary><p>可以通过时区选择器切换本地浏览器时区或 UTC，选中的时区会显示在结果旁。cron 本身不保存时区，实际运行时间由服务器或调度器设置决定。</p></details>
+<details><summary>为什么 0 0 1 * 1 在周一也会运行？</summary><p>在标准 cron 中，当日和星期同时受限时，满足任一条件就会运行（OR 而不是 AND）。工具会突出提示这一点；需要精确日期时请只限制其中一个字段。</p></details>
+<details><summary>它会运行任务吗？</summary><p>不会。它只在浏览器本地校验和预览时间表，不会把计划或命令发送到任何地方。</p></details>`,
+  },
+
 };
 
 export const INDEX_COPY = {
   en: {
-    title: 'Developer Workbenches — JSON, Regex, JWT, Base64 | Oh My Share',
-    description: 'Four focused browser tools built for real work: JSON Workbench, Regex Workbench, JWT Inspector and Base64 Studio. Local processing, keyboard ready, no signup.',
+    title: 'Developer Workbenches — Browser Tools for Real Work | Oh My Share',
+    description: 'Browser workbenches built for real work: JSON, regex, JWT, Base64, text diff and cron. Local processing, keyboard ready, no signup.',
     kicker: 'Browser workbenches',
-    h1: 'Four focused tools. Built for real work.',
-    lead: 'No sign-up, no upload, no clutter. Each workbench runs entirely in your browser and is built for the job you repeat every day — format JSON, debug regex, inspect JWTs and handle Base64.',
+    h1: 'Focused tools. Built for real work.',
+    lead: 'No sign-up, no upload, no clutter. Each workbench runs entirely in your browser and is built for the task you repeat — format JSON, debug regex, inspect JWTs, handle Base64, compare versions and check cron schedules.',
     note: 'No account is required. Input, tokens and keys stay in your browser; nothing is sent to our servers.',
     cta: 'Open workbench →',
     breadcrumb: 'Tools',
     trust: ['100% browser-local', 'Keyboard ready', 'Works on mobile', 'No sign-up'],
     schemaName: 'Developer workbenches by Oh My Share',
-    schemaDescription: 'Browser-only JSON, regex, JWT and Base64 workbenches with local processing.',
+    schemaDescription: 'Browser-only developer workbenches with local processing.',
   },
   zh: {
-    title: '开发者工作台 — JSON、正则、JWT、Base64 | Oh My Share',
-    description: '四个为真实工作打造的浏览器工具：JSON 工作台、正则工作台、JWT 检查器和 Base64 工作室。本地处理、支持键盘、无需注册。',
+    title: '开发者工作台 — 为真实工作打造的浏览器工具 | Oh My Share',
+    description: '为真实工作打造的浏览器工作台：JSON、正则、JWT、Base64、文本对比和 Cron。本地处理、支持键盘、无需注册。',
     kicker: '浏览器工作台',
-    h1: '四个主力工具，为真正的工作而生。',
-    lead: '无需注册、无需上传、没有杂项。每个工作台都完全在浏览器中运行，针对你每天重复的任务打造——格式化 JSON、调试正则、检查 JWT、处理 Base64。',
+    h1: '主力工具，为真正的工作而生。',
+    lead: '无需注册、无需上传、没有杂项。每个工作台都完全在浏览器中运行，针对重复任务打造——格式化 JSON、调试正则、检查 JWT、处理 Base64、对比文本版本、校验 Cron 计划。',
     note: '不需要账号。输入内容、token 和密钥都留在浏览器中，不会发送到我们的服务器。',
     cta: '打开工作台 →',
     breadcrumb: '工具',
     trust: ['100% 浏览器本地', '支持键盘操作', '适配手机', '无需注册'],
     schemaName: 'Oh My Share 开发者工作台',
-    schemaDescription: '浏览器本地运行的 JSON、正则、JWT 和 Base64 工作台。',
+    schemaDescription: '浏览器本地运行的开发者工作台。',
   },
 };

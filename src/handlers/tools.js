@@ -282,11 +282,77 @@ pre.tw-output { overflow: auto; pointer-events: auto; }
 .tw-b64-decode-box .tw-b64-area { height: 110px; margin-bottom: 8px; }
 .tw-b64-decode-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; color: var(--tw-muted); font-size: 11.5px; }
 
+.dw-inputs { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1px; background: var(--tw-border); }
+.dw-pane { display: flex; flex-direction: column; min-width: 0; background: var(--tw-panel); }
+.dw-pane.is-dragging { box-shadow: inset 0 0 0 2px var(--tw-accent); }
+.dw-editor { display: grid; grid-template-columns: 42px minmax(0, 1fr); height: clamp(190px, 26vh, 250px); overflow: hidden; background: var(--tw-code); font: 12.5px/1.65 var(--font-mono); }
+.dw-gutter { overflow: hidden; padding: 11px 7px 11px 0; border-right: 1px solid rgba(243,236,223,.06); color: #5f584d; text-align: right; user-select: none; }
+.dw-gutter > div { will-change: transform; }
+.dw-gutter span { display: block; height: 20.625px; line-height: 20.625px; font-size: 10.5px; }
+.dw-editor textarea { width: 100%; height: 100%; padding: 11px 12px; border: 0; outline: none; resize: none; overflow: auto; background: transparent; color: #e9e1d3; font: inherit; line-height: inherit; white-space: pre; tab-size: 2; }
+.dw-result-wrap { position: relative; border-top: 1px solid var(--tw-border); background: var(--tw-code); }
+.dw-result { height: clamp(300px, 44vh, 520px); overflow: auto; background: var(--tw-code); font: 12.5px/1.7 var(--font-mono); }
+.dw-result-wrap > .tw-empty { position: absolute; inset: 0; }
+.dw-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); border-bottom: 1px solid rgba(243,236,223,.04); }
+.dw-cell { display: grid; grid-template-columns: 40px minmax(0, 1fr); min-width: 0; }
+.dw-cell + .dw-cell { border-left: 1px solid var(--tw-border); }
+.dw-ln { padding: 1px 6px 1px 0; background: rgba(0,0,0,.16); color: #5f584d; text-align: right; font-size: 10.5px; user-select: none; }
+.dw-code { padding: 1px 10px; white-space: pre-wrap; overflow-wrap: anywhere; color: #cfc8bb; }
+.dw-old .dw-code.dw-del { background: rgba(240,139,118,.11); color: #ffd3c7; }
+.dw-new .dw-code.dw-ins { background: rgba(156,186,150,.11); color: #d5e7cf; }
+.dw-cell.is-empty { background: rgba(243,236,223,.025); }
+.dw-word-del { border-radius: 2px; background: rgba(240,139,118,.35); color: #fff0ea; }
+.dw-word-ins { border-radius: 2px; background: rgba(156,186,150,.35); color: #f1f8ee; }
+.dw-unified { display: flex; flex-direction: column; }
+.dw-line { display: grid; grid-template-columns: 40px 20px minmax(0, 1fr); }
+.dw-line .dw-ln { padding-right: 7px; }
+.dw-sign { color: var(--tw-dim); text-align: center; user-select: none; }
+.dw-line code { padding: 1px 10px 1px 0; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; color: #cfc8bb; }
+.dw-line-del { background: rgba(240,139,118,.1); }
+.dw-line-del .dw-sign { color: #f0a090; }
+.dw-line-del code { color: #ffd3c7; }
+.dw-line-ins { background: rgba(156,186,150,.1); }
+.dw-line-ins .dw-sign { color: #a9c9a1; }
+.dw-line-ins code { color: #d5e7cf; }
+
+.cw-input-row { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 14px; padding: 13px 16px; background: var(--tw-panel); border-bottom: 1px solid var(--tw-border); }
+.cw-expr-wrap { flex: 1 1 320px; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 13px; border: 1px solid var(--tw-border); border-radius: 10px; background: var(--tw-code); }
+.cw-expr-wrap:focus-within { border-color: var(--tw-accent); box-shadow: 0 0 0 2px rgba(209,138,100,.18); }
+.cw-expr-label { color: var(--tw-accent); font: 700 10px var(--font-mono); letter-spacing: .09em; text-transform: uppercase; }
+.cw-expr { flex: 1; min-width: 0; padding: 9px 0; border: 0; outline: none; background: transparent; color: var(--tw-ink); font: 700 16px/1.4 var(--font-mono); letter-spacing: .05em; }
+.cw-fields { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; padding: 12px 16px; background: #15130f; border-bottom: 1px solid var(--tw-border); }
+.cw-field { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; padding: 9px 10px; border: 1px solid var(--tw-border); border-radius: 9px; background: var(--tw-panel); color: var(--tw-muted); text-align: left; cursor: pointer; }
+.cw-field:hover { border-color: rgba(209,138,100,.45); background: rgba(209,138,100,.06); }
+.cw-field:focus-visible { outline: 2px solid var(--tw-accent); outline-offset: 2px; }
+.cw-field.is-error { border-color: rgba(240,139,118,.65); background: rgba(240,139,118,.1); }
+.cw-field-label { color: var(--tw-dim); font: 700 9.5px var(--font-sans); letter-spacing: .07em; text-transform: uppercase; }
+.cw-field code { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #e7a882; font: 700 13px var(--font-mono); }
+.cw-field-range { color: var(--tw-dim); font: 500 9.5px var(--font-mono); }
+.cw-grid { display: grid; grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr); gap: 1px; background: var(--tw-border); }
+.cw-card { display: flex; flex-direction: column; min-width: 0; background: var(--tw-panel); }
+.cw-card-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 9px 12px; border-bottom: 1px solid var(--tw-border); background: #1b1814; }
+.cw-card-body { padding: 14px 16px 16px; }
+.cw-desc { margin: 0; color: var(--tw-ink); font: 600 16px/1.55 var(--font-display); letter-spacing: -.01em; }
+.cw-desc.is-muted { color: var(--tw-muted); font-family: var(--font-sans); font-size: 13px; font-weight: 500; }
+.cw-note { margin: 10px 0 0; color: #e6c68c; font-size: 11.5px; line-height: 1.55; }
+.cw-legend { display: flex; flex-wrap: wrap; gap: 6px 13px; margin-top: 14px; color: var(--tw-muted); font-size: 10.5px; }
+.cw-legend code { color: #e7a882; font-family: var(--font-mono); }
+.cw-runs-wrap { position: relative; min-height: 280px; padding: 8px 12px 12px; }
+.cw-runs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.cw-run { display: flex; align-items: baseline; gap: 10px; padding: 8px 2px; border-bottom: 1px solid rgba(243,236,223,.07); font: 12.5px var(--font-mono); }
+.cw-run:last-child { border-bottom: 0; }
+.cw-run-idx { flex: 0 0 18px; width: 18px; color: var(--tw-dim); font: 700 10px var(--font-mono); }
+.cw-run time { flex: 1; min-width: 0; color: var(--tw-ink); }
+.cw-weekday { margin-left: 4px; color: var(--tw-muted); font: 500 11px var(--font-sans); }
+.cw-rel { color: var(--tw-sage); font: 500 10.5px var(--font-sans); white-space: nowrap; }
+
 @media (max-width: 900px) {
   .tw-split, .tw-jwt-layout { grid-template-columns: 1fr; }
   .tw-code { height: 340px; }
   .tw-tree-wrap { height: 380px; }
   .tw-re-editor, .tw-pane-re-result > [data-re-panel] { height: 340px; }
+  .dw-inputs { grid-template-columns: 1fr; }
+  .cw-grid { grid-template-columns: 1fr; }
 }
 @media (max-width: 640px) {
   .tools-main { padding-left: var(--space-4); padding-right: var(--space-4); }
@@ -310,6 +376,12 @@ pre.tw-output { overflow: auto; pointer-events: auto; }
   .tw-tree-wrap { height: 320px; }
   .tw-re-editor, .tw-pane-re-result > [data-re-panel] { height: 280px; }
   .tw-b64-area { height: 260px; }
+  .dw-editor { height: 190px; }
+  .dw-result { height: 360px; }
+  .dw-result.dw-split .dw-row { min-width: 620px; }
+  .cw-input-row { padding: 12px; }
+  .cw-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 10px 12px; }
+  .cw-runs-wrap { min-height: 180px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .tw-workbench *, .tools-grid * { transition: none !important; animation: none !important; }
@@ -334,7 +406,7 @@ function jsonMarkup(zh) {
   <div class="tw-bar">
     <div class="tw-brand"><span class="tw-brand-mark" aria-hidden="true">{ }</span><div><strong>${zh ? 'JSON 工作台' : 'JSON Workbench'}</strong><span>${zh ? '校验 · 格式化 · 浏览' : 'Validate · format · explore'}</span></div></div>
     <div class="tw-bar-actions">
-      <button type="button" class="tw-btn" data-json-upload-btn>${zh ? '上传文件' : 'Upload'}</button>
+      <button type="button" class="tw-btn" data-json-upload-btn data-track="upload">${zh ? '上传文件' : 'Upload'}</button>
       <input type="file" accept=".json,.txt,.log,application/json,text/plain" data-json-file hidden>
       <button type="button" class="tw-btn" data-json-sample>${zh ? '示例' : 'Sample'}</button>
       <button type="button" class="tw-btn tw-btn-ghost" data-json-clear>${zh ? '清空' : 'Clear'}</button>
@@ -370,8 +442,8 @@ function jsonMarkup(zh) {
           <button type="button" class="tw-seg-btn" data-json-view="tree" role="tab" aria-selected="false">${zh ? '树视图' : 'Tree'}</button>
         </div>
         <span class="tw-spacer"></span>
-        <button type="button" class="tw-mini-btn" data-json-copy>${zh ? '复制' : 'Copy'}</button>
-        <button type="button" class="tw-mini-btn" data-json-download>${zh ? '下载' : 'Download'}</button>
+        <button type="button" class="tw-mini-btn" data-json-copy data-track="copy">${zh ? '复制' : 'Copy'}</button>
+        <button type="button" class="tw-mini-btn" data-json-download data-track="download">${zh ? '下载' : 'Download'}</button>
       </div>
       <div class="tw-code tw-output-code" data-json-code-view>
         <div class="tw-gutter"><div class="tw-gutter-inner" data-json-out-gutter aria-hidden="true"></div></div>
@@ -442,7 +514,7 @@ function regexMarkup(zh) {
       <span class="tw-re-slash" aria-hidden="true">/</span>
     </div>
     <div class="tw-flags" role="group" aria-label="${esc(zh ? '正则 flags' : 'Regex flags')}">${flagButtons}</div>
-    <button type="button" class="tw-btn" data-re-copy-code>${zh ? '复制 JS' : 'Copy JS'}</button>
+    <button type="button" class="tw-btn" data-re-copy-code data-track="copy">${zh ? '复制 JS' : 'Copy JS'}</button>
   </div>
   <div class="tw-alert" data-re-alert role="alert" hidden><span class="tw-alert-icon" aria-hidden="true">!</span><span data-re-alert-text></span></div>
   <div class="tw-split tw-split-re">
@@ -461,7 +533,7 @@ function regexMarkup(zh) {
           <button type="button" class="tw-seg-btn" data-re-tab="reference" role="tab" aria-selected="false">${zh ? '参考' : 'Reference'}</button>
         </div>
         <span class="tw-spacer"></span>
-        <button type="button" class="tw-mini-btn" data-re-copy-matches>${zh ? '复制 JSON' : 'Copy JSON'}</button>
+        <button type="button" class="tw-mini-btn" data-re-copy-matches data-track="copy">${zh ? '复制 JSON' : 'Copy JSON'}</button>
       </div>
       <div class="tw-re-panel" data-re-panel="matches">
         <div class="tw-re-summary" data-re-summary>${zh ? '0 个匹配' : '0 matches'}</div>
@@ -469,7 +541,7 @@ function regexMarkup(zh) {
         <div class="tw-empty tw-empty-inline" data-re-matches-empty>${zh ? '没有匹配，调整模式或测试文本。' : 'No matches — adjust the pattern or test string.'}</div>
       </div>
       <div class="tw-re-panel" data-re-panel="replace" hidden>
-        <div class="tw-replace-box"><input class="tw-input-sm" data-re-replacement type="text" value="${esc(replacement)}" spellcheck="false" autocomplete="off" aria-label="${esc(zh ? '替换文本' : 'Replacement text')}" placeholder="${esc(zh ? '替换为… 支持 $1、$<name>、$&、$$' : 'Replace with… supports $1, $<name>, $&, $$')}"><button type="button" class="tw-btn" data-re-copy-replace>${zh ? '复制' : 'Copy'}</button></div>
+        <div class="tw-replace-box"><input class="tw-input-sm" data-re-replacement type="text" value="${esc(replacement)}" spellcheck="false" autocomplete="off" aria-label="${esc(zh ? '替换文本' : 'Replacement text')}" placeholder="${esc(zh ? '替换为… 支持 $1、$<name>、$&、$$' : 'Replace with… supports $1, $<name>, $&, $$')}"><button type="button" class="tw-btn" data-re-copy-replace data-track="copy">${zh ? '复制' : 'Copy'}</button></div>
         <pre class="tw-replace-output" data-re-replace-output></pre>
         <div class="tw-empty" data-re-replace-empty>${zh ? '替换后的文本会显示在这里' : 'Replaced text appears here.'}</div>
       </div>
@@ -510,7 +582,7 @@ function jwtMarkup(zh) {
   <div class="tw-jwt-layout">
     <div class="tw-jwt-col">
       <section class="tw-card">
-        <div class="tw-card-head"><span class="tw-card-title">Header</span><span class="tw-badge" data-jwt-alg-badge></span><span class="tw-spacer"></span><button type="button" class="tw-mini-btn" data-jwt-copy-header>${zh ? '复制' : 'Copy'}</button></div>
+        <div class="tw-card-head"><span class="tw-card-title">Header</span><span class="tw-badge" data-jwt-alg-badge></span><span class="tw-spacer"></span><button type="button" class="tw-mini-btn" data-jwt-copy-header data-track="copy">${zh ? '复制' : 'Copy'}</button></div>
         <pre class="tw-json-code"><code data-jwt-header></code></pre>
       </section>
       <section class="tw-card">
@@ -519,7 +591,7 @@ function jwtMarkup(zh) {
             <button type="button" class="tw-seg-btn is-active" data-jwt-payload-tab="claims" role="tab" aria-selected="true">${zh ? '声明' : 'Claims'}</button>
             <button type="button" class="tw-seg-btn" data-jwt-payload-tab="json" role="tab" aria-selected="false">JSON</button>
           </div>
-          <span class="tw-spacer"></span><button type="button" class="tw-mini-btn" data-jwt-copy-payload>${zh ? '复制' : 'Copy'}</button>
+          <span class="tw-spacer"></span><button type="button" class="tw-mini-btn" data-jwt-copy-payload data-track="copy">${zh ? '复制' : 'Copy'}</button>
         </div>
         <div data-jwt-payload-panel="claims"><div class="tw-claims" data-jwt-claims></div><div class="tw-empty tw-empty-inline" data-jwt-claims-empty>${zh ? '粘贴 JWT 查看声明' : 'Paste a JWT to inspect its claims'}</div></div>
         <div data-jwt-payload-panel="json" hidden><pre class="tw-json-code"><code data-jwt-payload></code></pre></div>
@@ -536,11 +608,11 @@ function jwtMarkup(zh) {
           <p class="tw-verify-note" data-jwt-verify-note></p>
           <label class="tw-field" data-jwt-key-field><span data-jwt-key-label>${zh ? '密钥' : 'Key'}</span><textarea class="tw-key-input" data-jwt-key rows="4" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off"></textarea></label>
           <label class="tw-field tw-field-inline" data-jwt-enc-wrap><span>${zh ? '密钥编码' : 'Secret encoding'}</span><select class="tw-select" data-jwt-secret-encoding><option value="utf8">${zh ? 'UTF-8 文本' : 'UTF-8 text'}</option><option value="base64">Base64</option><option value="base64url">Base64URL</option></select></label>
-          <div class="tw-verify-actions"><button type="button" class="tw-btn tw-btn-primary" data-jwt-verify>${zh ? '验证签名' : 'Verify signature'}</button></div>
+          <div class="tw-verify-actions"><button type="button" class="tw-btn tw-btn-primary" data-jwt-verify data-track="verify">${zh ? '验证签名' : 'Verify signature'}</button></div>
           <div class="tw-verify-result" data-jwt-verify-result hidden role="status"></div>
         </div>
       </section>
-      <div class="tw-card-actions"><button type="button" class="tw-btn" data-jwt-copy-decode>${zh ? '复制解码 JSON' : 'Copy decoded JSON'}</button><button type="button" class="tw-btn" data-jwt-download>${zh ? '下载 .json' : 'Download .json'}</button></div>
+      <div class="tw-card-actions"><button type="button" class="tw-btn" data-jwt-copy-decode data-track="copy">${zh ? '复制解码 JSON' : 'Copy decoded JSON'}</button><button type="button" class="tw-btn" data-jwt-download data-track="download">${zh ? '下载 .json' : 'Download .json'}</button></div>
     </div>
   </div>
   <div class="tw-statusbar">
@@ -579,13 +651,13 @@ function base64Markup(zh) {
         <div class="tw-b64-body"><textarea class="tw-b64-area" data-b64-input spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" aria-label="${esc(zh ? '输入' : 'Input')}">Hello, Oh My Share! 你好 👋</textarea></div>
       </section>
       <section class="tw-pane">
-        <div class="tw-pane-head"><span class="tw-pane-title" data-b64-output-title>Base64 ${zh ? '输出' : 'output'}</span><span class="tw-pane-meta" data-b64-output-meta></span><span class="tw-spacer"></span><button type="button" class="tw-mini-btn" data-b64-copy>${zh ? '复制' : 'Copy'}</button><button type="button" class="tw-mini-btn" data-b64-download>${zh ? '下载' : 'Download'}</button></div>
+        <div class="tw-pane-head"><span class="tw-pane-title" data-b64-output-title>Base64 ${zh ? '输出' : 'output'}</span><span class="tw-pane-meta" data-b64-output-meta></span><span class="tw-spacer"></span><button type="button" class="tw-mini-btn" data-b64-copy data-track="copy">${zh ? '复制' : 'Copy'}</button><button type="button" class="tw-mini-btn" data-b64-download data-track="download">${zh ? '下载' : 'Download'}</button></div>
         <div class="tw-b64-body"><textarea class="tw-b64-area" data-b64-output spellcheck="false" readonly aria-label="${esc(zh ? 'Base64 输出' : 'Base64 output')}" placeholder="${esc(zh ? 'Base64 会显示在这里' : 'Base64 appears here')}"></textarea></div>
       </section>
     </div>
   </div>
   <div class="tw-b64-file-panel" data-b64-file-panel hidden>
-    <div class="tw-drop" data-b64-drop role="button" tabindex="0" aria-label="${esc(zh ? '选择要编码的文件' : 'Choose a file to encode')}">
+    <div class="tw-drop" data-b64-drop data-track="upload" role="button" tabindex="0" aria-label="${esc(zh ? '选择要编码的文件' : 'Choose a file to encode')}">
       <span class="tw-drop-icon" aria-hidden="true">⇧</span>
       <strong>${zh ? '拖入文件，或点击选择' : 'Drop a file here, or click to browse'}</strong>
       <span>${zh ? '把任意文件编码为 Base64 或 Data URI · 最大 20 MB' : 'Encode any file as Base64 or a Data URI · up to 20 MB'}</span>
@@ -596,16 +668,16 @@ function base64Markup(zh) {
       <div class="tw-b64-file-head">
         <div class="tw-b64-thumb" data-b64-thumb></div>
         <div class="tw-b64-file-meta"><strong data-b64-file-name></strong><span data-b64-file-type></span></div>
-        <button type="button" class="tw-mini-btn" data-b64-copy-file>${zh ? '复制 Base64' : 'Copy Base64'}</button>
-        <button type="button" class="tw-mini-btn" data-b64-copy-uri>${zh ? '复制 Data URI' : 'Copy Data URI'}</button>
-        <button type="button" class="tw-mini-btn" data-b64-download-file>${zh ? '下载 .txt' : 'Download .txt'}</button>
+        <button type="button" class="tw-mini-btn" data-b64-copy-file data-track="copy">${zh ? '复制 Base64' : 'Copy Base64'}</button>
+        <button type="button" class="tw-mini-btn" data-b64-copy-uri data-track="copy">${zh ? '复制 Data URI' : 'Copy Data URI'}</button>
+        <button type="button" class="tw-mini-btn" data-b64-download-file data-track="download">${zh ? '下载 .txt' : 'Download .txt'}</button>
       </div>
       <textarea class="tw-b64-area" data-b64-file-output spellcheck="false" readonly aria-label="${esc(zh ? '文件 Base64 输出' : 'File Base64 output')}"></textarea>
     </div>
     <details class="tw-b64-decode-box">
       <summary>${zh ? '把 Base64 或 Data URI 解码为文件' : 'Decode Base64 or Data URI to a file'}</summary>
       <textarea class="tw-b64-area" data-b64-decode-input spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" placeholder="${esc(zh ? 'data:image/png;base64,… 或原始 Base64' : 'data:image/png;base64,… or raw Base64')}"></textarea>
-      <div class="tw-b64-decode-actions"><button type="button" class="tw-btn tw-btn-primary" data-b64-decode-file>${zh ? '解码并下载' : 'Decode & download'}</button><span data-b64-decode-result role="status"></span></div>
+      <div class="tw-b64-decode-actions"><button type="button" class="tw-btn tw-btn-primary" data-b64-decode-file data-track="download">${zh ? '解码并下载' : 'Decode & download'}</button><span data-b64-decode-result role="status"></span></div>
     </details>
   </div>
   <div class="tw-statusbar">
@@ -616,11 +688,110 @@ function base64Markup(zh) {
 </div>`;
 }
 
+function diffMarkup(zh) {
+  const a = 'service: oh-my-share\nversion: 1.5.0\nregion: auto\nfeatures:\n  - paste-html\n  - custom-slugs\n  - gallery\nlimits:\n  anonymous_ttl_days: 7\n  max_upload_mb: 2\ntimeout_seconds: 30\nretry: 2';
+  const b = 'service: oh-my-share\nversion: 1.6.0\nregion: auto\nfeatures:\n  - paste-html\n  - custom-slugs\n  - gallery\n  - tools-workbench\nlimits:\n  anonymous_ttl_days: 7\n  max_upload_mb: 2\ntimeout_seconds: 45\nretry: 3\nrelease_channel: stable';
+  return `<div class="tw-workbench" data-tool-root data-tool="diff">
+  <div class="tw-bar">
+    <div class="tw-brand"><span class="tw-brand-mark" aria-hidden="true">≠</span><div><strong>${zh ? '文本对比' : 'Diff Checker'}</strong><span>${zh ? '实时对比 · 词级高亮 · 补丁' : 'Live compare · word highlights · patch'}</span></div></div>
+    <div class="tw-bar-actions">
+      <button type="button" class="tw-btn" data-dw-sample>${zh ? '示例' : 'Sample'}</button>
+      <button type="button" class="tw-btn" data-dw-swap>${zh ? '交换 ⇄' : 'Swap ⇄'}</button>
+      <button type="button" class="tw-btn tw-btn-ghost" data-dw-clear>${zh ? '清空' : 'Clear'}</button>
+    </div>
+  </div>
+  <div class="tw-toolbar">
+    <div class="tw-seg" role="group" aria-label="${esc(zh ? '对比视图' : 'Diff view')}">
+      <button type="button" class="tw-seg-btn is-active" data-dw-view="split" aria-pressed="true">${zh ? '并排' : 'Split'}</button>
+      <button type="button" class="tw-seg-btn" data-dw-view="unified" aria-pressed="false">${zh ? '统一' : 'Unified'}</button>
+    </div>
+    <label class="tw-opt tw-check"><input type="checkbox" data-dw-ignore-ws> ${zh ? '忽略空白' : 'Ignore whitespace'}</label>
+    <label class="tw-opt tw-check"><input type="checkbox" data-dw-ignore-case> ${zh ? '忽略大小写' : 'Ignore case'}</label>
+    <span class="tw-spacer"></span>
+    <button type="button" class="tw-btn" data-dw-copy data-track="copy">${zh ? '复制补丁' : 'Copy patch'}</button>
+    <button type="button" class="tw-btn" data-dw-download data-track="download">${zh ? '下载 .patch' : 'Download .patch'}</button>
+  </div>
+  <div class="tw-alert" data-dw-alert role="alert" hidden><span class="tw-alert-icon" aria-hidden="true">!</span><span data-dw-alert-text></span></div>
+  <div class="dw-inputs">
+    <section class="dw-pane" data-dw-pane="a">
+      <div class="tw-pane-head"><span class="tw-pane-title">${zh ? '原版本' : 'Original'}</span><span class="tw-pane-meta" data-dw-a-meta></span><span class="tw-spacer"></span><button type="button" class="tw-mini-btn" data-dw-upload-a>${zh ? '上传' : 'Upload'}</button><input type="file" accept=".txt,.md,.log,.json,.csv,.yaml,.yml,.xml,.css,.js,.html,text/*" data-dw-file-a hidden></div>
+      <div class="dw-editor"><div class="dw-gutter"><div data-dw-a-gutter aria-hidden="true"></div></div><textarea data-dw-a spellcheck="false" wrap="off" autocomplete="off" autocapitalize="off" autocorrect="off" aria-label="${esc(zh ? '原版本' : 'Original text')}">${esc(a)}</textarea></div>
+    </section>
+    <section class="dw-pane" data-dw-pane="b">
+      <div class="tw-pane-head"><span class="tw-pane-title">${zh ? '新版本' : 'Modified'}</span><span class="tw-pane-meta" data-dw-b-meta></span><span class="tw-spacer"></span><button type="button" class="tw-mini-btn" data-dw-upload-b>${zh ? '上传' : 'Upload'}</button><input type="file" accept=".txt,.md,.log,.json,.csv,.yaml,.yml,.xml,.css,.js,.html,text/*" data-dw-file-b hidden></div>
+      <div class="dw-editor"><div class="dw-gutter"><div data-dw-b-gutter aria-hidden="true"></div></div><textarea data-dw-b spellcheck="false" wrap="off" autocomplete="off" autocapitalize="off" autocorrect="off" aria-label="${esc(zh ? '新版本' : 'Modified text')}">${esc(b)}</textarea></div>
+    </section>
+  </div>
+  <div class="dw-result-wrap">
+    <div class="dw-result" data-dw-result tabindex="0" aria-label="${esc(zh ? '对比结果' : 'Diff result')}"></div>
+    <div class="tw-empty" data-dw-empty>${zh ? '粘贴两个版本或载入示例开始对比。' : 'Paste two versions or load the sample to compare.'}</div>
+  </div>
+  <div class="tw-statusbar">
+    <div class="tw-status" data-dw-status><span class="tw-dot" aria-hidden="true"></span><span data-dw-status-text>${zh ? '就绪' : 'Ready'}</span></div>
+    <div class="tw-stats" data-dw-stats></div>
+    <span class="tw-local">${zh ? '仅本地处理' : 'Local only'}</span>
+  </div>
+</div>`;
+}
+
+function cronMarkup(zh) {
+  const presets = [
+    ['*/5 * * * *', zh ? '每 5 分钟' : 'Every 5 minutes'],
+    ['0 * * * *', zh ? '每小时整点' : 'Every hour'],
+    ['0 0 * * *', zh ? '每天 00:00' : 'Daily at 00:00'],
+    ['0 9 * * 1-5', zh ? '工作日 09:00' : 'Weekdays at 09:00'],
+    ['30 8 * * 1', zh ? '每周一 08:30' : 'Mondays at 08:30'],
+    ['0 0 1 * *', zh ? '每月 1 日' : '1st of the month'],
+    ['0 0 * * 0', zh ? '每周日 00:00' : 'Sundays at 00:00'],
+    ['0 */2 * * *', zh ? '每 2 小时' : 'Every 2 hours'],
+    ['0 0 1 1 *', zh ? '每年 1 月 1 日' : 'Yearly on Jan 1'],
+    ['@daily', '@daily'],
+  ];
+  const options = presets.map(([value, label]) => `<option value="${esc(value)}">${esc(label)}</option>`).join('');
+  return `<div class="tw-workbench" data-tool-root data-tool="cron">
+  <div class="tw-bar">
+    <div class="tw-brand"><span class="tw-brand-mark" aria-hidden="true">5f</span><div><strong>${zh ? 'Cron 工作台' : 'Cron Workbench'}</strong><span>${zh ? '校验 · 解释 · 下次运行' : 'Validate · explain · next runs'}</span></div></div>
+    <div class="tw-bar-actions">
+      <select class="tw-select" data-cw-preset aria-label="${esc(zh ? '选择预设' : 'Choose a preset')}"><option value="">${zh ? '选择预设…' : 'Choose a preset…'}</option>${options}</select>
+      <button type="button" class="tw-btn tw-btn-ghost" data-cw-clear>${zh ? '清空' : 'Clear'}</button>
+    </div>
+  </div>
+  <div class="cw-input-row">
+    <div class="cw-expr-wrap"><span class="cw-expr-label">cron</span><input class="cw-expr" data-cw-input type="text" value="*/5 * * * *" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" aria-label="${esc(zh ? 'Cron 表达式' : 'Cron expression')}" placeholder="*/5 * * * *"></div>
+    <label class="tw-opt">${zh ? '时区' : 'Timezone'} <select class="tw-select" data-cw-timezone><option value="local">${zh ? '本地时间' : 'Local time'}</option><option value="utc">UTC</option></select></label>
+    <button type="button" class="tw-btn tw-btn-primary" data-cw-copy data-track="copy">${zh ? '复制表达式' : 'Copy expression'}</button>
+  </div>
+  <div class="tw-alert" data-cw-alert role="alert" hidden><span class="tw-alert-icon" aria-hidden="true">!</span><span data-cw-alert-text></span></div>
+  <div class="cw-fields" data-cw-fields></div>
+  <div class="cw-grid">
+    <section class="cw-card">
+      <div class="cw-card-head"><span class="tw-card-title">${zh ? '含义' : 'Meaning'}</span><span class="tw-badge is-muted" data-cw-zone>${zh ? '本地' : 'Local'}</span></div>
+      <div class="cw-card-body">
+        <p class="cw-desc" data-cw-desc></p>
+        <p class="cw-note" data-cw-note></p>
+        <div class="cw-legend"><span><code>*</code> ${zh ? '任意值' : 'any'}</span><span><code>*/5</code> ${zh ? '每 5 个单位' : 'every 5'}</span><span><code>1-5</code> ${zh ? '范围' : 'range'}</span><span><code>1,3,5</code> ${zh ? '列表' : 'list'}</span><span><code>MON-FRI</code> ${zh ? '名称' : 'names'}</span></div>
+      </div>
+    </section>
+    <section class="cw-card">
+      <div class="cw-card-head"><span class="tw-card-title">${zh ? '接下来运行时间' : 'Next runs'}</span><span class="tw-pane-meta" data-cw-count></span><span class="tw-spacer"></span><button type="button" class="tw-mini-btn" data-cw-copy-runs data-track="copy">${zh ? '复制时间' : 'Copy times'}</button></div>
+      <div class="cw-runs-wrap"><ol class="cw-runs" data-cw-runs></ol><div class="tw-empty tw-empty-inline" data-cw-empty>${zh ? '输入有效表达式后显示接下来 8 次运行时间。' : 'Enter a valid expression to see the next 8 runs.'}</div></div>
+    </section>
+  </div>
+  <div class="tw-statusbar">
+    <div class="tw-status" data-cw-status><span class="tw-dot" aria-hidden="true"></span><span data-cw-status-text>${zh ? '就绪' : 'Ready'}</span></div>
+    <div class="tw-stats" data-cw-stats></div>
+    <span class="tw-local">${zh ? '仅本地处理' : 'Local only'}</span>
+  </div>
+</div>`;
+}
+
 const MARKUP = {
   'json-formatter': jsonMarkup,
   'regex-tester': regexMarkup,
   'jwt-decoder': jwtMarkup,
   'base64-encoder': base64Markup,
+  'diff-checker': diffMarkup,
+  'cron-generator': cronMarkup,
 };
 
 function getToolCopy(slug, lang) {

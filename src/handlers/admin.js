@@ -7,6 +7,7 @@ import { escapeHtml } from './gallery.js';
 import { notFoundPage } from './seo.js';
 import { dismissPending, hideFile, restoreFile } from '../moderation-ops.js';
 import { loadTrafficDays, summarizeTraffic } from './traffic-stats.js';
+import { loadToolMetrics } from './tool-metrics.js';
 
 // Admin dashboard. Access is granted by the ADMIN_EMAILS secret (comma-separated,
 // case-insensitive). There is no password of its own; the only write actions are
@@ -142,6 +143,20 @@ const ADMIN_TXT = {
     trafficReadShare: '阅读/浏览器特征',
     trafficRobots: '疑似机器',
     trafficLowReadNote: '某天「阅读/浏览器特征」明显偏低（<10% 且浏览器特征≥50）时标记为疑似机器：带浏览器头的无头请求会把数字抬高，但不会真的渲染页面。',
+    toolsHeading: '工具指标',
+    toolsLead: '最近 7 天各工作台的真实访问与交互：访问来自浏览器特征请求，机器人是搜索/抓取命中；交互来自用户实际点击工具后的匿名事件，不包含输入内容、token 或文件。',
+    toolName: '工具',
+    toolViews: '访问',
+    toolBots: '爬虫命中',
+    toolUses: '使用',
+    toolCopies: '复制',
+    toolDownloads: '下载',
+    toolVerifies: '验签',
+    toolUploads: '上传',
+    toolActivation: '使用/访问',
+    toolNoData: '还没有工具事件数据。匿名事件从本次部署后开始累计。',
+    toolsNote: '「使用/访问」高说明访客打开页面后确实操作了工具；访问低但使用高可能来自直接链接。优化前先看趋势，不要把爬虫命中当成人。',
+
     badgeHeading: '徽章点击',
     badgeActivated: '用户主动点击',
     badgePrefetched: '预取/非激活',
@@ -254,6 +269,20 @@ const ADMIN_TXT = {
     trafficReadShare: 'Read/browser-shaped',
     trafficRobots: 'likely bots',
     trafficLowReadNote: 'A day is flagged as likely automated when read/browser-shaped drops below 10% with at least 50 browser-shaped requests: headless clients with browser headers inflate that bucket without rendering a page.',
+    toolsHeading: 'Tool metrics',
+    toolsLead: 'Last 7 days per workbench: visits from browser-shaped requests, bot hits, and anonymous interaction events fired when someone actually operates a tool. Input, tokens and files are never included.',
+    toolName: 'Tool',
+    toolViews: 'Visits',
+    toolBots: 'Bot hits',
+    toolUses: 'Uses',
+    toolCopies: 'Copies',
+    toolDownloads: 'Downloads',
+    toolVerifies: 'Verifies',
+    toolUploads: 'Uploads',
+    toolActivation: 'Uses/visits',
+    toolNoData: 'No tool event data yet. Anonymous events start accumulating after this deploy.',
+    toolsNote: 'High uses/visits means visitors actually operated the workbench after opening it; low visits with high uses can come from direct links. Watch trends and never count bot hits as people.',
+
     badgeHeading: 'Badge clicks',
     badgeActivated: 'User-activated',
     badgePrefetched: 'Prefetch/non-activated',
@@ -579,6 +608,7 @@ export async function handleAdminPage(request, env) {
     .catch(() => null);
   const trafficToday = trafficDays[trafficDays.length - 1];
   const trafficYesterday = trafficDays[trafficDays.length - 2] || trafficToday;
+  const toolMetrics = await loadToolMetrics(database, 7);
 
   const done = url.searchParams.get('done') || '';
   const flashText = {
@@ -751,6 +781,27 @@ export async function handleAdminPage(request, env) {
 </tr>`;
     });
 
+  const toolRows = toolMetrics.map((tool) => {
+    const uses = tool.use || 0;
+    const activation = tool.views ? Math.round((uses / tool.views) * 100) : 0;
+    return `<tr>
+  <td class="cell-work"><a href="/tools/${escapeHtml(tool.slug)}" rel="noopener">${escapeHtml(tool.name)}</a></td>
+  <td>${tool.views}</td>
+  <td>${tool.bots}</td>
+  <td>${uses}</td>
+  <td>${tool.copy}</td>
+  <td>${tool.download}</td>
+  <td>${tool.verify}</td>
+  <td>${tool.upload}</td>
+  <td>${activation}%</td>
+</tr>`;
+  });
+  const toolsSection = `<section class="admin-section" id="tools">
+    <h2>${escapeHtml(a.toolsHeading)}</h2>
+    <p class="admin-lead">${escapeHtml(a.toolsLead)}</p>
+    ${renderTable([a.toolName || '', a.toolViews, a.toolBots, a.toolUses, a.toolCopies, a.toolDownloads, a.toolVerifies, a.toolUploads, a.toolActivation], toolRows, a.toolNoData)}
+    <p class="admin-foot">${escapeHtml(a.toolsNote)}</p>
+  </section>`;
   const reportRows = reports.map((r) => {
     const title = r.title || r.filename || r.id;
     const hiddenState = Number(r.reported_at) > 0 ? a.reportedHidden : a.reportedVisible;
@@ -833,6 +884,7 @@ export async function handleAdminPage(request, env) {
     <p class="admin-foot">${escapeHtml(a.trafficNote)}</p>
     <p class="admin-foot">${escapeHtml(a.trafficLowReadNote)}</p>
   </section>
+  ${toolsSection}
   <section class="admin-section" id="security">
     <h2>${escapeHtml(a.securityHeading)}</h2>
     <p class="admin-lead">${escapeHtml(a.securityLead)}</p>

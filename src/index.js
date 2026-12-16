@@ -77,6 +77,7 @@ import { applySecurityHeaders, json } from './security.js';
 import { resolveLang } from './i18n.js';
 import { runDailyMonitor, sweepRecentUploads } from './handlers/monitor.js';
 import { recordPageView, recordBotHit, recordTrafficFlow } from './handlers/traffic.js';
+import { handleToolEvent } from './handlers/tool-events.js';
 
 const LEGACY_REDIRECTS = {
   '/share-ai-generated-html': '/guides/share-ai-generated-html',
@@ -175,6 +176,8 @@ export default {
         });
       } else if (url.pathname === '/seo-spec') {
         response = handleSeoSpec(request);
+      } else if (url.pathname === '/api/tool-event' && request.method === 'POST') {
+        response = await handleToolEvent(request, env);
       } else if (url.pathname === '/api/seo-spec') {
         response = handleSeoSpecApi(request);
       } else if (url.pathname === '/dashboard') {
