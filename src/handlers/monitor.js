@@ -4,7 +4,7 @@
 import { purgeExpiredFiles } from './purge.js';
 import { TRAFFIC_KINDS } from './traffic.js';
 import { submitIndexNowUrls, drainIndexNowQueue } from './indexnow.js';
-import { flagIfKit, logModeration, notifyAdmin } from '../moderation-ops.js';
+import { flagIfKit, logModeration, notifyAdmin, takedownAlertText } from '../moderation-ops.js';
 
 export async function runDailyMonitor(env, options = {}) {
   const today = new Date().toISOString().split('T')[0];
@@ -439,13 +439,15 @@ export async function sweepRecentUploads(env) {
   }
 
   const hits = [];
+  const hiddenHits = [];
   for (const row of rows) {
     try {
       const result = await flagIfKit(env, row.id, {
         actor: 'auto:hourly',
         source: 'sweep',
       });
-      if (result.flagged) hits.push({ id: row.id, reason: result.reason });
+      if (result.hidden) hiddenHits.push({ id: row.id, reason: result.reason });
+      else if (result.flagged) hits.push({ id: row.id, reason: result.reason });
     } catch (error) {
       console.error(`[Sweep] scan failed for ${row.id}: ${error.message}`);
     }
@@ -462,15 +464,26 @@ export async function sweepRecentUploads(env) {
     console.error(`[Sweep] indexnow drain failed: ${error.message}`);
   }
 
-  console.log(`[Sweep] scanned ${rows.length}, pending ${hits.length}`);
+  console.log(`[Sweep] scanned ${rows.length}, auto-hidden ${hiddenHits.length}, pending ${hits.length}`);
   // Heartbeat so /admin can show that the watchdog is actually alive; a cron
   // that silently stopped would otherwise look identical to "nothing found".
   await logModeration(env, {
     fileId: '',
     action: 'sweep_run',
     actor: 'auto:hourly',
-    reason: `scanned=${rows.length} flagged=${hits.length}`,
+    reason: `scanned=${rows.length} flagged=${hits.length} hidden=${hiddenHits.length}`,
   });
+  if (hiddenHits.length) {
+    console.log(`[Sweep] auto-hidden ${hiddenHits.length}: ${hiddenHits.map((hit) => hit.id).join(', ')}`);
+    await notifyAdmin(
+      env,
+      takedownAlertText({
+        id: hiddenHits.map((hit) => hit.id).join(', '),
+        reason: hiddenHits.map((hit) => hit.reason).join('; '),
+        who: '每小时扫描',
+      })
+    );
+  }
   if (hits.length) {
     console.log(`[Sweep] flagged ${hits.length}: ${hits.map((hit) => hit.id).join(', ')}`);
     await notifyAdmin(
@@ -483,5 +496,5 @@ export async function sweepRecentUploads(env) {
     );
   }
 
-  return { scanned: rows.length, flagged: hits.length, hits };
+  return { scanned: rows.length, flagged: hits.length, hidden: hiddenHits.length, hits };
 }

@@ -6,7 +6,7 @@ import { bytesToBase64Url, generateEditToken, hashPagePassword, sha256 } from '.
 import { contentTypeFor, deleteSiteObjects, normalizeSitePath, siteKey } from '../site-storage.js';
 import { queryGallery } from './gallery.js';
 import { screenUpload, screenDocuments } from '../moderation.js';
-import { flagFile, notifyAdmin, pendingAlertText } from '../moderation-ops.js';
+import { flagFile, notifyAdmin, pendingAlertText, takedownAlertText } from '../moderation-ops.js';
 import { buildSeoPrompt, buildSeoSpec, SEO_SPEC_VERSION } from '../seo-spec.js';
 
 const MCP_VERSION = '2026-07-28';
@@ -513,7 +513,7 @@ async function handleToolCall(name, args, env, auth, ip, request, origin) {
           score: screen.score,
         });
         if (flagged.ok) {
-          await notifyAdmin(env, pendingAlertText({ id, reason: screen.reason, who: 'MCP upload' }));
+          await notifyAdmin(env, flagged.hidden ? takedownAlertText({ id, reason: screen.reason, who: 'MCP upload' }) : pendingAlertText({ id, reason: screen.reason, who: 'MCP upload' }));
         }
       }
 
@@ -662,7 +662,7 @@ async function handleToolCall(name, args, env, auth, ip, request, origin) {
           score: siteScreen.score,
         });
         if (flagged.ok) {
-          await notifyAdmin(env, pendingAlertText({ id, reason, who: 'MCP upload_site' }));
+          await notifyAdmin(env, flagged.hidden ? takedownAlertText({ id, reason, who: 'MCP upload_site' }) : pendingAlertText({ id, reason, who: 'MCP upload_site' }));
         }
       }
 

@@ -13,7 +13,7 @@ import {
   validateSlug,
 } from '../security.js';
 import { screenUpload } from '../moderation.js';
-import { flagFile, notifyAdmin, pendingAlertText } from '../moderation-ops.js';
+import { flagFile, notifyAdmin, pendingAlertText, takedownAlertText } from '../moderation-ops.js';
 import { enqueueIndexNow } from './indexnow.js';
 
 function rateLimitResponse(message, retryAfter = 0) {
@@ -350,7 +350,7 @@ export async function handleUpload(request, env) {
       score: screen.score,
     });
     if (flagged.ok) {
-      await notifyAdmin(env, pendingAlertText({ id, reason: screen.reason, who: '上传扫描' }));
+      await notifyAdmin(env, flagged.hidden ? takedownAlertText({ id, reason: screen.reason, who: '上传扫描' }) : pendingAlertText({ id, reason: screen.reason, who: '上传扫描' }));
     }
   }
 

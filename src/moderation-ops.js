@@ -75,6 +75,13 @@ export async function hideFile(env, id, { actor = 'system', reason = '', action 
 export async function flagFile(env, id, { actor = 'system', reason = '', source = 'scanner', score = 0 } = {}) {
   const database = getDatabase(env);
   if (!database) return { ok: false, error: 'Database unavailable' };
+  // Score 10 is reserved for high-confidence phishing shells (stego/blob
+  // loaders that contain no credential field themselves). Hide them at once;
+  // weaker brand/password matches still go to the admin review queue.
+  if (Number(score) >= 10) {
+    const hidden = await hideFile(env, id, { actor, reason, action: 'auto_hide' });
+    if (hidden.ok) return { ok: true, hidden: true };
+  }
   const now = nowSeconds();
   try {
     await database
@@ -194,6 +201,7 @@ export async function flagIfKit(env, id, { actor = 'system', source = 'sweep' } 
     reason: screen.reason,
     score: screen.score,
   });
+  if (result.hidden) return { hidden: true, flagged: false, reason: screen.reason };
   return result.ok ? { flagged: true, reason: screen.reason } : { flagged: false, screen, result };
 }
 

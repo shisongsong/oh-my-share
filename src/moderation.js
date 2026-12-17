@@ -1,6 +1,6 @@
 // Pre-publish screening for HTML that will be served on openanthropic.com.
 //
-// Two credential kits have hit this site, both of which Google Search Console
+// Multiple credential/phishing kits have hit this site, all of which Google Search Console
 // later reported as "deceptive pages":
 //   36fd3c703d - fake domain-registrar page with a DigiCert badge
 //   41861a7713 - "ATTACHED DOC(2).html", a fake Adobe-PDF viewer that collected
@@ -71,6 +71,33 @@ export function screenUpload({ html, filename } = {}) {
   const text = typeof html === 'string' ? html.slice(0, 400_000) : '';
   const name = typeof filename === 'string' ? filename : '';
   const fields = text ? credentialFields(text) : [];
+
+  // 0. Blob dropper (Incident 2026-12-03): the outer shell has no password
+  //    field at all — it decodes a huge base64 HTML payload and auto-clicks a
+  //    blob: link. The credential form only exists after decoding, so every
+  //    credential-field rule below would miss it. Catch the shell itself.
+  if (/\batob\s*\(/i.test(text) && /createObjectURL\s*\(/i.test(text) && /\.click\s*\(/i.test(text)) {
+    const payload = text.match(/\b[A-Za-z0-9+/=]{4000,}/);
+    if (payload) {
+      return { suspicious: true, reason: 'base64 blob auto-navigation dropper', score: 10 };
+    }
+  }
+
+  // 0b. Steganographic loader (GSC deceptive-page sample URL b3a9e7acc9,
+  //     2026-12-16): a clean-looking loading page fetches a PNG from an
+  //     external bucket, extracts STEGO_START/END base64, gunzips it and
+  //     document.write()s a credential page. The outer shell has no credential
+  //     field, so credential-only rules miss it; score 10 means auto-hide.
+  if (
+    /\batob\s*\(/i.test(text) &&
+    /\bdocument\.write\s*\(/i.test(text) &&
+    /(?:STEGO_START|STEGO_END|DecompressionStream|createObjectURL|new\s+Blob)/i.test(text)
+  ) {
+    const reason = /STEGO_(?:START|END)/i.test(text)
+      ? 'steganographic external payload loader'
+      : 'obfuscated fetch + document.write loader';
+    return { suspicious: true, reason, score: 10 };
+  }
 
   // Filename alone can only fire when the page also asks for a secret.
   if (!fields.length) {

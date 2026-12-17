@@ -18,7 +18,7 @@ import {
   siteKey,
 } from '../site-storage.js';
 import { screenDocuments } from '../moderation.js';
-import { flagFile, notifyAdmin, pendingAlertText } from '../moderation-ops.js';
+import { flagFile, notifyAdmin, pendingAlertText, takedownAlertText } from '../moderation-ops.js';
 
 function rateLimitResponse(code, message, retryAfter = 0) {
   return json(
@@ -268,7 +268,7 @@ export async function handleSiteUpload(request, env) {
       score: screen.score,
     });
     if (flagged.ok) {
-      await notifyAdmin(env, pendingAlertText({ id, reason, who: '文件夹上传扫描' }));
+      await notifyAdmin(env, flagged.hidden ? takedownAlertText({ id, reason, who: '文件夹上传扫描' }) : pendingAlertText({ id, reason, who: '文件夹上传扫描' }));
     }
   }
 
