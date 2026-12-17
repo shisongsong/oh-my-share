@@ -79,3 +79,15 @@ npx wrangler secret put ALERT_WEBHOOK
 - `actor`: `auto:scanner` / `auto:hourly` / `report:phishing` / 管理员邮箱
 
 排查「这个页面什么时候下架的、为什么」查这张表。
+
+## GSC「欺骗性网页」直接处理流程
+
+以后遇到 Google 标记不安全，不再靠扫描猜测，按这个顺序执行：
+
+1. **直接查 GSC**：资源 `https://openanthropic.com/` → 安全问题 → 欺骗性网页，展开「示例网址」，记下 Sample URLs。该属性在 Chrome 登录态下可访问；本机 Chrome 直连超时，需要用可访问 Google 的代理。没有公开 API 时，用 AppleScript 读取当前页或执行页面 JS 取出 DOM/示例网址。
+2. **立刻核对线上状态**：对每个示例网址抓 `/view/<id>`，并查 D1 `files` 的 `reported_at / published_at`；已 451 的说明是旧样本，仍 200 或仅被 Cloudflare 403 拦住的都要按新问题处理。
+3. **先下架**：对仍可访问的页面立即执行下架（`/admin` 或 D1 更新 `reported_at` 并写 `moderation_log`），确认 D1 状态；Cloudflare 的 `Suspected Phishing` 拦截要等 Google 审核解除，worker 侧仍必须先返回 451。
+4. **读样本找根因**：从 R2 读取原始 HTML，确认是哪种壳（密码表单外发 / EmailJS / blob dropper / 隐写加载器 / 其他），不要只修当前 URL。
+5. **补规则并防复发**：在 `src/moderation.js` 加可解释规则和测试；高置信度壳（score ≥ 10）在上传和每小时巡检时自动下架，较弱命中才进待审核队列；提交、干净 worktree 测试、部署、推送都有记录。
+6. **在 GSC 申请审核**：所有示例 URL 处理完并部署后，在「安全问题」点「申请审核」→ 勾选「所有问题都已修正」→ 写明移除内容与规则修复 → 提交，直到看到「已成功提交请求」。
+7. **跟进**：审核通常 1–3 天；之后复查 GSC 与 Google Transparency Report，确认不再显示不安全。不要把爬虫/Cloudflare 拦截当作已修复。
