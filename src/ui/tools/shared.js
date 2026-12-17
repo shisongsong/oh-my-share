@@ -184,6 +184,8 @@ const TRACK_TOOL_SLUGS = {
   base64: 'base64-encoder',
   diff: 'diff-checker',
   cron: 'cron-generator',
+  csv: 'csv-to-json',
+  subnet: 'subnet-calculator',
 };
 
 export function trackTool(root, event) {

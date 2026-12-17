@@ -61,7 +61,7 @@ curl -F "file=@page.html" ${origin}/api/upload
 
 - [Home](${origin}/): Main app — paste HTML, get a link
 - [Guides](${origin}/guides): How-to articles — sharing HTML files online, publishing AI-generated pages, sharing reports and portfolios
-- [Tools](${origin}/tools): Browser-only workbenches — JSON Workbench, Regex Workbench, JWT Inspector, Base64 Studio, Diff Checker and Cron Workbench
+- [Tools](${origin}/tools): Browser-only workbenches — JSON Workbench, Regex Workbench, JWT Inspector, Base64 Studio, Diff Checker, Cron Workbench, CSV ↔ JSON Studio and CIDR / Subnet Calculator
 - [Templates](${origin}/templates): Three page directions with copy-ready AI customization prompts
 - [Product demo](${origin}/demo): Animated walkthrough of the sharing flow
 - [CORS proxy](${origin}/corsproxy): Free browser CORS relay — get an API key in the console, docs, limits and interactive playground

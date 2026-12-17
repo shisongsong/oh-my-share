@@ -1249,7 +1249,7 @@ describe("Oh My Share worker", () => {
 	});
 
 	it("serves the four flagship workbenches and redirects retired tools", async () => {
-		const slugs = ["json-formatter", "regex-tester", "jwt-decoder", "base64-encoder", "diff-checker", "cron-generator"];
+		const slugs = ["json-formatter", "regex-tester", "jwt-decoder", "base64-encoder", "diff-checker", "cron-generator", "csv-to-json", "subnet-calculator"];
 		const index = await fetchWorker(new Request("http://example.com/tools"));
 		expect(index.status).toBe(200);
 		const indexHtml = await index.text();
@@ -1260,6 +1260,8 @@ describe("Oh My Share worker", () => {
 		expect(indexHtml).toContain("Base64 Studio");
 		expect(indexHtml).toContain("Diff Checker");
 		expect(indexHtml).toContain("Cron Workbench");
+		expect(indexHtml).toContain("CSV ↔ JSON Studio");
+		expect(indexHtml).toContain("CIDR / Subnet Calculator");
 		for (const old of ["unix-timestamp-converter", "hash-generator", "uuid-generator", "url-encoder", "markdown-to-html"]) {
 			expect(indexHtml).not.toContain(`/tools/${old}`);
 		}
@@ -1271,7 +1273,7 @@ describe("Oh My Share worker", () => {
 			expect(html).toContain(`rel="canonical" href="https://openanthropic.com/tools/${slug}"`);
 			expect(html).toContain('"@type":"WebApplication"');
 			expect(html).toContain("No account is required");
-			expect(html).toContain(`data-tool-root data-tool="${{ "json-formatter": "json", "regex-tester": "regex", "jwt-decoder": "jwt", "base64-encoder": "base64", "diff-checker": "diff", "cron-generator": "cron" }[slug]}"`);
+			expect(html).toContain(`data-tool-root data-tool="${{ "json-formatter": "json", "regex-tester": "regex", "jwt-decoder": "jwt", "base64-encoder": "base64", "diff-checker": "diff", "cron-generator": "cron", "csv-to-json": "csv", "subnet-calculator": "subnet" }[slug]}"`);
 			expect(html).toContain('href="/?utm_source=tools');
 		}
 

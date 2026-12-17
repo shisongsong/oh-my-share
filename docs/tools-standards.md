@@ -33,6 +33,8 @@ A tool ships only if all of these are true:
 - Base64 Studio — text encode/decode, files/images, Data URI preview/copy, URL-safe and wrapping, binary decode-to-file.
 - Diff Checker — live side-by-side/unified diff, word-level highlights, ignore rules, file upload/drop and patch export.
 - Cron Workbench — 5-field validation/explanation, presets, next 8 runs in local time/UTC, OR-rule warning.
+- CSV ↔ JSON Studio — RFC 4180 parse, delimiter detection, conservative type decisions with click-to-force text, preview table, nested dotted keys and reverse JSON/JSON Lines → CSV.
+- CIDR / Subnet Calculator — IPv4/IPv6 BigInt math, network/mask/range/binary breakdown, subnet split preview, membership check and config snippets.
 
 ## Operating cadence
 

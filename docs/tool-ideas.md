@@ -51,8 +51,8 @@ Ready (`researched`) ideas should normally score **≥ 75** to be selected; the 
 - `parked` — intentionally deferred
 - `retired` — removed with 301 to `/tools`
 
-## Current shipped set (2026-12-16)
+## Current shipped set (2026-12-17)
 
-T001 JSON Workbench · T002 Regex Workbench · T003 JWT Inspector · T004 Base64 Studio · T005 Diff Checker · T006 Cron Workbench
+T001 JSON Workbench · T002 Regex Workbench · T003 JWT Inspector · T004 Base64 Studio · T005 Diff Checker · T006 Cron Workbench · T007 CSV ↔ JSON Studio · T008 CIDR / Subnet Calculator
 
-Next queue: T007 CSV ↔ JSON Studio, T008 CIDR / Subnet Calculator, T009 HTTP Header Inspector.
+Next queue: T009 HTTP Header Inspector (needs search-demand research before building); T010 URL Inspector (researched).

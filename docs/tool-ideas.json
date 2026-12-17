@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-16",
+  "updated": "2026-12-17",
   "scoring": {
     "weights": { "demand": 0.22, "pain": 0.20, "repeat": 0.18, "differentiation": 0.16, "feasibility": 0.14, "fit": 0.10 },
     "scale": "Each criterion is 1–5; score = round(weighted average × 20), range 20–100. Ready ideas should score >= 75 to be selected, or be explicitly chosen by the owner.",
@@ -101,7 +101,9 @@
       "slug": "csv-to-json",
       "title": "CSV ↔ JSON Studio",
       "titleZh": "CSV ↔ JSON 工作台",
-      "status": "researched",
+      "status": "shipped",
+      "shipped": "2026-12-17",
+      "shippedNotes": "Shipped as /tools/csv-to-json: RFC 4180 parser, delimiter detection, conservative typing with column overrides, preview table, JSON/JSON Lines output, JSON/JSON Lines → CSV reverse, 5 MB / 200k row limits.",
       "scores": { "demand": 5, "pain": 4, "repeat": 4, "differentiation": 4, "feasibility": 5, "fit": 4 },
       "painPoints": ["Naive split(',') breaks quoted commas, escaped quotes and multiline cells", "Type inference often corrupts leading-zero ZIP codes, long IDs and version numbers", "Many converters are server-side or overloaded with options; reverse JSON→CSV often missing"],
       "solution": ["RFC 4180 character-scanning parser with state machine", "Delimiter detection (comma/semicolon/tab/pipe) + override", "Header toggle, trim, typed values with leading-zero/safe-integer protection, empty-as-null, dotted key nesting", "JSON array / JSON Lines output + JSON→CSV reverse with union-of-keys header", "Preview table, file drop, copy/download, clear row/column stats"],
@@ -116,7 +118,9 @@
       "slug": "subnet-calculator",
       "title": "CIDR / Subnet Calculator",
       "titleZh": "CIDR 子网计算器",
-      "status": "researched",
+      "status": "shipped",
+      "shipped": "2026-12-17",
+      "shippedNotes": "Shipped as /tools/subnet-calculator: IPv4/IPv6 BigInt math, mask/range/binary breakdown, split preview, membership check, nginx/iptables/cloud snippets.",
       "scores": { "demand": 4, "pain": 4, "repeat": 3, "differentiation": 4, "feasibility": 4, "fit": 4 },
       "painPoints": ["Network mask, wildcard, usable range and host count are error-prone by hand", "Existing calculators are ad-heavy or server-side", "IPv6 and split/aggregate workflows are often missing"],
       "solution": ["IPv4/IPv6 CIDR parse: network, broadcast, mask, wildcard, first/last usable, host count", "Binary/hex breakdown and subnet split preview", "Copy-ready config snippets for nginx/iptables/cloud firewall", "Reverse: check whether an IP belongs to a CIDR"],

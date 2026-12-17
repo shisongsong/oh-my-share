@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { diffLines, buildDiffRows, buildPatch } from "../src/ui/tools/diff.js";
 import { parseCron, describeCron, nextRuns, hasOrRule } from "../src/ui/tools/cron.js";
+import { detectDelimiter, parseCsv, csvToJson, jsonToCsv } from "../src/ui/tools/csv.js";
+import { parseCidr, ipInCidr, splitCidr, buildSnippets } from "../src/ui/tools/subnet.js";
 import { isValidToolEvent } from "../src/handlers/tool-events.js";
 import { normalizePath } from "../src/handlers/traffic.js";
 
@@ -87,5 +89,148 @@ describe("tool metrics plumbing", () => {
 		expect(normalizePath("/tools")).toBe("/tools");
 		expect(normalizePath("/tools/diff-checker")).toBe("/tools/diff-checker");
 		expect(normalizePath("/tools/unknown-tool")).toBe("/other");
+	});
+});
+
+describe("CSV ↔ JSON workbench", () => {
+	it("parses RFC 4180 quotes, escaped quotes, multiline cells and detects delimiters", () => {
+		const csv = 'id,zip,note,active\n1,02134,"Workspace ""North"", floor 2",true\n2,10001,"Line one\nLine two",false';
+		const parsed = parseCsv(csv);
+		expect(parsed.ok).toBe(true);
+		expect(parsed.delimiter).toBe(",");
+		expect(parsed.rows[1]).toEqual(["1", "02134", 'Workspace "North", floor 2', "true"]);
+		expect(parsed.rows[2][2]).toBe("Line one\nLine two");
+		expect(detectDelimiter("a;b\n1;2")).toBe(";");
+		expect(parseCsv("a\tb\n1\t2").delimiter).toBe("\t");
+	});
+
+	it("infers conservatively, protects leading zeros and large IDs, and supports overrides", () => {
+		const csv = "id,zip,seats,active,version,score,empty\n9007199254740993,02134,12,true,1.5.0,1.25,\n42,10001,1,false,2.0.0,2.5,\n";
+		const result = csvToJson(csv);
+		expect(result.ok).toBe(true);
+		expect(result.columns.find((c) => c.name === "id")).toMatchObject({ type: "string", reason: "large-number" });
+		expect(result.columns.find((c) => c.name === "zip")).toMatchObject({ type: "string", reason: "leading-zero" });
+		expect(result.columns.find((c) => c.name === "seats").type).toBe("number");
+		expect(result.columns.find((c) => c.name === "active").type).toBe("boolean");
+		expect(result.columns.find((c) => c.name === "version").type).toBe("string");
+		expect(result.data[0]).toMatchObject({ id: "9007199254740993", zip: "02134", seats: 12, active: true, version: "1.5.0", score: 1.25 });
+		const forced = csvToJson(csv, { stringColumns: ["seats"], emptyAsNull: true });
+		expect(forced.data[0].seats).toBe("12");
+		expect(forced.data[0].empty).toBeNull();
+	});
+
+	it("supports headers off, blank lines, dotted nesting and row warnings", () => {
+		const result = csvToJson("billing.plan,tags\nTeam,a\nFree,b,extra\n", { nested: true, header: true });
+		expect(result.data[0]).toEqual({ billing: { plan: "Team" }, tags: "a", column_3: "" });
+		expect(result.data[1].tags).toBe("b");
+		expect(result.warningCount).toBe(1);
+		expect(result.warnings[0]).toMatchObject({ row: 3, expected: 2, fields: 3 });
+		expect(result.headers).toContain("column_3");
+		const noHeader = csvToJson("a,b\n1,2", { header: false });
+		expect(noHeader.data[0]).toEqual({ column_1: "a", column_2: "b" });
+	});
+
+	it("returns precise recoverable errors for broken quotes and JSON", () => {
+		const quote = csvToJson('a,b\n1,"unterminated');
+		expect(quote.ok).toBe(false);
+		expect(quote.error.code).toBe("unterminated-quote");
+		expect(quote.error.line).toBe(2);
+		const json = jsonToCsv("[{\"a\":1},]");
+		expect(json.ok).toBe(false);
+		expect(json.error.message).toContain("line");
+		const fromJson = jsonToCsv("[{\"id\":1},{\"name\":\"Ada\"},{\"b\":2}]");
+		expect(fromJson.ok).toBe(true);
+	});
+
+	it("converts JSON and JSON Lines to CSV with union keys, flattening and escaping", () => {
+		const result = jsonToCsv(JSON.stringify([
+			{ id: 1, customer: { name: "Ada", plan: "Team" }, tags: ["vip"], active: true },
+			{ id: 2, customer: { name: "Lin" }, note: "line, with comma", empty: null },
+		]));
+		expect(result.ok).toBe(true);
+		expect(result.columns).toEqual(["id", "customer.name", "customer.plan", "tags", "active", "note", "empty"]);
+		expect(result.csv.split("\r\n")[0]).toBe("id,customer.name,customer.plan,tags,active,note,empty");
+		expect(result.csv).toContain('"line, with comma"');
+		expect(result.csv).toContain('"[ ""vip"" ]"'.replace(/ /g, ""));
+		const lines = jsonToCsv('{"a":1}\n{"a":2,"b":"x,y"}');
+		expect(lines.ok).toBe(true);
+		expect(lines.rowCount).toBe(2);
+		expect(lines.csv).toContain('"x,y"');
+		const jsonLines = csvToJson("a,b\n1,2\n3,4", { lineDelimited: true });
+		expect(jsonLines.json).toBe('{"a":1,"b":2}\n{"a":3,"b":4}');
+	});
+});
+
+describe("CIDR / subnet workbench", () => {
+	it("calculates IPv4 network, mask, range, binary and host counts", () => {
+		const result = parseCidr("192.168.1.42/24");
+		expect(result.ok).toBe(true);
+		expect(result).toMatchObject({
+			version: 4,
+			prefix: 24,
+			cidr: "192.168.1.0/24",
+			network: "192.168.1.0",
+			broadcast: "192.168.1.255",
+			netmask: "255.255.255.0",
+			wildcard: "0.0.0.255",
+			firstHost: "192.168.1.1",
+			lastHost: "192.168.1.254",
+			hostBits: 8,
+			hex: "0xc0a80100",
+		});
+		expect(result.usableHosts).toBe(254n);
+		expect(result.totalAddresses).toBe(256n);
+		expect(result.binary).toHaveLength(32);
+		expect(result.binary.startsWith("110000001010100000000001")).toBe(true);
+		expect(parseCidr("192.168.1.0/31").usableHosts).toBe(2n);
+		expect(parseCidr("192.168.1.7/32").usableHosts).toBe(1n);
+		expect(parseCidr("0.0.0.0/0").usableHosts).toBe(4294967294n);
+	});
+
+	it("handles IPv6 compression, canonical output and edge prefixes", () => {
+		const result = parseCidr("2001:0db8:0000:0000:0000:0000:0000:0001/64");
+		expect(result.ok).toBe(true);
+		expect(result.cidr).toBe("2001:db8::/64");
+		expect(result.last).toBe("2001:db8::ffff:ffff:ffff:ffff");
+		expect(result.expanded).toBe("2001:0db8:0000:0000:0000:0000:0000:0001");
+		expect(result.totalAddresses).toBe(2n ** 64n);
+		expect(result.broadcast).toBeNull();
+		expect(parseCidr("::/0").cidr).toBe("::/0");
+		expect(parseCidr("::1/128").cidr).toBe("::1/128");
+		expect(parseCidr("1:2:3:4:5:6:7:8/128").cidr).toBe("1:2:3:4:5:6:7:8/128");
+		expect(parseCidr("::ffff:192.0.2.128/128").network).toBe("::ffff:c000:280");
+	});
+
+	it("rejects invalid CIDR inputs with specific errors", () => {
+		expect(parseCidr("").code).toBe("empty");
+		expect(parseCidr("192.168.1.0/33").code).toBe("prefix-range");
+		expect(parseCidr("2001:db8::/129").code).toBe("prefix-range");
+		expect(parseCidr("2001:db8::/x").code).toBe("invalid-prefix");
+		expect(parseCidr("1::2::3").code).toBe("invalid-address");
+		expect(parseCidr("192.168.01.1/24").code).toBe("leading-zero");
+		expect(parseCidr("fe80::1%eth0/64").code).toBe("zone");
+		expect(parseCidr("192.168.1.0/24/25").code).toBe("format");
+	});
+
+	it("checks membership and splits IPv4/IPv6 subnets", () => {
+		const cidr = parseCidr("192.168.1.0/24");
+		expect(ipInCidr("192.168.1.42", cidr)).toMatchObject({ ok: true, inside: true, versionMismatch: false });
+		expect(ipInCidr("192.168.2.1", "192.168.1.0/24")).toMatchObject({ ok: true, inside: false });
+		expect(ipInCidr("not-an-ip", cidr).ok).toBe(false);
+		expect(ipInCidr("2001:db8::1", cidr)).toMatchObject({ ok: true, inside: false, versionMismatch: true });
+		const split = splitCidr("192.168.1.0/24", 26, 4);
+		expect(split.ok).toBe(true);
+		expect(split.totalFormatted).toBe("4");
+		expect(split.subnets.map((s) => s.cidr)).toEqual(["192.168.1.0/26", "192.168.1.64/26", "192.168.1.128/26", "192.168.1.192/26"]);
+		expect(split.truncated).toBe(false);
+		const ipv6Split = splitCidr("2001:db8::/64", 66, 3);
+		expect(ipv6Split.subnets.map((s) => s.cidr)).toEqual(["2001:db8::/66", "2001:db8:0:0:4000::/66", "2001:db8:0:0:8000::/66"]);
+		expect(ipv6Split.total).toBe(4n);
+		expect(ipv6Split.truncated).toBe(true);
+		expect(splitCidr(cidr, 23).code).toBe("split-too-small");
+		const snippets = buildSnippets(cidr);
+		expect(snippets.nginx).toBe("allow 192.168.1.0/24;");
+		expect(snippets.iptables).toContain("iptables -A INPUT -s 192.168.1.0/24 -j ACCEPT");
+		expect(buildSnippets(parseCidr("2001:db8::/32")).iptables).toContain("ip6tables");
 	});
 });

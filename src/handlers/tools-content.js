@@ -64,7 +64,28 @@ export const TOOL_LIST = [
     features: ['Plain-language schedule explanation', 'Next 8 runs in local time or UTC', 'Presets, named ranges, field breakdown, copy'],
     featuresZh: ['自然语言解释表达式含义', '本地时间或 UTC 的下 8 次运行时间', '预设、命名范围、字段拆解、一键复制'],
   },
-
+  {
+    slug: 'csv-to-json',
+    kicker: 'Data',
+    kickerZh: '数据',
+    name: 'CSV ↔ JSON Studio',
+    nameZh: 'CSV ↔ JSON 工作台',
+    desc: 'Convert CSV/TSV to JSON and back with RFC 4180 quoting, delimiter detection, conservative type inference, preview table and JSON Lines.',
+    descZh: '在 CSV/TSV 与 JSON 之间双向转换：RFC 4180 引号解析、分隔符检测、保守类型推断、表格预览和 JSON Lines。',
+    features: ['RFC 4180 quotes, escaped quotes and multiline cells', 'Leading zeros, versions and large IDs stay as text', 'Preview table, column type chips, JSON → CSV reverse and JSON Lines'],
+    featuresZh: ['RFC 4180 引号、转义引号和单元格内换行', '前导零、版本号和大整数保留为文本', '表格预览、列类型标签、JSON → CSV 反向转换和 JSON Lines'],
+  },
+  {
+    slug: 'subnet-calculator',
+    kicker: 'Network',
+    kickerZh: '网络',
+    name: 'CIDR / Subnet Calculator',
+    nameZh: 'CIDR 子网计算器',
+    desc: 'Calculate IPv4 and IPv6 network, broadcast, netmask, wildcard, host range, binary breakdown, subnet splits and IP membership locally.',
+    descZh: '本地计算 IPv4/IPv6 网络地址、广播地址、子网掩码、通配符、主机范围、二进制拆分、子网划分和 IP 归属检查。',
+    features: ['IPv4 and IPv6 network, mask, wildcard and host range', 'Binary/hex breakdown and subnet split preview', 'IP membership check plus nginx, iptables and cloud snippets'],
+    featuresZh: ['IPv4 与 IPv6 网络地址、掩码、通配符和主机范围', '二进制/十六进制拆分与子网划分预览', 'IP 归属检查，以及 nginx、iptables 和云防火墙片段'],
+  },
 ];
 
 export const TOOLS = {
@@ -201,6 +222,49 @@ export const TOOLS = {
 <details><summary>Why does 0 0 1 * 1 run on Mondays too?</summary><p>In standard cron, when both day-of-month and weekday are restricted, a job runs if <em>either</em> field matches (OR, not AND). The tool highlights this rule; use a single restricted field if you need an exact date.</p></details>
 <details><summary>Does it run my job?</summary><p>No. It only validates and previews the schedule locally in your browser. It sends no schedule or command anywhere.</p></details>`,
   },
+  'csv-to-json': {
+    category: 'DeveloperApplication',
+    title: 'CSV ↔ JSON Studio — Convert CSV to JSON & Back, Locally | Oh My Share',
+    description: 'Convert CSV, TSV and JSON in your browser with RFC 4180 quoting, delimiter detection, type-safe columns, preview table, JSON Lines and reverse JSON → CSV.',
+    h1: 'CSV ↔ JSON Studio',
+    lead: 'Turn CSV or TSV into clean JSON — or turn JSON back into CSV — with correct quoting, conservative type inference and a preview table before you copy or download.',
+    content: `<h2>What this CSV ↔ JSON studio does</h2>
+<p>It parses CSV with a character-scanning state machine, so quoted commas, escaped quotes and line breaks inside quoted cells work the way spreadsheets expect. It also goes the other direction: paste a JSON array, object or JSON Lines and get CSV with a header built from the union of all keys.</p>
+<h2>Column decisions you can see and control</h2>
+<ul>
+  <li><strong>Correct parsing</strong> — auto-detects comma, semicolon, tab or pipe (or choose one), handles <code>""</code> escapes and multiline cells, and flags rows whose field count differs from the header.</li>
+  <li><strong>Conservative typing</strong> — only safe integers, plain decimals and <code>true</code>/<code>false</code> are converted. Leading-zero values such as ZIP codes, version strings, dates, phone numbers and integers beyond JavaScript’s safe range stay as text.</li>
+  <li><strong>Explicit overrides</strong> — column chips show each inferred type and why; click a numeric or boolean column to force it to text. Dotted headers can become nested objects, and empty cells can become <code>null</code>.</li>
+  <li><strong>Inspect before export</strong> — switch between Output and Preview, check the first rows in a table, then copy or download JSON, JSON Lines or CSV. Upload or drag in a file up to 5 MB.</li>
+  <li><strong>Reverse conversion</strong> — JSON → CSV flattens nested keys with dots, uses the union of keys as the header, quotes fields containing delimiters or newlines, and accepts JSON Lines input too.</li>
+</ul>
+<h2>Limits and privacy</h2>
+<p>Everything runs locally in your tab; files are read with the browser File API and never uploaded. The input limit is 5 MB and 200,000 rows, the preview shows at most 100 rows and the first 30 columns, and conversion runs after a short debounce with an explicit Convert button. Very large inputs may take a moment to parse.</p>
+<details><summary>Why did my ZIP code or ID stay a string?</summary><p>Values with leading zeros (for example <code>02134</code>) and integers beyond <code>Number.MAX_SAFE_INTEGER</code> would lose information as JSON numbers, so they stay strings. Click the column chip if you want to force text explicitly.</p></details>
+<details><summary>Does it upload my CSV or JSON?</summary><p>No. Parsing, conversion and preview happen in this tab. Only anonymous usage counters are sent when you interact with the tool.</p></details>
+<details><summary>What JSON shapes can I convert to CSV?</summary><p>An object, an array of objects, or JSON Lines where each line is an object. Nested objects are flattened with dot-separated column names when “Flatten nested keys” is on; arrays and remaining objects are written as JSON text in the cell.</p></details>`,
+  },
+  'subnet-calculator': {
+    category: 'DeveloperApplication',
+    title: 'CIDR / Subnet Calculator — IPv4 & IPv6 Subnets, Split & Check | Oh My Share',
+    description: 'Calculate IPv4 and IPv6 network, broadcast, netmask, wildcard, usable hosts, binary breakdown, subnet splits, IP membership and config snippets locally.',
+    h1: 'CIDR / Subnet Calculator',
+    lead: 'Enter an IPv4 or IPv6 CIDR to see the network, mask, address range and binary breakdown — then split it, check an IP and copy config snippets.',
+    content: `<h2>What this subnet calculator does</h2>
+<p>It normalizes an address and prefix into the exact network block, shows the mask, wildcard, first and last usable addresses, and breaks the network down into network bits and host bits in binary and hex. IPv6 uses BigInt arithmetic all the way through, so /32, /64 and /127 prefixes are calculated without floating-point shortcuts.</p>
+<h2>Workflows</h2>
+<ul>
+  <li><strong>Calculate</strong> — IPv4 and IPv6 addresses with or without an explicit prefix; host bits are masked off and the canonical CIDR is shown.</li>
+  <li><strong>Split</strong> — choose a longer prefix to preview up to 16 subnets, with the total subnet count, each subnet’s usable range and a copy-list action.</li>
+  <li><strong>Check membership</strong> — enter a single IP to see whether it belongs to the current CIDR; IPv4 vs IPv6 mismatches are called out explicitly.</li>
+  <li><strong>Copy-ready snippets</strong> — an nginx <code>allow</code> entry, an <code>iptables</code>/<code>ip6tables</code> rule and generic cloud-firewall fields generated from the canonical CIDR.</li>
+</ul>
+<h2>Rules and limits</h2>
+<p>IPv4 <code>/31</code> follows RFC 3021 (both addresses usable) and <code>/32</code> counts one address; other IPv4 prefixes subtract the network and broadcast addresses. IPv6 has no broadcast address, so its first and last addresses are the block boundaries and the address count is the full block size. Zone IDs such as <code>%eth0</code>, ambiguous IPv4 leading zeros and Quartz-style syntax are rejected with a specific error. Everything stays in your browser; nothing is sent or executed.</p>
+<details><summary>Why does 192.168.1.0/24 show 254 usable hosts?</summary><p>A /24 contains 256 addresses; the all-zero host part is the network address and the all-ones host part is the broadcast address, leaving 254 host addresses. For a /31 point-to-point link both addresses are counted as usable, and a /32 has a single address.</p></details>
+<details><summary>Does IPv6 have a broadcast address?</summary><p>No. IPv6 uses multicast instead of broadcast, so this tool shows the last address in the prefix rather than a broadcast address and counts the full 2<sup>(128-prefix)</sup> block.</p></details>
+<details><summary>Does it configure my firewall or router?</summary><p>No. The snippets are text you copy into your own configuration. Review them in the context of your firewall, routing table and security policy before applying.</p></details>`,
+  },
 
 };
 
@@ -333,16 +397,57 @@ export const TOOLS_ZH = {
 <details><summary>为什么 0 0 1 * 1 在周一也会运行？</summary><p>在标准 cron 中，当日和星期同时受限时，满足任一条件就会运行（OR 而不是 AND）。工具会突出提示这一点；需要精确日期时请只限制其中一个字段。</p></details>
 <details><summary>它会运行任务吗？</summary><p>不会。它只在浏览器本地校验和预览时间表，不会把计划或命令发送到任何地方。</p></details>`,
   },
+  'csv-to-json': {
+    title: 'CSV ↔ JSON 工作台 — CSV 与 JSON 双向转换 | Oh My Share',
+    description: '在浏览器中双向转换 CSV、TSV 和 JSON：RFC 4180 引号解析、分隔符检测、类型安全推断、表格预览、JSON Lines 和反向转换。',
+    h1: 'CSV ↔ JSON 工作台',
+    lead: '把 CSV 或 TSV 转成干净的 JSON，或把 JSON 转回 CSV——正确处理引号、保守推断类型，并在复制或下载前用预览表检查结果。',
+    content: `<h2>这个 CSV ↔ JSON 工作台做什么</h2>
+<p>它用字符级状态机解析 CSV，因此引号内的逗号、转义引号和单元格内换行都能像电子表格期待的那样被正确处理。反向转换同样支持：粘贴 JSON 数组、单个对象或 JSON Lines，就能得到表头为所有键并集的 CSV。</p>
+<h2>看得见、可控制的列类型判断</h2>
+<ul>
+  <li><strong>正确解析</strong> — 自动检测逗号、分号、Tab 或竖线（也可手动指定），处理 <code>""</code> 转义和多行单元格，并对字段数与表头不一致的行给出提醒。</li>
+  <li><strong>保守类型推断</strong> — 只把安全范围内的整数、普通小数和 <code>true</code>/<code>false</code> 转成 JSON 数字或布尔值。前导零（邮编、编号）、版本号、日期、电话号码和超出 JavaScript 安全范围的整数都保留为文本。</li>
+  <li><strong>明确覆盖</strong> — 列标签显示推断类型及原因；点击数字或布尔列可强制为文本。点号表头可展开为嵌套对象，空单元格可输出为 <code>null</code>。</li>
+  <li><strong>导出前检查</strong> — 在「输出」和「预览」间切换，查看表格中的前几行，再复制或下载 JSON、JSON Lines 或 CSV；支持上传或拖入最大 5 MB 的文件。</li>
+  <li><strong>反向转换</strong> — JSON → CSV 会用点号展开嵌套键、用所有键的并集作为表头，自动为包含分隔符或换行的字段加引号，并支持 JSON Lines 输入。</li>
+</ul>
+<h2>限制与隐私</h2>
+<p>所有处理都在当前标签页本地完成；文件通过浏览器 File API 读取，不会上传。输入上限为 5 MB、200,000 行；预览最多显示前 100 行和前 30 列；输入停止后稍作防抖再转换，也可点击「转换」。非常大的输入解析可能需要一点时间。</p>
+<details><summary>为什么邮编或编号仍然是文本？</summary><p>带前导零的值（如 <code>02134</code>）和超出 <code>Number.MAX_SAFE_INTEGER</code> 的整数转成 JSON 数字会丢失信息，因此保留为文本。如需明确强制，可点击对应列标签。</p></details>
+<details><summary>会上传我的 CSV 或 JSON 吗？</summary><p>不会。解析、转换和预览都在当前标签页完成；只有你与工具交互时会发送匿名使用计数。</p></details>
+<details><summary>JSON → CSV 支持哪些 JSON 结构？</summary><p>支持单个对象、对象数组，以及每行一个对象的 JSON Lines。开启「展开嵌套对象」时嵌套对象会变成点号分隔的列；数组和剩余对象会以 JSON 文本写入单元格。</p></details>`,
+  },
+  'subnet-calculator': {
+    title: 'CIDR 子网计算器 — IPv4/IPv6 掩码、拆分与归属检查 | Oh My Share',
+    description: '本地计算 IPv4 和 IPv6 网络地址、广播地址、子网掩码、通配符、可用主机范围、二进制拆分、子网划分、IP 归属检查和配置片段。',
+    h1: 'CIDR 子网计算器',
+    lead: '输入 IPv4 或 IPv6 CIDR，查看网络地址、掩码、地址范围和二进制拆分，然后划分子网、检查 IP 归属并复制配置片段。',
+    content: `<h2>这个子网计算器做什么</h2>
+<p>它把地址和前缀规范化为精确的网络块，显示掩码、通配符、第一个和最后一个可用地址，并用二进制和十六进制拆分网络位与主机位。IPv6 全程使用 BigInt 运算，/32、/64、/127 等前缀都不会因为浮点数丢失精度。</p>
+<h2>使用流程</h2>
+<ul>
+  <li><strong>计算</strong> — 支持带或不带前缀的 IPv4/IPv6 地址；主机位会被清零并显示规范 CIDR。</li>
+  <li><strong>拆分</strong> — 选择更长前缀预览最多 16 个子网、子网总数、每个子网的可用范围，并可一次复制列表。</li>
+  <li><strong>归属检查</strong> — 输入单个 IP 判断是否属于当前 CIDR；IPv4 与 IPv6 不匹配时会明确提示。</li>
+  <li><strong>可复制片段</strong> — 根据规范 CIDR 生成 nginx <code>allow</code> 条目、<code>iptables</code>/<code>ip6tables</code> 规则和通用云防火墙字段。</li>
+</ul>
+<h2>规则与限制</h2>
+<p>IPv4 <code>/31</code> 按 RFC 3021 把两个地址都视为可用，<code>/32</code> 计为 1 个地址；其他 IPv4 前缀扣除网络地址和广播地址。IPv6 没有广播地址，因此首尾显示的是地址块边界，地址总数就是整个块大小。区域 ID（如 <code>%eth0</code>）、有歧义的 IPv4 前导零和不支持的语法都会给出具体错误。所有计算都在浏览器本地完成，不会发送或执行任何内容。</p>
+<details><summary>为什么 192.168.1.0/24 显示 254 个可用主机？</summary><p>/24 一共有 256 个地址；主机位全 0 是网络地址，全 1 是广播地址，剩下 254 个主机地址。/31 点对点链路两个地址都可用，/32 只有一个地址。</p></details>
+<details><summary>IPv6 有广播地址吗？</summary><p>没有。IPv6 使用组播而不是广播，所以这里显示前缀内的最后地址而不是广播地址，地址总数按完整的 2<sup>(128-prefix)</sup> 计算。</p></details>
+<details><summary>它会帮我配置防火墙或路由器吗？</summary><p>不会。片段只是供你复制到自己的配置中，请结合防火墙、路由表和安全策略检查后再应用。</p></details>`,
+  },
 
 };
 
 export const INDEX_COPY = {
   en: {
     title: 'Developer Workbenches — Browser Tools for Real Work | Oh My Share',
-    description: 'Browser workbenches built for real work: JSON, regex, JWT, Base64, text diff and cron. Local processing, keyboard ready, no signup.',
+    description: 'Browser workbenches built for real work: JSON, regex, JWT, Base64, text diff, cron, CSV ↔ JSON and CIDR subnets. Local processing, no signup.',
     kicker: 'Browser workbenches',
     h1: 'Focused tools. Built for real work.',
-    lead: 'No sign-up, no upload, no clutter. Each workbench runs entirely in your browser and is built for the task you repeat — format JSON, debug regex, inspect JWTs, handle Base64, compare versions and check cron schedules.',
+    lead: 'No sign-up, no upload, no clutter. Each workbench runs entirely in your browser and is built for the task you repeat — format JSON, debug regex, inspect JWTs, handle Base64, compare versions, check cron schedules, convert CSV ↔ JSON and calculate subnets.',
     note: 'No account is required. Input, tokens and keys stay in your browser; nothing is sent to our servers.',
     cta: 'Open workbench →',
     breadcrumb: 'Tools',
@@ -352,10 +457,10 @@ export const INDEX_COPY = {
   },
   zh: {
     title: '开发者工作台 — 为真实工作打造的浏览器工具 | Oh My Share',
-    description: '为真实工作打造的浏览器工作台：JSON、正则、JWT、Base64、文本对比和 Cron。本地处理、支持键盘、无需注册。',
+    description: '为真实工作打造的浏览器工作台：JSON、正则、JWT、Base64、文本对比、Cron、CSV ↔ JSON 和 CIDR 子网计算。本地处理、无需注册。',
     kicker: '浏览器工作台',
     h1: '主力工具，为真正的工作而生。',
-    lead: '无需注册、无需上传、没有杂项。每个工作台都完全在浏览器中运行，针对重复任务打造——格式化 JSON、调试正则、检查 JWT、处理 Base64、对比文本版本、校验 Cron 计划。',
+    lead: '无需注册、无需上传、没有杂项。每个工作台都完全在浏览器中运行，针对重复任务打造——格式化 JSON、调试正则、检查 JWT、处理 Base64、对比文本版本、校验 Cron 计划、转换 CSV ↔ JSON、计算 CIDR 子网。',
     note: '不需要账号。输入内容、token 和密钥都留在浏览器中，不会发送到我们的服务器。',
     cta: '打开工作台 →',
     breadcrumb: '工具',

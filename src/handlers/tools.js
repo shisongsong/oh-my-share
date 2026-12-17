@@ -346,6 +346,89 @@ pre.tw-output { overflow: auto; pointer-events: auto; }
 .cw-weekday { margin-left: 4px; color: var(--tw-muted); font: 500 11px var(--font-sans); }
 .cw-rel { color: var(--tw-sage); font: 500 10.5px var(--font-sans); white-space: nowrap; }
 
+
+.cv-textarea { display: block; width: 100%; height: clamp(320px, 46vh, 500px); resize: vertical; padding: 14px 16px; border: 0; outline: none; background: var(--tw-code); color: var(--tw-ink); font: 12.5px/1.65 var(--font-mono); tab-size: 2; white-space: pre; overflow: auto; }
+.cv-textarea::placeholder { color: var(--tw-dim); }
+.cv-textarea:focus-visible { box-shadow: inset 0 0 0 2px rgba(209,138,100,.35); }
+.cv-out-wrap { display: flex; flex-direction: column; min-height: clamp(320px, 46vh, 500px); background: var(--tw-code); }
+.cv-code-view { position: relative; flex: 1; min-height: 0; height: clamp(320px, 46vh, 500px); }
+.cv-output { height: 100%; margin: 0; overflow: auto; padding: 14px 16px; color: #e9e1d3; font: 12.5px/1.65 var(--font-mono); white-space: pre; tab-size: 2; }
+.cv-preview-view { display: flex; flex-direction: column; min-height: 0; height: clamp(320px, 46vh, 500px); }
+.cv-cols { display: flex; flex: 0 0 auto; flex-wrap: wrap; gap: 6px; align-content: flex-start; max-height: 104px; overflow: auto; padding: 8px 12px; border-bottom: 1px solid var(--tw-border); background: var(--tw-panel); }
+.cv-col-chip { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; min-height: 24px; padding: 0 8px; border: 1px solid var(--tw-border); border-radius: 999px; background: #15130f; color: var(--tw-soft); font: 600 10.5px/1.3 var(--font-mono); cursor: pointer; }
+.cv-col-chip:hover { border-color: rgba(209,138,100,.5); color: var(--tw-ink); }
+.cv-col-chip:focus-visible { outline: 2px solid var(--tw-accent); outline-offset: 2px; }
+.cv-col-chip b { color: var(--tw-muted); font: 700 9.5px var(--font-sans); letter-spacing: .04em; text-transform: uppercase; }
+.cv-col-chip.is-forced { border-color: rgba(209,138,100,.6); background: rgba(209,138,100,.12); color: #f0b18e; }
+.cv-col-chip.is-forced b { color: #f0b18e; }
+.cv-col-chip.is-static { cursor: default; }
+.cv-col-chip.is-static:hover { border-color: var(--tw-border); color: var(--tw-soft); }
+.cv-opt-group { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
+.cv-table-wrap { position: relative; flex: 1; min-height: 0; overflow: auto; }
+.cv-table { border-collapse: collapse; min-width: 100%; font: 11.5px/1.55 var(--font-mono); }
+.cv-table th { position: sticky; top: 0; z-index: 1; padding: 8px 10px; border-bottom: 1px solid var(--tw-border-strong); border-right: 1px solid rgba(243,236,223,.06); background: #211d17; color: #e7a882; text-align: left; white-space: nowrap; }
+.cv-table th small { display: block; margin-top: 2px; color: var(--tw-dim); font: 600 9.5px var(--font-sans); letter-spacing: .04em; text-transform: uppercase; }
+.cv-table td { max-width: 340px; padding: 6px 10px; border-bottom: 1px solid rgba(243,236,223,.06); border-right: 1px solid rgba(243,236,223,.04); color: #cfc8bb; vertical-align: top; white-space: pre-wrap; overflow-wrap: anywhere; }
+.cv-table tbody tr:nth-child(even) td { background: rgba(243,236,223,.02); }
+.cv-num { color: #e3c17d; }
+.cv-bool { color: #9fc4dd; }
+.cv-null { color: var(--tw-dim); font-style: italic; }
+.cv-warn { padding: 8px 18px; border-bottom: 1px solid rgba(213,173,106,.25); background: rgba(213,173,106,.1); color: #e6c68c; font-size: 11.5px; line-height: 1.5; }
+
+.sb-input-row { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 10px 12px; padding: 13px 16px; border-bottom: 1px solid var(--tw-border); background: var(--tw-panel); }
+.sb-input-wrap { flex: 1 1 360px; display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.sb-input-label { color: var(--tw-muted); font: 700 10px var(--font-sans); letter-spacing: .09em; text-transform: uppercase; }
+.sb-input { width: 100%; min-height: 46px; padding: 0 13px; border: 1px solid var(--tw-border); border-radius: 10px; outline: none; background: var(--tw-code); color: var(--tw-ink); font: 700 16px/1.4 var(--font-mono); letter-spacing: .02em; }
+.sb-input::placeholder { color: var(--tw-dim); }
+.sb-input:focus-visible { border-color: var(--tw-accent); box-shadow: 0 0 0 2px rgba(209,138,100,.18); }
+.sb-summary-wrap { position: relative; min-height: 150px; padding: 12px; border-bottom: 1px solid var(--tw-border); background: #15130f; }
+.sb-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.sb-card { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 10px 11px; border: 1px solid var(--tw-border); border-radius: 10px; background: var(--tw-panel); }
+.sb-card-label { color: var(--tw-dim); font: 700 9.5px var(--font-sans); letter-spacing: .07em; text-transform: uppercase; }
+.sb-card-value { color: var(--tw-ink); font: 700 12.5px/1.45 var(--font-mono); overflow-wrap: anywhere; }
+.sb-card:first-child .sb-card-value { color: #f0b18e; }
+.sb-card:nth-child(2) .sb-card-value { color: #b7d1a8; }
+.sb-grid { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); gap: 1px; background: var(--tw-border); }
+.sb-card-panel { display: flex; flex-direction: column; min-width: 0; background: var(--tw-panel); }
+.sb-panel-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-height: 42px; padding: 9px 12px; border-bottom: 1px solid var(--tw-border); background: #1b1814; }
+.sb-panel-body { position: relative; flex: 1; min-height: 170px; padding: 12px 14px; }
+.sb-panel-body > .tw-empty { position: static; padding: 24px 8px; }
+.sb-bit-row { display: flex; flex-direction: column; gap: 5px; }
+.sb-bit-label { color: var(--tw-muted); font: 700 9.5px var(--font-sans); letter-spacing: .07em; text-transform: uppercase; }
+.sb-bits { padding: 9px 10px; border: 1px solid var(--tw-border); border-radius: 9px; background: var(--tw-code); color: #6f675c; font: 700 11.5px/1.75 var(--font-mono); word-break: break-all; }
+.sb-bit-net { color: #e7a882; }
+.sb-bit-host { color: #9cba96; }
+.sb-meta-row { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 10px; color: var(--tw-muted); font: 500 11px var(--font-sans); }
+.sb-meta-row b { color: var(--tw-dim); font-weight: 700; }
+.sb-meta-row code { color: var(--tw-soft); font-family: var(--font-mono); overflow-wrap: anywhere; }
+.sb-expanded { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; }
+.sb-expanded code { padding: 7px 9px; border: 1px solid var(--tw-border); border-radius: 8px; background: var(--tw-code); color: #cfc8bb; font: 11.5px/1.6 var(--font-mono); overflow-wrap: anywhere; }
+.sb-split-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; color: var(--tw-muted); font-size: 11.5px; }
+.sb-prefix-input { width: 72px; min-height: 30px; padding: 0 8px; border: 1px solid var(--tw-border); border-radius: 8px; outline: none; background: var(--tw-code); color: var(--tw-ink); font: 700 12px var(--font-mono); }
+.sb-prefix-input:focus-visible { border-color: var(--tw-accent); box-shadow: 0 0 0 2px rgba(209,138,100,.18); }
+.sb-split-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.sb-split-item { display: flex; align-items: center; gap: 9px; padding: 7px 0; border-bottom: 1px solid rgba(243,236,223,.07); }
+.sb-split-item:last-child { border-bottom: 0; }
+.sb-split-index { flex: 0 0 22px; color: var(--tw-dim); font: 700 10px var(--font-mono); }
+.sb-split-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.sb-split-main code { color: #e7a882; font: 600 12px var(--font-mono); overflow-wrap: anywhere; }
+.sb-split-main span { color: var(--tw-muted); font: 500 10.5px var(--font-mono); overflow-wrap: anywhere; }
+.sb-split-meta { margin-left: auto; color: var(--tw-muted); font: 500 10.5px var(--font-mono); }
+.sb-split-error { margin: 0 0 8px; color: #ffc1b1; font-size: 11.5px; line-height: 1.5; }
+.sb-check-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.sb-check-input { flex: 1 1 200px; min-width: 0; min-height: 34px; padding: 0 10px; border: 1px solid var(--tw-border); border-radius: 8px; outline: none; background: var(--tw-code); color: var(--tw-ink); font: 12px var(--font-mono); }
+.sb-check-input:focus-visible { border-color: var(--tw-accent); box-shadow: 0 0 0 2px rgba(209,138,100,.18); }
+.sb-check-result { margin-top: 10px; padding: 9px 10px; border: 1px solid var(--tw-border); border-radius: 8px; color: var(--tw-muted); font-size: 11.5px; line-height: 1.5; overflow-wrap: anywhere; }
+.sb-check-result.is-muted { background: #15130f; }
+.sb-check-result.is-ok { border-color: rgba(156,186,150,.35); background: rgba(156,186,150,.12); color: #cfe0ca; }
+.sb-check-result.is-warn { border-color: rgba(213,173,106,.35); background: rgba(213,173,106,.12); color: #edd09b; }
+.sb-check-result.is-error { border-color: rgba(240,139,118,.35); background: rgba(240,139,118,.12); color: #ffc1b1; }
+.sb-snippets { display: flex; flex-direction: column; gap: 10px; }
+.sb-snippet { overflow: hidden; border: 1px solid var(--tw-border); border-radius: 10px; background: #15130f; }
+.sb-snippet-head { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-bottom: 1px solid var(--tw-border); background: var(--tw-panel); }
+.sb-snippet-head strong { color: var(--tw-soft); font: 700 11px var(--font-sans); }
+.sb-snippet pre { margin: 0; padding: 10px 12px; overflow: auto; color: #e9e1d3; font: 11.5px/1.6 var(--font-mono); white-space: pre; }
+
 @media (max-width: 900px) {
   .tw-split, .tw-jwt-layout { grid-template-columns: 1fr; }
   .tw-code { height: 340px; }
@@ -353,6 +436,8 @@ pre.tw-output { overflow: auto; pointer-events: auto; }
   .tw-re-editor, .tw-pane-re-result > [data-re-panel] { height: 340px; }
   .dw-inputs { grid-template-columns: 1fr; }
   .cw-grid { grid-template-columns: 1fr; }
+  .sb-grid { grid-template-columns: 1fr; }
+  .sb-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 640px) {
   .tools-main { padding-left: var(--space-4); padding-right: var(--space-4); }
@@ -382,6 +467,13 @@ pre.tw-output { overflow: auto; pointer-events: auto; }
   .cw-input-row { padding: 12px; }
   .cw-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 10px 12px; }
   .cw-runs-wrap { min-height: 180px; }
+  .cv-textarea, .cv-out-wrap, .cv-code-view, .cv-preview-view { height: 300px; }
+  .cv-warn { padding-left: 12px; padding-right: 12px; }
+  .sb-input-row { padding: 12px; }
+  .sb-input { font-size: 14px; }
+  .sb-summary-wrap { padding: 10px; }
+  .sb-panel-body { padding: 10px 12px; }
+  .sb-panel-head { padding-left: 10px; padding-right: 10px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .tw-workbench *, .tools-grid * { transition: none !important; animation: none !important; }
@@ -785,6 +877,160 @@ function cronMarkup(zh) {
 </div>`;
 }
 
+function csvMarkup(zh) {
+  const sample = `id,zip,plan,seats,active,version,note,joined
+1001,02134,Team,12,true,1.5.0,"Workspace ""North"", floor 2",2026-01-15
+1002,10001,Free,1,false,2.0.0,"Line one
+Line two",2026-02-02
+1003,94107,Team,25,true,2.1.0,,2026-03-11`;
+  return `<div class="tw-workbench cv-workbench" data-tool-root data-tool="csv">
+  <div class="tw-bar">
+    <div class="tw-brand"><span class="tw-brand-mark" aria-hidden="true">⇄</span><div><strong>${zh ? 'CSV ↔ JSON 工作台' : 'CSV ↔ JSON Studio'}</strong><span>${zh ? '解析 · 类型判断 · 预览 · 反向转换' : 'Parse · type decisions · preview · reverse'}</span></div></div>
+    <div class="tw-bar-actions">
+      <button type="button" class="tw-btn" data-cv-upload data-track="upload">${zh ? '上传文件' : 'Upload'}</button>
+      <input type="file" accept=".csv,.tsv,.json,.jsonl,.txt,.log,text/csv,application/json,text/plain" data-cv-file hidden>
+      <button type="button" class="tw-btn" data-cv-sample>${zh ? '示例' : 'Sample'}</button>
+      <button type="button" class="tw-btn tw-btn-ghost" data-cv-clear>${zh ? '清空' : 'Clear'}</button>
+    </div>
+  </div>
+  <div class="tw-toolbar cv-toolbar">
+    <div class="tw-seg" role="group" aria-label="${esc(zh ? '转换方向' : 'Conversion direction')}">
+      <button type="button" class="tw-seg-btn is-active" data-cv-dir="csv2json" aria-pressed="true">CSV → JSON</button>
+      <button type="button" class="tw-seg-btn" data-cv-dir="json2csv" aria-pressed="false">JSON → CSV</button>
+    </div>
+    <label class="tw-opt">${zh ? '分隔符' : 'Delimiter'} <select class="tw-select" data-cv-delimiter><option value="auto">${zh ? '自动检测' : 'Auto-detect'}</option><option value=",">${zh ? '逗号 ,' : 'Comma ,'}</option><option value=";">${zh ? '分号 ;' : 'Semicolon ;'}</option><option value="&#9;">${zh ? 'Tab' : 'Tab'}</option><option value="|">${zh ? '竖线 |' : 'Pipe |'}</option></select></label>
+    <span class="cv-opt-group" data-cv-csv-opts>
+      <label class="tw-opt tw-check"><input type="checkbox" data-cv-header checked> ${zh ? '首行是表头' : 'First row is header'}</label>
+      <label class="tw-opt tw-check"><input type="checkbox" data-cv-trim> ${zh ? '去除首尾空白' : 'Trim whitespace'}</label>
+      <label class="tw-opt tw-check"><input type="checkbox" data-cv-infer checked> ${zh ? '推断类型' : 'Infer types'}</label>
+      <label class="tw-opt tw-check"><input type="checkbox" data-cv-empty-null> ${zh ? '空单元格为 null' : 'Empty as null'}</label>
+      <label class="tw-opt tw-check"><input type="checkbox" data-cv-nested> ${zh ? '点号键嵌套' : 'Dotted keys → nested'}</label>
+      <span class="tw-seg" role="group" aria-label="${esc(zh ? 'JSON 输出格式' : 'JSON output format')}">
+        <button type="button" class="tw-seg-btn is-active" data-cv-format="json" aria-pressed="true">${zh ? 'JSON 数组' : 'JSON array'}</button>
+        <button type="button" class="tw-seg-btn" data-cv-format="jsonl" aria-pressed="false">JSON Lines</button>
+      </span>
+    </span>
+    <span class="cv-opt-group" data-cv-json-opts hidden>
+      <label class="tw-opt tw-check"><input type="checkbox" data-cv-json-nested checked> ${zh ? '嵌套对象展开为点号列' : 'Flatten nested keys'}</label>
+    </span>
+    <span class="tw-spacer"></span>
+    <button type="button" class="tw-btn tw-btn-primary" data-cv-run>${zh ? '转换' : 'Convert'} <kbd>⌘↵</kbd></button>
+  </div>
+  <div class="tw-alert" data-cv-alert role="alert" hidden><span class="tw-alert-icon" aria-hidden="true">!</span><span data-cv-alert-text></span></div>
+  <div class="cv-warn" data-cv-warnings role="status" hidden></div>
+  <div class="tw-split cv-split">
+    <section class="tw-pane">
+      <div class="tw-pane-head"><span class="tw-pane-title" data-cv-input-title>${zh ? 'CSV 输入' : 'CSV input'}</span><span class="tw-pane-meta" data-cv-input-meta></span><span class="tw-spacer"></span><button type="button" class="tw-mini-btn" data-cv-paste>${zh ? '粘贴' : 'Paste'}</button></div>
+      <textarea class="cv-textarea" data-cv-input spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" aria-label="${esc(zh ? 'CSV 或 JSON 输入' : 'CSV or JSON input')}" placeholder="${esc(zh ? '在这里粘贴 CSV 或 TSV…' : 'Paste CSV or TSV here…')}">${esc(sample)}</textarea>
+    </section>
+    <section class="tw-pane">
+      <div class="tw-pane-head">
+        <span class="tw-pane-title">${zh ? '结果' : 'Result'}</span>
+        <div class="tw-seg" role="tablist" aria-label="${esc(zh ? '结果视图' : 'Result view')}">
+          <button type="button" class="tw-seg-btn is-active" data-cv-view="code" role="tab" aria-selected="true">${zh ? '输出' : 'Output'}</button>
+          <button type="button" class="tw-seg-btn" data-cv-view="preview" role="tab" aria-selected="false">${zh ? '预览' : 'Preview'}</button>
+        </div>
+        <span class="tw-spacer"></span>
+        <button type="button" class="tw-mini-btn" data-cv-copy data-track="copy">${zh ? '复制' : 'Copy'}</button>
+        <button type="button" class="tw-mini-btn" data-cv-download data-track="download">${zh ? '下载' : 'Download'}</button>
+      </div>
+      <div class="cv-out-wrap">
+        <div class="cv-code-view" data-cv-code-view>
+          <pre class="cv-output" data-cv-output tabindex="0" aria-label="${esc(zh ? '转换结果' : 'Converted output')}"></pre>
+          <div class="tw-empty" data-cv-empty>${zh ? '转换后的 JSON 或 CSV 会显示在这里' : 'Converted JSON or CSV appears here'}</div>
+        </div>
+        <div class="cv-preview-view" data-cv-preview-view hidden>
+          <div class="cv-cols" data-cv-cols aria-label="${esc(zh ? '列与推断类型' : 'Columns and inferred types')}"></div>
+          <div class="cv-table-wrap" data-cv-table-wrap>
+            <table class="cv-table" data-cv-table></table>
+            <div class="tw-empty tw-empty-inline" data-cv-table-empty>${zh ? '没有可预览的行' : 'No rows to preview'}</div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+  <div class="tw-statusbar">
+    <div class="tw-status" data-cv-status><span class="tw-dot" aria-hidden="true"></span><span data-cv-status-text>${zh ? '就绪' : 'Ready'}</span></div>
+    <div class="tw-stats" data-cv-stats></div>
+    <span class="tw-local">${zh ? '仅本地处理' : 'Local only'}</span>
+  </div>
+</div>`;
+}
+
+function subnetMarkup(zh) {
+  const presets = [
+    ['192.168.1.0/24', '192.168.1.0/24'],
+    ['10.0.0.0/8', '10.0.0.0/8'],
+    ['172.16.0.0/12', '172.16.0.0/12'],
+    ['192.168.1.128/25', '192.168.1.128/25'],
+    ['203.0.113.0/24', '203.0.113.0/24'],
+    ['198.51.100.64/26', '198.51.100.64/26'],
+    ['2001:db8::/32', '2001:db8::/32'],
+    ['2001:db8:abcd::/48', '2001:db8:abcd::/48'],
+    ['fd00::/8', 'fd00::/8'],
+    ['::/0', '::/0'],
+  ];
+  const options = presets.map(([value, label]) => `<option value="${esc(value)}">${esc(label)}</option>`).join('');
+  const snippet = (key, label, note) => `<div class="sb-snippet"><div class="sb-snippet-head"><strong>${label}</strong><span class="tw-pane-meta">${esc(note)}</span><span class="tw-spacer"></span><button type="button" class="tw-mini-btn" data-sb-copy-snippet="${key}" data-track="copy">${zh ? '复制' : 'Copy'}</button></div><pre data-sb-snippet="${key}"></pre></div>`;
+  return `<div class="tw-workbench sb-workbench" data-tool-root data-tool="subnet">
+  <div class="tw-bar">
+    <div class="tw-brand"><span class="tw-brand-mark" aria-hidden="true">IP</span><div><strong>${zh ? 'CIDR 子网计算器' : 'CIDR / Subnet Calculator'}</strong><span>${zh ? 'IPv4 · IPv6 · 子网拆分 · 归属检查' : 'IPv4 · IPv6 · split · membership'}</span></div></div>
+    <div class="tw-bar-actions">
+      <select class="tw-select" data-sb-preset aria-label="${esc(zh ? '选择示例网段' : 'Choose a sample network')}"><option value="">${zh ? '载入示例…' : 'Load a sample…'}</option>${options}</select>
+      <button type="button" class="tw-btn tw-btn-ghost" data-sb-clear>${zh ? '清空' : 'Clear'}</button>
+    </div>
+  </div>
+  <div class="sb-input-row">
+    <label class="sb-input-wrap"><span class="sb-input-label">${zh ? 'IPv4 / IPv6 地址或 CIDR' : 'IPv4 / IPv6 address or CIDR'}</span><input class="sb-input" data-sb-input type="text" value="192.168.1.0/24" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" aria-label="${esc(zh ? 'CIDR 网段' : 'CIDR block')}" placeholder="192.168.1.0/24"></label>
+    <button type="button" class="tw-btn tw-btn-primary" data-sb-copy-cidr data-track="copy">${zh ? '复制 CIDR' : 'Copy CIDR'}</button>
+  </div>
+  <div class="tw-alert" data-sb-alert role="alert" hidden><span class="tw-alert-icon" aria-hidden="true">!</span><span data-sb-alert-text></span></div>
+  <div class="sb-summary-wrap">
+    <div class="sb-summary" data-sb-summary></div>
+    <div class="tw-empty tw-empty-inline" data-sb-summary-empty>${zh ? '输入 CIDR 查看网络、掩码与可用范围' : 'Enter a CIDR block to see network, mask and usable range'}</div>
+  </div>
+  <div class="sb-grid">
+    <section class="sb-card-panel">
+      <div class="sb-panel-head"><span class="tw-pane-title">${zh ? '二进制与十六进制' : 'Binary & hex'}</span><span class="tw-pane-meta">${zh ? '橙色为网络位，绿色为主机位' : 'orange = network bits, green = host bits'}</span></div>
+      <div class="sb-panel-body"><div data-sb-binary></div><div class="tw-empty tw-empty-inline" data-sb-binary-empty>${zh ? '有效 CIDR 会显示 32 / 128 位拆分' : 'A valid CIDR shows the 32 / 128-bit breakdown'}</div></div>
+    </section>
+    <section class="sb-card-panel">
+      <div class="sb-panel-head"><span class="tw-pane-title">${zh ? '子网拆分预览' : 'Subnet split preview'}</span><span class="sb-split-meta" data-sb-split-meta></span><span class="tw-spacer"></span><button type="button" class="tw-mini-btn" data-sb-split-copy data-track="copy" disabled>${zh ? '复制列表' : 'Copy list'}</button></div>
+      <div class="sb-panel-body">
+        <div class="sb-split-controls"><label>${zh ? '新前缀长度 /' : 'New prefix /'}<input class="sb-prefix-input" data-sb-split-prefix type="number" inputmode="numeric" min="0" max="32" value="25" aria-label="${esc(zh ? '拆分后的新前缀长度' : 'New prefix length')}"></label></div>
+        <p class="sb-split-error" data-sb-split-error role="alert"></p>
+        <ol class="sb-split-list" data-sb-split-list></ol>
+        <div class="tw-empty tw-empty-inline" data-sb-split-empty>${zh ? '拆分后的子网会显示在这里' : 'Split subnets appear here'}</div>
+      </div>
+    </section>
+  </div>
+  <div class="sb-grid">
+    <section class="sb-card-panel">
+      <div class="sb-panel-head"><span class="tw-pane-title">${zh ? '检查 IP 是否在该网段' : 'Check IP membership'}</span></div>
+      <div class="sb-panel-body">
+        <div class="sb-check-row"><input class="sb-check-input" data-sb-check-ip type="text" inputmode="decimal" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" aria-label="${esc(zh ? '要检查的 IP 地址' : 'IP address to check')}" placeholder="192.168.1.42"><span class="tw-pane-meta">${zh ? '单个 IP，不带 / 前缀' : 'single IP, no / prefix'}</span></div>
+        <div class="sb-check-result is-muted" data-sb-check-result role="status"></div>
+      </div>
+    </section>
+    <section class="sb-card-panel">
+      <div class="sb-panel-head"><span class="tw-pane-title">${zh ? '可复制的配置片段' : 'Copy-ready snippets'}</span></div>
+      <div class="sb-panel-body">
+        <div class="sb-snippets">
+          ${snippet('nginx', 'nginx', zh ? 'allow 条目' : 'allow entry')}
+          ${snippet('iptables', zh ? 'iptables / ip6tables' : 'iptables / ip6tables', zh ? '放行来源' : 'allow source')}
+          ${snippet('cloud', zh ? '云防火墙字段' : 'Cloud firewall fields', zh ? '通用规则字段' : 'generic rule fields')}
+        </div>
+      </div>
+    </section>
+  </div>
+  <div class="tw-statusbar">
+    <div class="tw-status" data-sb-status><span class="tw-dot" aria-hidden="true"></span><span data-sb-status-text>${zh ? '就绪' : 'Ready'}</span></div>
+    <div class="tw-stats" data-sb-stats></div>
+    <span class="tw-local">${zh ? '仅本地计算' : 'Local only'}</span>
+  </div>
+</div>`;
+}
+
 const MARKUP = {
   'json-formatter': jsonMarkup,
   'regex-tester': regexMarkup,
@@ -792,6 +1038,8 @@ const MARKUP = {
   'base64-encoder': base64Markup,
   'diff-checker': diffMarkup,
   'cron-generator': cronMarkup,
+  'csv-to-json': csvMarkup,
+  'subnet-calculator': subnetMarkup,
 };
 
 function getToolCopy(slug, lang) {

@@ -102,7 +102,9 @@ var v = {
 	jwt: "jwt-decoder",
 	base64: "base64-encoder",
 	diff: "diff-checker",
-	cron: "cron-generator"
+	cron: "cron-generator",
+	csv: "csv-to-json",
+	subnet: "subnet-calculator"
 };
 function y(e, t) {
 	try {
@@ -235,109 +237,109 @@ function T(e) {
 	return typeof e == "string" ? JSON.stringify(e) : String(e);
 }
 function E(n) {
-	let l = e("[data-json-input]", n), d = e("[data-json-highlight]", n), h = e("[data-json-gutter]", n), g = e("[data-json-input-meta]", n), _ = e("[data-json-output]", n), v = e("[data-json-output-scroll]", n), y = e("[data-json-out-gutter]", n), E = e("[data-json-code-empty]", n), D = e("[data-json-code-view]", n), ne = e("[data-json-tree-view]", n), re = e("[data-json-tree]", n), O = e("[data-json-tree-empty]", n), k = e("[data-json-tree-meta]", n), A = e("[data-json-filter]", n), ie = e("[data-json-alert]", n), j = e("[data-json-alert-text]", n), ae = e("[data-json-jump]", n), oe = e("[data-json-status]", n), M = e("[data-json-status-text]", n), N = e("[data-json-stats]", n), P = e("[data-json-file]", n), F = e("[data-json-copy]", n), I = e("[data-json-download]", n), L = e("[data-json-format]", n), se = e("[data-json-sample]", n), ce = e("[data-json-clear]", n), R = e("[data-json-upload-btn]", n), z = e("[data-json-paste]", n), B = e("[data-json-indent]", n), le = e("[data-json-sort]", n), V = "pretty", ue = "code", H = "", U, W = !1, G = null, K = 0, q = !1, J = (e, t) => {
+	let l = e("[data-json-input]", n), d = e("[data-json-highlight]", n), h = e("[data-json-gutter]", n), g = e("[data-json-input-meta]", n), _ = e("[data-json-output]", n), v = e("[data-json-output-scroll]", n), y = e("[data-json-out-gutter]", n), E = e("[data-json-code-empty]", n), D = e("[data-json-code-view]", n), O = e("[data-json-tree-view]", n), ne = e("[data-json-tree]", n), k = e("[data-json-tree-empty]", n), A = e("[data-json-tree-meta]", n), j = e("[data-json-filter]", n), re = e("[data-json-alert]", n), ie = e("[data-json-alert-text]", n), ae = e("[data-json-jump]", n), oe = e("[data-json-status]", n), M = e("[data-json-status-text]", n), N = e("[data-json-stats]", n), P = e("[data-json-file]", n), F = e("[data-json-copy]", n), I = e("[data-json-download]", n), L = e("[data-json-format]", n), se = e("[data-json-sample]", n), ce = e("[data-json-clear]", n), R = e("[data-json-upload-btn]", n), z = e("[data-json-paste]", n), B = e("[data-json-indent]", n), V = e("[data-json-sort]", n), H = "pretty", le = "code", U = "", W, G = !1, K = null, q = 0, J = !1, Y = (e, t) => {
 		oe.classList.toggle("is-ok", e === "ok"), oe.classList.toggle("is-error", e === "error"), M.textContent = t;
-	}, Y = () => {
+	}, X = () => {
 		d.parentElement.scrollTop = l.scrollTop, d.parentElement.scrollLeft = l.scrollLeft, h.style.transform = \`translateY(-\${l.scrollTop}px)\`;
-	}, de = () => {
+	}, ue = () => {
 		y.style.transform = \`translateY(-\${v.scrollTop}px)\`;
-	}, fe = (e) => {
+	}, de = (e) => {
 		t("span", h).forEach((t) => {
 			t.classList.toggle("is-error-line", !!e && Number(t.textContent) === e);
 		});
-	}, pe = () => {
+	}, fe = () => {
 		let e = l.value;
 		d.innerHTML = b(e);
 		let t = e.split("\\n").length;
-		h.innerHTML = p(t), g.textContent = r(\`\${t} \${t === 1 ? "line" : "lines"} · \${a(new TextEncoder().encode(e).length)}\`, \`\${t} 行 · \${a(new TextEncoder().encode(e).length)}\`), Y(), G && fe(G.line);
-	}, X = () => {
+		h.innerHTML = p(t), g.textContent = r(\`\${t} \${t === 1 ? "line" : "lines"} · \${a(new TextEncoder().encode(e).length)}\`, \`\${t} 行 · \${a(new TextEncoder().encode(e).length)}\`), X(), K && de(K.line);
+	}, Z = () => {
 		t("[data-json-view]", n).forEach((e) => {
-			let t = e.dataset.jsonView === ue;
+			let t = e.dataset.jsonView === le;
 			e.classList.toggle("is-active", t), e.setAttribute("aria-selected", t ? "true" : "false");
-		}), D.hidden = ue !== "code", ne.hidden = ue !== "tree";
-	}, me = () => {
+		}), D.hidden = le !== "code", O.hidden = le !== "tree";
+	}, pe = () => {
 		t("[data-json-mode]", n).forEach((e) => {
-			let t = e.dataset.jsonMode === V;
+			let t = e.dataset.jsonMode === H;
 			e.classList.toggle("is-active", t), e.setAttribute("aria-pressed", t ? "true" : "false");
 		});
-	}, he = (e, t, n) => \`<div class="tw-tree-row" \${\`style="--depth:\${n}"\`}><span class="tw-tree-key">\${i(e)}</span><span class="tok-punct">:</span><span class="tw-tree-val \${te(t)}">\${i(T(t))}</span><span class="tw-tree-type">\${w(t)}</span><button type="button" class="tw-tree-copy" data-tree-copy="\${i(typeof t == "string" ? t : JSON.stringify(t))}" title="\${i(r("Copy value", "复制值"))}" aria-label="\${i(r("Copy value", "复制值"))}">⧉</button></div>\`, ge = (e, t, n) => String(e).toLowerCase().includes(n) ? !0 : typeof t != "object" || !t ? String(t).toLowerCase().includes(n) : (Array.isArray(t) ? t.map((e, t) => [t, e]) : Object.entries(t)).some(([e, t]) => ge(e, t, n)), Z = (e, t, n, r) => {
-		if (K > 5e3) return q = !0, "";
+	}, me = (e, t, n) => \`<div class="tw-tree-row" \${\`style="--depth:\${n}"\`}><span class="tw-tree-key">\${i(e)}</span><span class="tok-punct">:</span><span class="tw-tree-val \${te(t)}">\${i(T(t))}</span><span class="tw-tree-type">\${w(t)}</span><button type="button" class="tw-tree-copy" data-tree-copy="\${i(typeof t == "string" ? t : JSON.stringify(t))}" title="\${i(r("Copy value", "复制值"))}" aria-label="\${i(r("Copy value", "复制值"))}">⧉</button></div>\`, he = (e, t, n) => String(e).toLowerCase().includes(n) ? !0 : typeof t != "object" || !t ? String(t).toLowerCase().includes(n) : (Array.isArray(t) ? t.map((e, t) => [t, e]) : Object.entries(t)).some(([e, t]) => he(e, t, n)), ge = (e, t, n, r) => {
+		if (q > 5e3) return J = !0, "";
 		if (typeof t == "object" && t) {
-			let a = Array.isArray(t) ? t.map((e, t) => [t, e]) : Object.entries(t), o = !r || String(e).toLowerCase().includes(r), s = !r || o ? a : a.filter(([e, t]) => ge(e, t, r));
+			let a = Array.isArray(t) ? t.map((e, t) => [t, e]) : Object.entries(t), o = !r || String(e).toLowerCase().includes(r), s = !r || o ? a : a.filter(([e, t]) => he(e, t, r));
 			if (r && !o && !s.length) return "";
-			if (K += 1, K > 5e3) return q = !0, "";
-			let c = Array.isArray(t), l = n < 2 ? " open" : "", u = s.map(([e, t]) => Z(e, t, n + 1, r)).join("");
+			if (q += 1, q > 5e3) return J = !0, "";
+			let c = Array.isArray(t), l = n < 2 ? " open" : "", u = s.map(([e, t]) => ge(e, t, n + 1, r)).join("");
 			return \`<details class="tw-tree-node"\${l}><summary><span class="tw-tree-key">\${i(e)}</span><span class="tw-tree-bracket">\${c ? "[ ]" : "{ }"}</span><span class="tw-tree-type">\${c ? \`\${a.length} items\` : \`\${a.length} keys\`}</span></summary><div class="tw-tree-children">\${u}</div></details>\`;
 		}
-		return r && !String(e).toLowerCase().includes(r) && !String(t).toLowerCase().includes(r) ? "" : (K += 1, K > 5e3 ? (q = !0, "") : he(e, t, n));
+		return r && !String(e).toLowerCase().includes(r) && !String(t).toLowerCase().includes(r) ? "" : (q += 1, q > 5e3 ? (J = !0, "") : me(e, t, n));
 	}, _e = () => {
-		if (!W) {
-			re.innerHTML = "", O.hidden = !1, k.textContent = "";
+		if (!G) {
+			ne.innerHTML = "", k.hidden = !1, A.textContent = "";
 			return;
 		}
-		let e = A.value.trim().toLowerCase();
-		K = 0, q = !1;
-		let t = Z("$", U, 0, e);
-		re.innerHTML = t || \`<div class="tw-tree-no-match">\${i(r("No keys or values match the filter.", "没有匹配的键或值。"))}</div>\`, O.hidden = !0;
-		let n = ee(U);
-		k.textContent = q ? r("Tree truncated at 5,000 nodes — use Code view for everything.", "树视图最多显示 5,000 个节点，完整内容请用代码视图。") : r(\`\${n.keys} keys · depth \${n.depth}\`, \`\${n.keys} 个键 · 深度 \${n.depth}\`);
+		let e = j.value.trim().toLowerCase();
+		q = 0, J = !1;
+		let t = ge("$", W, 0, e);
+		ne.innerHTML = t || \`<div class="tw-tree-no-match">\${i(r("No keys or values match the filter.", "没有匹配的键或值。"))}</div>\`, k.hidden = !0;
+		let n = ee(W);
+		A.textContent = J ? r("Tree truncated at 5,000 nodes — use Code view for everything.", "树视图最多显示 5,000 个节点，完整内容请用代码视图。") : r(\`\${n.keys} keys · depth \${n.depth}\`, \`\${n.keys} 个键 · 深度 \${n.depth}\`);
 	}, ve = () => {
-		_.innerHTML = H ? b(H) : "", y.innerHTML = H ? p(H.split("\\n").length) : "", E.hidden = !!H, E.textContent = r("Formatted JSON appears here", "格式化后的 JSON 会显示在这里"), v.scrollTop = 0, v.scrollLeft = 0, y.style.transform = "translateY(0)";
+		_.innerHTML = U ? b(U) : "", y.innerHTML = U ? p(U.split("\\n").length) : "", E.hidden = !!U, E.textContent = r("Formatted JSON appears here", "格式化后的 JSON 会显示在这里"), v.scrollTop = 0, v.scrollLeft = 0, y.style.transform = "translateY(0)";
 	}, ye = () => {
-		H = "", W = !1, U = void 0, ve(), _e();
+		U = "", G = !1, W = void 0, ve(), _e();
 	}, Q = () => {
 		let e = l.value;
-		G = null, ie.hidden = !0, pe();
+		K = null, re.hidden = !0, fe();
 		let t = new TextEncoder().encode(e).length;
 		if (!e.trim()) {
-			ye(), N.textContent = "", J("idle", r("Waiting for JSON", "等待输入 JSON")), fe(0);
+			ye(), N.textContent = "", Y("idle", r("Waiting for JSON", "等待输入 JSON")), de(0);
 			return;
 		}
 		if (t > 8388608) {
-			ye(), fe(0), ie.hidden = !1, j.textContent = r("Input is larger than 8 MB. Trim it or split the document to keep live formatting responsive.", "输入超过 8 MB。请精简或拆分文档，避免页面卡顿。"), ae.hidden = !0, N.textContent = a(t), J("error", r("Input too large", "输入过大"));
+			ye(), de(0), re.hidden = !1, ie.textContent = r("Input is larger than 8 MB. Trim it or split the document to keep live formatting responsive.", "输入超过 8 MB。请精简或拆分文档，避免页面卡顿。"), ae.hidden = !0, N.textContent = a(t), Y("error", r("Input too large", "输入过大"));
 			return;
 		}
 		try {
 			let t = JSON.parse(e);
-			U = le.checked ? S(t) : t, W = !0;
+			W = V.checked ? S(t) : t, G = !0;
 			let n = B.value === "tab" ? "	" : Number(B.value);
-			V === "minify" && (n = 0), H = JSON.stringify(U, null, n), G = null, ve(), _e();
-			let i = ee(U), o = new TextEncoder().encode(H).length, s = H.split("\\n").length;
-			N.textContent = r(\`\${i.keys} keys · depth \${i.depth} · \${a(o)} · \${s} lines\`, \`\${i.keys} 个键 · 深度 \${i.depth} · \${a(o)} · \${s} 行\`), J("ok", V === "minify" ? r("Valid JSON · minified", "JSON 有效 · 已压缩") : r("Valid JSON · formatted", "JSON 有效 · 已格式化"));
+			H === "minify" && (n = 0), U = JSON.stringify(W, null, n), K = null, ve(), _e();
+			let i = ee(W), o = new TextEncoder().encode(U).length, s = U.split("\\n").length;
+			N.textContent = r(\`\${i.keys} keys · depth \${i.depth} · \${a(o)} · \${s} lines\`, \`\${i.keys} 个键 · 深度 \${i.depth} · \${a(o)} · \${s} 行\`), Y("ok", H === "minify" ? r("Valid JSON · minified", "JSON 有效 · 已压缩") : r("Valid JSON · formatted", "JSON 有效 · 已格式化"));
 		} catch (t) {
-			ye(), G = C(t, e), fe(G.line), ie.hidden = !1, j.textContent = r(\`Invalid JSON at line \${G.line}, column \${G.column} — \${G.message}\`, \`JSON 无效：第 \${G.line} 行第 \${G.column} 列 — \${G.message}\`), ae.hidden = !1, N.textContent = "", J("error", r(\`Invalid JSON · line \${G.line}, column \${G.column}\`, \`JSON 无效 · 第 \${G.line} 行第 \${G.column} 列\`));
+			ye(), K = C(t, e), de(K.line), re.hidden = !1, ie.textContent = r(\`Invalid JSON at line \${K.line}, column \${K.column} — \${K.message}\`, \`JSON 无效：第 \${K.line} 行第 \${K.column} 列 — \${K.message}\`), ae.hidden = !1, N.textContent = "", Y("error", r(\`Invalid JSON · line \${K.line}, column \${K.column}\`, \`JSON 无效 · 第 \${K.line} 行第 \${K.column} 列\`));
 		}
 	}, be = o(Q, 90);
 	l.addEventListener("input", () => {
-		pe(), be();
-	}), l.addEventListener("scroll", Y, { passive: !0 }), l.addEventListener("keydown", (e) => {
-		(e.metaKey || e.ctrlKey) && (e.key === "Enter" ? (e.preventDefault(), V = "pretty", me(), Q()) : e.shiftKey && e.key.toLowerCase() === "m" ? (e.preventDefault(), V = "minify", me(), Q()) : e.key.toLowerCase() === "s" && (e.preventDefault(), H && (c(V === "minify" ? "minified.json" : "formatted.json", H, "application/json"), J("ok", r("Download started", "已开始下载")))));
-	}), v.addEventListener("scroll", de, { passive: !0 }), t("[data-json-mode]", n).forEach((e) => e.addEventListener("click", () => {
-		V = e.dataset.jsonMode, me(), Q();
+		fe(), be();
+	}), l.addEventListener("scroll", X, { passive: !0 }), l.addEventListener("keydown", (e) => {
+		(e.metaKey || e.ctrlKey) && (e.key === "Enter" ? (e.preventDefault(), H = "pretty", pe(), Q()) : e.shiftKey && e.key.toLowerCase() === "m" ? (e.preventDefault(), H = "minify", pe(), Q()) : e.key.toLowerCase() === "s" && (e.preventDefault(), U && (c(H === "minify" ? "minified.json" : "formatted.json", U, "application/json"), Y("ok", r("Download started", "已开始下载")))));
+	}), v.addEventListener("scroll", ue, { passive: !0 }), t("[data-json-mode]", n).forEach((e) => e.addEventListener("click", () => {
+		H = e.dataset.jsonMode, pe(), Q();
 	})), t("[data-json-view]", n).forEach((e) => e.addEventListener("click", () => {
-		ue = e.dataset.jsonView, X(), ue === "tree" && _e();
-	})), B.addEventListener("change", Q), le.addEventListener("change", Q), L.addEventListener("click", () => {
-		V = "pretty", me(), Q(), J(W ? "ok" : "error", W ? r("Formatted", "已格式化") : M.textContent);
+		le = e.dataset.jsonView, Z(), le === "tree" && _e();
+	})), B.addEventListener("change", Q), V.addEventListener("change", Q), L.addEventListener("click", () => {
+		H = "pretty", pe(), Q(), Y(G ? "ok" : "error", G ? r("Formatted", "已格式化") : M.textContent);
 	}), ae.addEventListener("click", () => {
-		if (!G) return;
-		let e = Math.max(0, Math.min(G.position, l.value.length));
+		if (!K) return;
+		let e = Math.max(0, Math.min(K.position, l.value.length));
 		l.focus(), l.setSelectionRange(e, e);
 		let t = parseFloat(getComputedStyle(l).lineHeight) || 21;
-		l.scrollTop = Math.max(0, (G.line - 4) * t), Y();
+		l.scrollTop = Math.max(0, (K.line - 4) * t), X();
 	}), F.addEventListener("click", async () => {
-		H && (await s(H) ? (u(F, r("Copied", "已复制")), J("ok", r("Result copied", "已复制结果"))) : J("error", r("Copy failed — select the result and copy manually", "复制失败，请手动选择结果复制")));
+		U && (await s(U) ? (u(F, r("Copied", "已复制")), Y("ok", r("Result copied", "已复制结果"))) : Y("error", r("Copy failed — select the result and copy manually", "复制失败，请手动选择结果复制")));
 	}), I.addEventListener("click", () => {
-		H && (c(V === "minify" ? "minified.json" : "formatted.json", H, "application/json"), J("ok", r("Download started", "已开始下载")));
+		U && (c(H === "minify" ? "minified.json" : "formatted.json", U, "application/json"), Y("ok", r("Download started", "已开始下载")));
 	}), se.addEventListener("click", () => {
-		l.value = x(), V = "pretty", me(), Q(), J("ok", r("Sample loaded", "已载入示例"));
+		l.value = x(), H = "pretty", pe(), Q(), Y("ok", r("Sample loaded", "已载入示例"));
 	}), ce.addEventListener("click", () => {
-		l.value = "", A.value = "", Q(), l.focus();
+		l.value = "", j.value = "", Q(), l.focus();
 	}), R.addEventListener("click", () => P.click()), P.addEventListener("change", async () => {
 		let e = P.files?.[0];
 		if (e) try {
-			l.value = await f(e), Q(), J("ok", r(\`Loaded \${e.name}\`, \`已载入 \${e.name}\`));
+			l.value = await f(e), Q(), Y("ok", r(\`Loaded \${e.name}\`, \`已载入 \${e.name}\`));
 		} catch (e) {
-			J("error", e.message);
+			Y("error", e.message);
 		} finally {
 			P.value = "";
 		}
@@ -346,26 +348,26 @@ function E(n) {
 			if (navigator.clipboard?.readText) {
 				let e = await navigator.clipboard.readText();
 				if (e) {
-					l.value = e, Q(), J("ok", r("Pasted from clipboard", "已从剪贴板粘贴"));
+					l.value = e, Q(), Y("ok", r("Pasted from clipboard", "已从剪贴板粘贴"));
 					return;
 				}
 			}
-			l.focus(), J("idle", r("Press Cmd/Ctrl+V in the editor", "请按 Cmd/Ctrl+V 粘贴"));
+			l.focus(), Y("idle", r("Press Cmd/Ctrl+V in the editor", "请按 Cmd/Ctrl+V 粘贴"));
 		} catch {
-			l.focus(), J("idle", r("Clipboard access blocked — press Cmd/Ctrl+V instead", "剪贴板权限受限，请直接按 Cmd/Ctrl+V"));
+			l.focus(), Y("idle", r("Clipboard access blocked — press Cmd/Ctrl+V instead", "剪贴板权限受限，请直接按 Cmd/Ctrl+V"));
 		}
 	}), e("[data-json-tree]", n).addEventListener("click", async (e) => {
 		let t = e.target.closest("[data-tree-copy]");
 		if (!t) return;
 		let n = await s(t.dataset.treeCopy || "");
-		J(n ? "ok" : "error", n ? r("Value copied", "已复制值") : r("Copy failed", "复制失败"));
-	}), A.addEventListener("input", o(_e, 120)), m(n, async (e) => {
+		Y(n ? "ok" : "error", n ? r("Value copied", "已复制值") : r("Copy failed", "复制失败"));
+	}), j.addEventListener("input", o(_e, 120)), m(n, async (e) => {
 		try {
-			l.value = await f(e), Q(), J("ok", r(\`Loaded \${e.name}\`, \`已载入 \${e.name}\`));
+			l.value = await f(e), Q(), Y("ok", r(\`Loaded \${e.name}\`, \`已载入 \${e.name}\`));
 		} catch (e) {
-			J("error", e.message);
+			Y("error", e.message);
 		}
-	}), me(), X(), l.value.trim() || (l.value = x()), Q();
+	}), pe(), Z(), l.value.trim() || (l.value = x()), Q();
 }
 //#endregion
 //#region src/ui/tools/regex.js
@@ -407,7 +409,7 @@ var D = {
 		replacement: "[$<level>] $<msg>"
 	}
 };
-function ne() {
+function O() {
 	self.onmessage = (e) => {
 		let { id: t, pattern: n, flags: r, text: i, replacement: a } = e.data;
 		try {
@@ -458,8 +460,8 @@ function ne() {
 		}
 	};
 }
-var re = \`(\${ne.toString()})();\`;
-function O(e, t) {
+var ne = \`(\${O.toString()})();\`;
+function k(e, t) {
 	if (!t.length) return i(e);
 	let n = "", r = 0;
 	return t.forEach((t, a) => {
@@ -467,8 +469,8 @@ function O(e, t) {
 		n += i(e.slice(r, o)), n += s === o ? \`<mark class="re-hl re-hl-zero re-hl-\${a % 4}"></mark>\` : \`<mark class="re-hl re-hl-\${a % 4}">\${i(e.slice(o, s))}</mark>\`, r = s;
 	}), n += i(e.slice(r)), n;
 }
-function k(n) {
-	let a = e("[data-re-pattern]", n), c = e("[data-re-text]", n), l = e("[data-re-highlight]", n), d = l.closest(".tw-re-backdrop"), f = e("[data-re-replacement]", n), p = e("[data-re-alert]", n), m = e("[data-re-alert-text]", n), h = e("[data-re-matches]", n), g = e("[data-re-matches-empty]", n), _ = e("[data-re-summary]", n), v = e("[data-re-replace-output]", n), y = e("[data-re-replace-empty]", n), b = e("[data-re-status]", n), x = e("[data-re-status-text]", n), S = e("[data-re-stats]", n), ee = e("[data-re-count]", n), C = e("[data-re-example]", n), w = e("[data-re-copy-code]", n), te = e("[data-re-copy-matches]", n), T = e("[data-re-copy-replace]", n), E = e("[data-re-clear]", n), ne = e("[data-re-sample]", n), k = null, A = "", ie = !1, j = 0, ae = 0, oe = "matches", M = [], N = !1, P = "", F = !1, I = (e, t) => {
+function A(n) {
+	let a = e("[data-re-pattern]", n), c = e("[data-re-text]", n), l = e("[data-re-highlight]", n), d = l.closest(".tw-re-backdrop"), f = e("[data-re-replacement]", n), p = e("[data-re-alert]", n), m = e("[data-re-alert-text]", n), h = e("[data-re-matches]", n), g = e("[data-re-matches-empty]", n), _ = e("[data-re-summary]", n), v = e("[data-re-replace-output]", n), y = e("[data-re-replace-empty]", n), b = e("[data-re-status]", n), x = e("[data-re-status-text]", n), S = e("[data-re-stats]", n), ee = e("[data-re-count]", n), C = e("[data-re-example]", n), w = e("[data-re-copy-code]", n), te = e("[data-re-copy-matches]", n), T = e("[data-re-copy-replace]", n), E = e("[data-re-clear]", n), O = e("[data-re-sample]", n), A = null, j = "", re = !1, ie = 0, ae = 0, oe = "matches", M = [], N = !1, P = "", F = !1, I = (e, t) => {
 		b.classList.toggle("is-ok", e === "ok"), b.classList.toggle("is-error", e === "error"), x.textContent = t;
 	}, L = () => t("[data-re-flag]", n).filter((e) => e.getAttribute("aria-pressed") === "true").map((e) => e.dataset.reFlag).join(""), se = () => {
 		let e = L();
@@ -511,26 +513,26 @@ function k(n) {
 		}).join(""), g.hidden = !0;
 		let t = N ? \`\${M.length}+\` : String(M.length);
 		_.textContent = r(\`\${t} matches\${N ? " · capped at 1,000" : ""}\`, \`\${t} 个匹配\${N ? " · 最多显示 1,000 个" : ""}\`), e.length < M.length && h.insertAdjacentHTML("beforeend", \`<p class="tw-note">\${i(r(\`Showing the first 200 of \${M.length} matches.\`, \`显示前 200 个匹配，共 \${M.length} 个。\`))}</p>\`);
-	}, le = () => {
+	}, V = () => {
 		let e = P ?? "";
 		v.textContent = e, F = e.length > 0, y.hidden = F, y.textContent = r("Replaced text appears here.", "替换后的文本会显示在这里。");
-	}, V = (e, t) => {
-		p.hidden = !0, M = e.matches, e.namedKeys, N = !!e.truncated, P = e.replaceResult, l.innerHTML = O(c.value, M), B(), le();
+	}, H = (e, t) => {
+		p.hidden = !0, M = e.matches, e.namedKeys, N = !!e.truncated, P = e.replaceResult, l.innerHTML = k(c.value, M), B(), V();
 		let n = N ? \`\${M.length}+\` : String(M.length);
 		ee.textContent = r(\`\${n} \${n === "1" ? "match" : "matches"}\`, \`\${n} 个匹配\`), S.textContent = r(\`\${n} matches · \${t} ms\`, \`\${n} 个匹配 · \${t} ms\`), I("ok", M.length ? r(\`Matched in \${t} ms\`, \`\${t} ms 完成匹配\`) : r("No matches", "没有匹配")), e.replaceError && (p.hidden = !1, m.textContent = e.replaceError);
-	}, ue = (e) => {
-		M = [], N = !1, P = "", l.innerHTML = i(c.value), B(), le(), ee.textContent = r("0 matches", "0 个匹配"), S.textContent = "", p.hidden = !1, m.textContent = e, I("error", r("Invalid regular expression", "正则表达式无效"));
-	}, H = () => {
-		k &&= (k.terminate(), null), A &&= (URL.revokeObjectURL(A), ""), ie = !1;
-	}, U = () => k || (A = URL.createObjectURL(new Blob([re], { type: "text/javascript" })), k = new Worker(A), k.onmessage = (e) => {
+	}, le = (e) => {
+		M = [], N = !1, P = "", l.innerHTML = i(c.value), B(), V(), ee.textContent = r("0 matches", "0 个匹配"), S.textContent = "", p.hidden = !1, m.textContent = e, I("error", r("Invalid regular expression", "正则表达式无效"));
+	}, U = () => {
+		A &&= (A.terminate(), null), j &&= (URL.revokeObjectURL(j), ""), re = !1;
+	}, W = () => A || (j = URL.createObjectURL(new Blob([ne], { type: "text/javascript" })), A = new Worker(j), A.onmessage = (e) => {
 		let t = e.data;
-		if (!t || t.id !== j) return;
-		window.clearTimeout(ae), ie = !1;
-		let n = Math.max(1, Math.round(performance.now() - W));
-		t.ok ? V(t, n) : ue(t.error);
-	}, k.onerror = () => {
-		window.clearTimeout(ae), ie = !1, ue(r("Regex engine failed to run.", "正则引擎运行失败。"));
-	}, k), W = performance.now(), G = () => {
+		if (!t || t.id !== ie) return;
+		window.clearTimeout(ae), re = !1;
+		let n = Math.max(1, Math.round(performance.now() - G));
+		t.ok ? H(t, n) : le(t.error);
+	}, A.onerror = () => {
+		window.clearTimeout(ae), re = !1, le(r("Regex engine failed to run.", "正则引擎运行失败。"));
+	}, A), G = performance.now(), K = () => {
 		let e = L(), t = {
 			id: 0,
 			pattern: a.value,
@@ -538,50 +540,50 @@ function k(n) {
 			text: c.value,
 			replacement: f.value
 		};
-		ie && H();
-		let n = U();
-		j += 1, t.id = j, W = performance.now(), window.clearTimeout(ae), ie = !0, I("idle", r("Testing…", "测试中…")), ae = window.setTimeout(() => {
-			j === t.id && (H(), ue(r("Pattern took longer than 1 second and was stopped — possible catastrophic backtracking. Simplify or anchor the pattern.", "模式运行超过 1 秒已被中止，可能存在灾难性回溯。请简化或加锚点。")));
+		re && U();
+		let n = W();
+		ie += 1, t.id = ie, G = performance.now(), window.clearTimeout(ae), re = !0, I("idle", r("Testing…", "测试中…")), ae = window.setTimeout(() => {
+			ie === t.id && (U(), le(r("Pattern took longer than 1 second and was stopped — possible catastrophic backtracking. Simplify or anchor the pattern.", "模式运行超过 1 秒已被中止，可能存在灾难性回溯。请简化或加锚点。")));
 		}, 1e3), n.postMessage(t);
-	}, K = o(G, 110), q = (e) => {
+	}, q = o(K, 110), J = (e) => {
 		let r = D[e];
 		r && (a.value = r.pattern, t("[data-re-flag]", n).forEach((e) => {
 			let t = r.flags.includes(e.dataset.reFlag);
 			e.setAttribute("aria-pressed", t ? "true" : "false"), e.classList.toggle("is-on", t);
-		}), c.value = r.text, f.value = r.replacement, l.innerHTML = i(c.value), G(), R());
-	}, J = (e) => {
+		}), c.value = r.text, f.value = r.replacement, l.innerHTML = i(c.value), K(), R());
+	}, Y = (e) => {
 		let t = M.find((t) => t.index === e);
 		if (!t) return;
 		c.focus(), c.setSelectionRange(t.index, t.end);
 		let n = parseFloat(getComputedStyle(c).lineHeight) || 22, r = c.value.slice(0, t.index).split("\\n").length;
 		c.scrollTop = Math.max(0, (r - 3) * n), R();
-	}, Y = () => {
+	}, X = () => {
 		let e = L(), t = \`/\${a.value.replace(/\\//g, "\\\\/").replace(/\\n/g, "\\\\n")}/\${e}\`;
 		return e.includes("g") ? \`const re = \${t};\\nconst matches = [...text.matchAll(re)];\\nconst result = text.replace(re, \${JSON.stringify(f.value)});\` : \`const re = \${t};\\nconst match = re.exec(text);\\nconst result = text.replace(re, \${JSON.stringify(f.value)});\`;
 	};
-	a.addEventListener("input", K), c.addEventListener("input", () => {
-		l.innerHTML = i(c.value), K();
-	}), c.addEventListener("scroll", R, { passive: !0 }), f.addEventListener("input", K), t("[data-re-flag]", n).forEach((e) => e.addEventListener("click", () => {
+	a.addEventListener("input", q), c.addEventListener("input", () => {
+		l.innerHTML = i(c.value), q();
+	}), c.addEventListener("scroll", R, { passive: !0 }), f.addEventListener("input", q), t("[data-re-flag]", n).forEach((e) => e.addEventListener("click", () => {
 		let t = e.getAttribute("aria-pressed") === "true";
-		e.setAttribute("aria-pressed", t ? "false" : "true"), e.classList.toggle("is-on", !t), se(), G();
+		e.setAttribute("aria-pressed", t ? "false" : "true"), e.classList.toggle("is-on", !t), se(), K();
 	})), t("[data-re-tab]", n).forEach((e) => e.addEventListener("click", () => {
 		oe = e.dataset.reTab, ce();
 	})), C.addEventListener("change", () => {
-		C.value && q(C.value), C.value = "";
-	}), ne.addEventListener("click", () => q("date")), E.addEventListener("click", () => {
-		a.value = "", c.value = "", f.value = "", l.innerHTML = "", R(), G(), a.focus();
+		C.value && J(C.value), C.value = "";
+	}), O.addEventListener("click", () => J("date")), E.addEventListener("click", () => {
+		a.value = "", c.value = "", f.value = "", l.innerHTML = "", R(), K(), a.focus();
 	}), h.addEventListener("click", (e) => {
 		let t = e.target.closest("[data-re-goto]");
-		t && J(Number(t.dataset.reGoto));
+		t && Y(Number(t.dataset.reGoto));
 	}), t("[data-re-insert]", n).forEach((e) => e.addEventListener("click", () => {
 		let t = e.dataset.reInsert || "", n = a.selectionStart ?? a.value.length, r = a.selectionEnd ?? a.value.length;
 		a.value = a.value.slice(0, n) + t + a.value.slice(r);
 		let i = n + t.length;
-		a.focus(), a.setSelectionRange(i, i), G();
+		a.focus(), a.setSelectionRange(i, i), K();
 	})), a.addEventListener("keydown", (e) => {
-		(e.metaKey || e.ctrlKey) && e.key === "Enter" && (e.preventDefault(), G());
+		(e.metaKey || e.ctrlKey) && e.key === "Enter" && (e.preventDefault(), K());
 	}), w.addEventListener("click", async () => {
-		await s(Y()) ? (u(w, r("Copied", "已复制")), I("ok", r("JavaScript snippet copied", "已复制 JavaScript 代码"))) : I("error", r("Copy failed", "复制失败"));
+		await s(X()) ? (u(w, r("Copied", "已复制")), I("ok", r("JavaScript snippet copied", "已复制 JavaScript 代码"))) : I("error", r("Copy failed", "复制失败"));
 	}), te.addEventListener("click", async () => {
 		let e = await s(JSON.stringify(M.map((e) => ({
 			index: e.index,
@@ -594,11 +596,11 @@ function k(n) {
 	}), T.addEventListener("click", async () => {
 		let e = await s(P ?? "");
 		I(e ? "ok" : "error", e ? r("Replaced text copied", "已复制替换结果") : r("Copy failed", "复制失败"));
-	}), se(), ce(), f.value = f.value || "$<month>/$<day>/$<year>", l.innerHTML = i(c.value), G();
+	}), se(), ce(), f.value = f.value || "$<month>/$<day>/$<year>", l.innerHTML = i(c.value), K();
 }
 //#endregion
 //#region src/ui/tools/jwt.js
-var A = {
+var j = {
 	hs256: {
 		token: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1c2VyXzEwNDIiLCJuYW1lIjoiRGVtbyBVc2VyIiwicm9sZXMiOlsiZGV2ZWxvcGVyIiwiYWRtaW4iXSwiaXNzIjoib2gtbXktc2hhcmUiLCJhdWQiOiJ0b29scyIsImlhdCI6MTc2NzIyNTYwMCwiZXhwIjo0MTAyNDQ0ODAwLCJqdGkiOiJjMGE2YWU3NC01NjNlLTQwYzEtOWFlOC1iZjYwZjFkYzBmZGMifQ.P-m4GWiq0DO15aP8qgGCITuIVG788xB9l_aZgm3NkT4",
 		key: "demo-secret-change-me-32-bytes!!"
@@ -611,11 +613,11 @@ var A = {
 		token: "eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiJndWVzdCIsInJvbGUiOiJ2aWV3ZXIifQ.",
 		key: ""
 	}
-}, ie = {
+}, re = {
 	HS256: "SHA-256",
 	HS384: "SHA-384",
 	HS512: "SHA-512"
-}, j = {
+}, ie = {
 	RS256: "SHA-256",
 	RS384: "SHA-384",
 	RS512: "SHA-512"
@@ -705,7 +707,7 @@ function I(e) {
 	return Number.isNaN(t.getTime()) ? null : \`\${t.toISOString().replace("T", " ").slice(0, 19)} UTC\`;
 }
 function L(e) {
-	return e ? e === "none" ? "none" : ie[e] ? "hmac" : j[e] ? "rsa" : ae[e] ? "pss" : oe[e] ? "ecdsa" : "unsupported" : "missing";
+	return e ? e === "none" ? "none" : re[e] ? "hmac" : ie[e] ? "rsa" : ae[e] ? "pss" : oe[e] ? "ecdsa" : "unsupported" : "missing";
 }
 function se(e) {
 	let t = L(e);
@@ -776,40 +778,40 @@ function z(e, t) {
 	};
 }
 function B(n) {
-	let a = e("[data-jwt-input]", n), l = e("[data-jwt-header]", n), f = e("[data-jwt-payload]", n), p = e("[data-jwt-claims]", n), m = e("[data-jwt-claims-empty]", n), g = e("[data-jwt-checks]", n), _ = e("[data-jwt-strip]", n), v = e("[data-jwt-alert]", n), y = e("[data-jwt-alert-text]", n), x = e("[data-jwt-status]", n), S = e("[data-jwt-status-text]", n), ee = e("[data-jwt-stats]", n), C = e("[data-jwt-input-meta]", n), w = e("[data-jwt-alg-badge]", n), te = e("[data-jwt-example]", n), T = e("[data-jwt-clear]", n), E = e("[data-jwt-paste]", n), D = e("[data-jwt-key]", n), ne = e("[data-jwt-key-label]", n);
+	let a = e("[data-jwt-input]", n), l = e("[data-jwt-header]", n), f = e("[data-jwt-payload]", n), p = e("[data-jwt-claims]", n), m = e("[data-jwt-claims-empty]", n), g = e("[data-jwt-checks]", n), _ = e("[data-jwt-strip]", n), v = e("[data-jwt-alert]", n), y = e("[data-jwt-alert-text]", n), x = e("[data-jwt-status]", n), S = e("[data-jwt-status-text]", n), ee = e("[data-jwt-stats]", n), C = e("[data-jwt-input-meta]", n), w = e("[data-jwt-alg-badge]", n), te = e("[data-jwt-example]", n), T = e("[data-jwt-clear]", n), E = e("[data-jwt-paste]", n), D = e("[data-jwt-key]", n), O = e("[data-jwt-key-label]", n);
 	e("[data-jwt-key-field]", n);
-	let re = e("[data-jwt-enc-wrap]", n), O = e("[data-jwt-secret-encoding]", n), k = e("[data-jwt-verify-note]", n), P = e("[data-jwt-verify]", n), R = e("[data-jwt-verify-badge]", n), B = e("[data-jwt-verify-result]", n), le = e("[data-jwt-copy-header]", n), V = e("[data-jwt-copy-payload]", n), ue = e("[data-jwt-copy-decode]", n), H = e("[data-jwt-download]", n), U = "claims", W = null, G = {
+	let ne = e("[data-jwt-enc-wrap]", n), k = e("[data-jwt-secret-encoding]", n), A = e("[data-jwt-verify-note]", n), P = e("[data-jwt-verify]", n), R = e("[data-jwt-verify-badge]", n), B = e("[data-jwt-verify-result]", n), V = e("[data-jwt-copy-header]", n), H = e("[data-jwt-copy-payload]", n), le = e("[data-jwt-copy-decode]", n), U = e("[data-jwt-download]", n), W = "claims", G = null, K = {
 		status: "unverified",
 		message: ""
-	}, K = (e, t) => {
+	}, q = (e, t) => {
 		x.classList.toggle("is-ok", e === "ok"), x.classList.toggle("is-error", e === "error"), S.textContent = t;
-	}, q = () => {
+	}, J = () => {
 		t("[data-jwt-payload-tab]", n).forEach((e) => {
-			let t = e.dataset.jwtPayloadTab === U;
+			let t = e.dataset.jwtPayloadTab === W;
 			e.classList.toggle("is-active", t), e.setAttribute("aria-selected", t ? "true" : "false");
 		}), t("[data-jwt-payload-panel]", n).forEach((e) => {
-			e.hidden = e.dataset.jwtPayloadPanel !== U;
+			e.hidden = e.dataset.jwtPayloadPanel !== W;
 		});
-	}, J = () => {
-		W = null, l.innerHTML = "", f.innerHTML = "", p.innerHTML = "", p.hidden = !0, m.hidden = !1, g.innerHTML = "", w.textContent = "", w.className = "tw-badge", v.hidden = !0, C.textContent = "", ee.textContent = "", G = {
+	}, Y = () => {
+		G = null, l.innerHTML = "", f.innerHTML = "", p.innerHTML = "", p.hidden = !0, m.hidden = !1, g.innerHTML = "", w.textContent = "", w.className = "tw-badge", v.hidden = !0, C.textContent = "", ee.textContent = "", K = {
 			status: "unverified",
 			message: ""
-		}, Y(), de();
-	}, Y = () => {
-		if (R.className = "tw-badge", G.status === "valid" ? (R.classList.add("is-ok"), R.textContent = r("Valid signature", "签名有效")) : G.status === "invalid" ? (R.classList.add("is-danger"), R.textContent = r("Invalid signature", "签名无效")) : G.status === "error" ? (R.classList.add("is-warn"), R.textContent = r("Could not verify", "无法验证")) : G.status === "none" ? (R.classList.add("is-warn"), R.textContent = r("Unsigned", "未签名")) : G.status === "unsupported" ? (R.classList.add("is-warn"), R.textContent = r("Unsupported", "不支持")) : (R.classList.add("is-muted"), R.textContent = r("Not verified", "未验证")), G.status === "unverified") {
+		}, X(), ue();
+	}, X = () => {
+		if (R.className = "tw-badge", K.status === "valid" ? (R.classList.add("is-ok"), R.textContent = r("Valid signature", "签名有效")) : K.status === "invalid" ? (R.classList.add("is-danger"), R.textContent = r("Invalid signature", "签名无效")) : K.status === "error" ? (R.classList.add("is-warn"), R.textContent = r("Could not verify", "无法验证")) : K.status === "none" ? (R.classList.add("is-warn"), R.textContent = r("Unsigned", "未签名")) : K.status === "unsupported" ? (R.classList.add("is-warn"), R.textContent = r("Unsupported", "不支持")) : (R.classList.add("is-muted"), R.textContent = r("Not verified", "未验证")), K.status === "unverified") {
 			B.hidden = !0, B.textContent = "", B.className = "tw-verify-result";
 			return;
 		}
-		B.hidden = !1, B.textContent = G.message, B.className = "tw-verify-result", G.status === "valid" ? B.classList.add("is-ok") : G.status === "invalid" ? B.classList.add("is-danger") : B.classList.add("is-warn");
+		B.hidden = !1, B.textContent = K.message, B.className = "tw-verify-result", K.status === "valid" ? B.classList.add("is-ok") : K.status === "invalid" ? B.classList.add("is-danger") : B.classList.add("is-warn");
+	}, ue = () => {
+		let e = L(G?.alg || "");
+		e === "hmac" ? (O.textContent = r("Shared secret", "共享密钥"), D.placeholder = r("Paste the HMAC secret — never leaves this browser", "粘贴 HMAC 密钥，不会离开浏览器"), ne.hidden = !1, P.disabled = !1) : e === "rsa" || e === "pss" || e === "ecdsa" ? (O.textContent = r("Public key", "公钥"), D.placeholder = r("Paste PEM (BEGIN PUBLIC KEY), a JWK, or a JWKS JSON", "粘贴 PEM（BEGIN PUBLIC KEY）、JWK 或 JWKS JSON"), ne.hidden = !0, P.disabled = !1) : (O.textContent = r("Key", "密钥"), D.placeholder = e === "none" ? r("alg: none has no signature to verify", "alg: none 没有签名可验证") : r("Decode a supported JWT first", "请先解码一个受支持的 JWT"), ne.hidden = e !== "hmac", P.disabled = !0), A.textContent = e === "hmac" ? r("HMAC verification checks header.payload against your secret using WebCrypto. The key stays in this tab.", "HMAC 使用 WebCrypto 在本标签页内对 header.payload 做校验，密钥不会上传。") : e === "rsa" || e === "pss" || e === "ecdsa" ? r("Paste a public key or JWKS from your issuer. No remote key URL is fetched automatically.", "粘贴签发方的公钥或 JWKS；不会自动请求远程密钥地址。") : r("Choose a supported algorithm (HS/RS/PS/ES 256–512) to enable local verification.", "选择受支持的算法（HS/RS/PS/ES 256–512）后可本地验证。");
 	}, de = () => {
-		let e = L(W?.alg || "");
-		e === "hmac" ? (ne.textContent = r("Shared secret", "共享密钥"), D.placeholder = r("Paste the HMAC secret — never leaves this browser", "粘贴 HMAC 密钥，不会离开浏览器"), re.hidden = !1, P.disabled = !1) : e === "rsa" || e === "pss" || e === "ecdsa" ? (ne.textContent = r("Public key", "公钥"), D.placeholder = r("Paste PEM (BEGIN PUBLIC KEY), a JWK, or a JWKS JSON", "粘贴 PEM（BEGIN PUBLIC KEY）、JWK 或 JWKS JSON"), re.hidden = !0, P.disabled = !1) : (ne.textContent = r("Key", "密钥"), D.placeholder = e === "none" ? r("alg: none has no signature to verify", "alg: none 没有签名可验证") : r("Decode a supported JWT first", "请先解码一个受支持的 JWT"), re.hidden = e !== "hmac", P.disabled = !0), k.textContent = e === "hmac" ? r("HMAC verification checks header.payload against your secret using WebCrypto. The key stays in this tab.", "HMAC 使用 WebCrypto 在本标签页内对 header.payload 做校验，密钥不会上传。") : e === "rsa" || e === "pss" || e === "ecdsa" ? r("Paste a public key or JWKS from your issuer. No remote key URL is fetched automatically.", "粘贴签发方的公钥或 JWKS；不会自动请求远程密钥地址。") : r("Choose a supported algorithm (HS/RS/PS/ES 256–512) to enable local verification.", "选择受支持的算法（HS/RS/PS/ES 256–512）后可本地验证。");
-	}, fe = () => {
-		G = {
+		K = {
 			status: "unverified",
 			message: ""
-		}, Y(), X(), _e();
-	}, pe = (e) => [...Object.keys(e)].sort((e, t) => {
+		}, X(), Z(), _e();
+	}, fe = (e) => [...Object.keys(e)].sort((e, t) => {
 		let n = +!N.has(e), r = +!N.has(t);
 		return n === r ? 0 : n - r;
 	}).map((t) => {
@@ -819,12 +821,12 @@ function B(n) {
 			e && (o = \`<code>\${i(e)}</code>\`, s = F(n * 1e3), t === "exp" && (n * 1e3 < Date.now() ? c = "is-danger" : n * 1e3 - Date.now() < 864e5 && (c = "is-warn")), t === "nbf" && n * 1e3 > Date.now() && (s = r(\`not valid yet — \${F(n * 1e3)}\`, \`尚未生效 — \${F(n * 1e3)}\`), c = "is-warn"));
 		}
 		return (Array.isArray(n) || n && typeof n == "object") && (o = \`<code class="tw-claim-object">\${i(JSON.stringify(n, null, 2))}</code>\`), \`<div class="tw-claim \${c}"><div class="tw-claim-key"><code>\${i(t)}</code>\${a ? \`<span>\${i(a)}</span>\` : ""}</div><div class="tw-claim-value">\${o}\${s ? \`<span class="tw-claim-note">\${i(s)}</span>\` : ""}</div></div>\`;
-	}).join(""), X = () => {
-		if (!W) {
+	}).join(""), Z = () => {
+		if (!G) {
 			g.innerHTML = "";
 			return;
 		}
-		let { header: e, payload: t, alg: n } = W, a = L(n), o = [];
+		let { header: e, payload: t, alg: n } = G, a = L(n), o = [];
 		if (o.push({
 			state: a === "none" || a === "unsupported" || a === "missing" ? "warn" : "ok",
 			label: r("Algorithm", "算法"),
@@ -873,55 +875,55 @@ function B(n) {
 			label: r("Remote key URL", "远程密钥地址"),
 			badge: "jku/x5u",
 			text: r("Header references a remote key URL. Verify keys out-of-band; this tool never fetches it.", "Header 引用了远程密钥地址。请通过可信渠道核对公钥，本工具不会自动请求。")
-		}), a === "hmac" && G.status === "valid" && G.weakSecret && o.push({
+		}), a === "hmac" && K.status === "valid" && K.weakSecret && o.push({
 			state: "warn",
 			label: r("Secret strength", "密钥强度"),
 			badge: r("Short secret", "密钥偏短"),
 			text: r("The HMAC secret is shorter than the hash output; use at least 32 random bytes in production.", "HMAC 密钥短于哈希输出长度；生产环境建议至少 32 字节随机密钥。")
 		});
-		let s = G.status === "unverified" ? "info" : G.status === "valid" ? "ok" : G.status === "invalid" ? "danger" : (G.status === "none" || G.status, "warn"), c = G.status === "valid" ? r("Valid", "有效") : G.status === "invalid" ? r("Invalid", "无效") : G.status === "none" ? r("Unsigned", "未签名") : G.status === "unsupported" ? r("Unsupported", "不支持") : G.status === "error" ? r("Error", "出错") : r("Not verified", "未验证");
+		let s = K.status === "unverified" ? "info" : K.status === "valid" ? "ok" : K.status === "invalid" ? "danger" : (K.status === "none" || K.status, "warn"), c = K.status === "valid" ? r("Valid", "有效") : K.status === "invalid" ? r("Invalid", "无效") : K.status === "none" ? r("Unsigned", "未签名") : K.status === "unsupported" ? r("Unsupported", "不支持") : K.status === "error" ? r("Error", "出错") : r("Not verified", "未验证");
 		o.push({
 			state: s,
 			label: r("Signature", "签名"),
 			badge: c,
-			text: G.status === "valid" ? r(\`Verified locally with \${n}.\`, \`已使用 \${n} 在本地验证。\`) : G.status === "invalid" ? r("Signature does not match these exact token bytes and key.", "签名与当前 token 字节及密钥不匹配。") : G.status === "none" ? r("alg: none — no signature exists. Never accept this in production.", "alg: none — 没有签名，生产环境不要接受。") : G.status === "unsupported" ? r(\`\${n || "This algorithm"} cannot be verified in this browser.\`, \`无法在此浏览器验证 \${n || "该算法"}。\`) : G.status === "error" ? G.message : r("Decoding is not verification. Add a key below to verify locally.", "解码不等于验证。请在下方输入密钥进行本地验证。")
+			text: K.status === "valid" ? r(\`Verified locally with \${n}.\`, \`已使用 \${n} 在本地验证。\`) : K.status === "invalid" ? r("Signature does not match these exact token bytes and key.", "签名与当前 token 字节及密钥不匹配。") : K.status === "none" ? r("alg: none — no signature exists. Never accept this in production.", "alg: none — 没有签名，生产环境不要接受。") : K.status === "unsupported" ? r(\`\${n || "This algorithm"} cannot be verified in this browser.\`, \`无法在此浏览器验证 \${n || "该算法"}。\`) : K.status === "error" ? K.message : r("Decoding is not verification. Add a key below to verify locally.", "解码不等于验证。请在下方输入密钥进行本地验证。")
 		}), g.innerHTML = o.map((e) => \`<div class="tw-check tw-check-\${e.state}"><span class="tw-check-dot"></span><div class="tw-check-body"><div class="tw-check-top"><span class="tw-check-label">\${i(e.label)}</span><span class="tw-badge tw-badge-\${e.state}">\${i(e.badge)}</span></div><p class="tw-check-text">\${i(e.text)}</p></div></div>\`).join("");
-	}, me = () => {
-		if (!W) return;
-		let { header: e, payload: t, parts: n, alg: i } = W, a = JSON.stringify(e, null, 2), o = JSON.stringify(t, null, 2);
+	}, pe = () => {
+		if (!G) return;
+		let { header: e, payload: t, parts: n, alg: i } = G, a = JSON.stringify(e, null, 2), o = JSON.stringify(t, null, 2);
 		l.innerHTML = b(a), f.innerHTML = b(o);
-		let s = pe(t);
-		p.innerHTML = s, p.hidden = !s, m.hidden = !!s, m.textContent = r("No claims in payload.", "payload 中没有声明。"), w.textContent = i || r("No alg", "无 alg"), w.className = \`tw-badge \${L(i) === "none" || L(i) === "unsupported" || L(i) === "missing" ? "is-warn" : "is-ok"}\`, C.textContent = r(\`\${n[0].length} · \${n[1].length} · \${n[2].length} chars\`, \`\${n[0].length} · \${n[1].length} · \${n[2].length} 字符\`), ee.textContent = r(\`\${i || "unknown alg"} · \${W.token.length} chars\`, \`\${i || "未知算法"} · \${W.token.length} 字符\`), X(), de(), Y();
-	}, he = (e) => {
+		let s = fe(t);
+		p.innerHTML = s, p.hidden = !s, m.hidden = !!s, m.textContent = r("No claims in payload.", "payload 中没有声明。"), w.textContent = i || r("No alg", "无 alg"), w.className = \`tw-badge \${L(i) === "none" || L(i) === "unsupported" || L(i) === "missing" ? "is-warn" : "is-ok"}\`, C.textContent = r(\`\${n[0].length} · \${n[1].length} · \${n[2].length} chars\`, \`\${n[0].length} · \${n[1].length} · \${n[2].length} 字符\`), ee.textContent = r(\`\${i || "unknown alg"} · \${G.token.length} chars\`, \`\${i || "未知算法"} · \${G.token.length} 字符\`), Z(), ue(), X();
+	}, me = (e) => {
 		if (!e || e.length < 3) {
 			_.innerHTML = \`<span class="tw-token-empty">\${i(r("header.payload.signature", "header.payload.signature"))}</span>\`;
 			return;
 		}
 		let t = Math.max(1, e[0].length + e[1].length + e[2].length), n = (e, t, n) => \`<span class="tw-token-seg \${n}" style="flex:\${Math.max(1, t.length)}" title="\${i(t.length)} chars"><span>\${i(e)}</span></span>\`;
 		_.innerHTML = \`\${n(r("Header", "Header"), e[0], "part-header")}<span class="tw-token-dot">.</span>\${n(r("Payload", "Payload"), e[1], "part-payload")}<span class="tw-token-dot">.</span>\${n(e[2] ? r("Signature", "Signature") : r("Empty signature", "空签名"), e[2], "part-sig")}\`, _.style.setProperty("--token-len", \`\${t}\`);
-	}, ge = (e) => {
+	}, he = (e) => {
 		let t = a.value.trim().replace(/^bearer\\s+/i, "").split(".");
-		t.length >= 3 ? he(t) : _.innerHTML = \`<span class="tw-token-empty">\${i(r("header.payload.signature", "header.payload.signature"))}</span>\`, W = null, l.innerHTML = "", f.innerHTML = "", p.innerHTML = "", p.hidden = !0, m.hidden = !1, m.textContent = r("Fix the token to see claims.", "修正 token 后查看声明。"), g.innerHTML = "", w.textContent = "", w.className = "tw-badge", v.hidden = !1, y.textContent = e, C.textContent = "", ee.textContent = "", G = {
+		t.length >= 3 ? me(t) : _.innerHTML = \`<span class="tw-token-empty">\${i(r("header.payload.signature", "header.payload.signature"))}</span>\`, G = null, l.innerHTML = "", f.innerHTML = "", p.innerHTML = "", p.hidden = !0, m.hidden = !1, m.textContent = r("Fix the token to see claims.", "修正 token 后查看声明。"), g.innerHTML = "", w.textContent = "", w.className = "tw-badge", v.hidden = !1, y.textContent = e, C.textContent = "", ee.textContent = "", K = {
 			status: "unverified",
 			message: ""
-		}, Y(), de(), K("error", r("Invalid JWT", "JWT 无效"));
-	}, Z = () => {
+		}, X(), ue(), q("error", r("Invalid JWT", "JWT 无效"));
+	}, ge = () => {
 		let e = a.value.trim();
 		if (!e) {
-			J(), _.innerHTML = \`<span class="tw-token-empty">\${i(r("header.payload.signature", "header.payload.signature"))}</span>\`, K("idle", r("Paste a JWT to inspect it", "粘贴 JWT 开始检查"));
+			Y(), _.innerHTML = \`<span class="tw-token-empty">\${i(r("header.payload.signature", "header.payload.signature"))}</span>\`, q("idle", r("Paste a JWT to inspect it", "粘贴 JWT 开始检查"));
 			return;
 		}
 		let t = e.replace(/^bearer\\s+/i, "").replace(/\\s+/g, ""), n = t.split(".");
 		if (n.length === 5) {
-			ge(r("This is an encrypted JWT (JWE) with 5 parts. This inspector decodes signed JWS tokens (3 parts) only.", "这是 5 段的加密 JWT（JWE）。本工具只解码 3 段的签名 JWS token。"));
+			he(r("This is an encrypted JWT (JWE) with 5 parts. This inspector decodes signed JWS tokens (3 parts) only.", "这是 5 段的加密 JWT（JWE）。本工具只解码 3 段的签名 JWS token。"));
 			return;
 		}
 		if (n.length !== 3) {
-			ge(r(\`Expected 3 dot-separated parts, found \${n.length}.\`, \`需要 3 段以点分隔的内容，实际找到 \${n.length} 段。\`));
+			he(r(\`Expected 3 dot-separated parts, found \${n.length}.\`, \`需要 3 段以点分隔的内容，实际找到 \${n.length} 段。\`));
 			return;
 		}
-		if (he(n), n[0].length + n[1].length === 0) {
-			ge(r("Token has empty header and payload.", "token 的 header 和 payload 为空。"));
+		if (me(n), n[0].length + n[1].length === 0) {
+			he(r("Token has empty header and payload.", "token 的 header 和 payload 为空。"));
 			return;
 		}
 		try {
@@ -938,53 +940,53 @@ function B(n) {
 			}
 			if (!e || typeof e != "object" || Array.isArray(e)) throw Error(r("Header must be a JSON object.", "header 必须是 JSON 对象。"));
 			if (!i || typeof i != "object" || Array.isArray(i)) throw Error(r("Payload must be a JSON object.", "payload 必须是 JSON 对象。"));
-			W = {
+			G = {
 				token: t,
 				parts: n,
 				header: e,
 				payload: i,
 				alg: typeof e.alg == "string" ? e.alg : ""
-			}, G = L(W.alg) === "none" ? {
+			}, K = L(G.alg) === "none" ? {
 				status: "none",
 				message: r("alg: none has no signature. Treat this token as untrusted.", "alg: none 没有签名，请将此 token 视为不可信。")
 			} : {
 				status: "unverified",
 				message: ""
-			}, v.hidden = !0, me(), K("ok", r("Decoded locally — signature not verified", "已本地解码 — 尚未验证签名")), _e();
+			}, v.hidden = !0, pe(), q("ok", r("Decoded locally — signature not verified", "已本地解码 — 尚未验证签名")), _e();
 		} catch (e) {
-			ge(e.message || String(e));
+			he(e.message || String(e));
 		}
 	}, _e = () => {
-		W && (G.status === "valid" ? K("ok", r("Decoded locally · signature valid", "已本地解码 · 签名有效")) : G.status === "invalid" ? K("error", r("Decoded locally · signature invalid", "已本地解码 · 签名无效")) : G.status === "error" ? K("error", r("Decoded locally · verification failed", "已本地解码 · 验证失败")) : G.status === "none" ? K("idle", r("Decoded locally · unsigned token", "已本地解码 · 未签名 token")) : G.status === "unsupported" ? K("error", r("Decoded locally · unsupported algorithm", "已本地解码 · 不支持的算法")) : K("ok", r("Decoded locally — signature not verified", "已本地解码 — 尚未验证签名")));
+		G && (K.status === "valid" ? q("ok", r("Decoded locally · signature valid", "已本地解码 · 签名有效")) : K.status === "invalid" ? q("error", r("Decoded locally · signature invalid", "已本地解码 · 签名无效")) : K.status === "error" ? q("error", r("Decoded locally · verification failed", "已本地解码 · 验证失败")) : K.status === "none" ? q("idle", r("Decoded locally · unsigned token", "已本地解码 · 未签名 token")) : K.status === "unsupported" ? q("error", r("Decoded locally · unsupported algorithm", "已本地解码 · 不支持的算法")) : q("ok", r("Decoded locally — signature not verified", "已本地解码 — 尚未验证签名")));
 	}, ve = async () => {
-		if (!W) return;
-		let { parts: e, header: t, alg: n, token: i } = W, a = L(n);
+		if (!G) return;
+		let { parts: e, header: t, alg: n, token: i } = G, a = L(n);
 		if (a === "none") {
-			G = {
+			K = {
 				status: "none",
 				message: r("alg: none has no signature. Treat this token as untrusted.", "alg: none 没有签名，请将此 token 视为不可信。")
-			}, Y(), X(), _e();
+			}, X(), Z(), _e();
 			return;
 		}
 		if (a === "missing" || a === "unsupported") {
-			G = {
+			K = {
 				status: "unsupported",
 				message: r(\`\${n || "This algorithm"} is not supported for local verification. Supported: HS/RS/PS/ES 256–512.\`, \`不支持本地验证 \${n || "该算法"}。支持：HS/RS/PS/ES 256–512。\`)
-			}, Y(), X(), _e();
+			}, X(), Z(), _e();
 			return;
 		}
 		if (!window.crypto?.subtle) {
-			G = {
+			K = {
 				status: "error",
 				message: r("WebCrypto is unavailable in this browser context. Use HTTPS or localhost.", "当前浏览器环境不支持 WebCrypto，请使用 HTTPS 或 localhost。")
-			}, Y(), X(), _e();
+			}, X(), Z(), _e();
 			return;
 		}
 		if (!e[2]) {
-			G = {
+			K = {
 				status: "invalid",
 				message: r("Signature segment is empty.", "签名段为空。")
-			}, Y(), X(), _e();
+			}, X(), Z(), _e();
 			return;
 		}
 		d(P, !0);
@@ -999,7 +1001,7 @@ function B(n) {
 			if (!s.trim()) throw Error(r("Paste the verification key first.", "请先粘贴验证密钥。"));
 			let c = !1, l = !1;
 			if (a === "hmac") {
-				let e = ce(s, O.value), t = ie[n];
+				let e = ce(s, k.value), t = re[n];
 				l = e.length < Number(n.slice(2)) / 8;
 				let r = await crypto.subtle.importKey("raw", e, {
 					name: "HMAC",
@@ -1011,7 +1013,7 @@ function B(n) {
 				if (a === "rsa") {
 					let t = {
 						name: "RSASSA-PKCS1-v1_5",
-						hash: j[n]
+						hash: ie[n]
 					}, r = e.kind === "jwk" ? await crypto.subtle.importKey("jwk", e.value, t, !1, ["verify"]) : await crypto.subtle.importKey("spki", e.value, t, !1, ["verify"]);
 					c = await crypto.subtle.verify(t, r, i, o);
 				} else if (a === "pss") {
@@ -1034,7 +1036,7 @@ function B(n) {
 					}, a, i, o);
 				}
 			}
-			G = c ? {
+			K = c ? {
 				status: "valid",
 				weakSecret: l,
 				message: r(\`Valid \${n} signature. Verified locally against the original header.payload bytes.\`, \`\${n} 签名有效。已基于原始 header.payload 字节在本地验证。\`)
@@ -1043,66 +1045,66 @@ function B(n) {
 				message: r("Invalid signature. The key, algorithm, or token bytes do not match.", "签名无效。密钥、算法或 token 字节不匹配。")
 			};
 		} catch (e) {
-			G = {
+			K = {
 				status: "error",
 				message: r(\`Verification failed: \${e?.message || e}\`, \`验证失败：\${e?.message || e}\`)
 			};
 		} finally {
-			d(P, !1), Y(), X(), _e();
+			d(P, !1), X(), Z(), _e();
 		}
 	}, ye = (e, t = !0) => {
-		let n = A[e];
-		n && (a.value = n.token, D.value = n.key || "", O.value = "utf8", Z(), t && n.key && ve());
-	}, Q = () => W ? JSON.stringify({
-		header: W.header,
-		payload: W.payload
+		let n = j[e];
+		n && (a.value = n.token, D.value = n.key || "", k.value = "utf8", ge(), t && n.key && ve());
+	}, Q = () => G ? JSON.stringify({
+		header: G.header,
+		payload: G.payload
 	}, null, 2) : "";
 	a.addEventListener("input", () => {
-		fe(), be();
+		de(), be();
 	});
-	let be = o(Z, 110);
-	D.addEventListener("input", fe), O.addEventListener("change", fe), t("[data-jwt-payload-tab]", n).forEach((e) => e.addEventListener("click", () => {
-		U = e.dataset.jwtPayloadTab, q();
+	let be = o(ge, 110);
+	D.addEventListener("input", de), k.addEventListener("change", de), t("[data-jwt-payload-tab]", n).forEach((e) => e.addEventListener("click", () => {
+		W = e.dataset.jwtPayloadTab, J();
 	})), te.addEventListener("change", () => {
 		te.value && ye(te.value, !0), te.value = "";
 	}), T.addEventListener("click", () => {
-		a.value = "", D.value = "", Z(), a.focus();
+		a.value = "", D.value = "", ge(), a.focus();
 	}), E.addEventListener("click", async () => {
 		try {
 			if (navigator.clipboard?.readText) {
 				let e = await navigator.clipboard.readText();
 				if (e) {
-					a.value = e, Z();
+					a.value = e, ge();
 					return;
 				}
 			}
-			a.focus(), K("idle", r("Press Cmd/Ctrl+V in the token box", "请在输入框按 Cmd/Ctrl+V"));
+			a.focus(), q("idle", r("Press Cmd/Ctrl+V in the token box", "请在输入框按 Cmd/Ctrl+V"));
 		} catch {
-			a.focus(), K("idle", r("Clipboard blocked — press Cmd/Ctrl+V instead", "剪贴板权限受限，请直接按 Cmd/Ctrl+V"));
+			a.focus(), q("idle", r("Clipboard blocked — press Cmd/Ctrl+V instead", "剪贴板权限受限，请直接按 Cmd/Ctrl+V"));
 		}
 	}), P.addEventListener("click", ve), D.addEventListener("keydown", (e) => {
 		(e.metaKey || e.ctrlKey) && e.key === "Enter" && (e.preventDefault(), ve());
 	}), a.addEventListener("keydown", (e) => {
-		(e.metaKey || e.ctrlKey) && e.key === "Enter" && (e.preventDefault(), Z());
-	}), le.addEventListener("click", async () => {
-		if (!W) return;
-		let e = await s(JSON.stringify(W.header, null, 2));
-		e && u(le, r("Copied", "已复制")), K(e ? "ok" : "error", e ? r("Header copied", "已复制 header") : r("Copy failed", "复制失败"));
+		(e.metaKey || e.ctrlKey) && e.key === "Enter" && (e.preventDefault(), ge());
 	}), V.addEventListener("click", async () => {
-		if (!W) return;
-		let e = await s(JSON.stringify(W.payload, null, 2));
-		e && u(V, r("Copied", "已复制")), K(e ? "ok" : "error", e ? r("Payload copied", "已复制 payload") : r("Copy failed", "复制失败"));
-	}), ue.addEventListener("click", async () => {
-		if (!W) return;
+		if (!G) return;
+		let e = await s(JSON.stringify(G.header, null, 2));
+		e && u(V, r("Copied", "已复制")), q(e ? "ok" : "error", e ? r("Header copied", "已复制 header") : r("Copy failed", "复制失败"));
+	}), H.addEventListener("click", async () => {
+		if (!G) return;
+		let e = await s(JSON.stringify(G.payload, null, 2));
+		e && u(H, r("Copied", "已复制")), q(e ? "ok" : "error", e ? r("Payload copied", "已复制 payload") : r("Copy failed", "复制失败"));
+	}), le.addEventListener("click", async () => {
+		if (!G) return;
 		let e = await s(Q());
-		K(e ? "ok" : "error", e ? r("Decoded JSON copied", "已复制解码 JSON") : r("Copy failed", "复制失败"));
-	}), H.addEventListener("click", () => {
-		W && (c("decoded-jwt.json", Q(), "application/json"), K("ok", r("Download started", "已开始下载")));
-	}), q(), _.innerHTML = \`<span class="tw-token-empty">\${i(r("header.payload.signature", "header.payload.signature"))}</span>\`, A.hs256 && (a.value = A.hs256.token, D.value = A.hs256.key, Z());
+		q(e ? "ok" : "error", e ? r("Decoded JSON copied", "已复制解码 JSON") : r("Copy failed", "复制失败"));
+	}), U.addEventListener("click", () => {
+		G && (c("decoded-jwt.json", Q(), "application/json"), q("ok", r("Download started", "已开始下载")));
+	}), J(), _.innerHTML = \`<span class="tw-token-empty">\${i(r("header.payload.signature", "header.payload.signature"))}</span>\`, j.hs256 && (a.value = j.hs256.token, D.value = j.hs256.key, ge());
 }
 //#endregion
 //#region src/ui/tools/base64.js
-var le = {
+var V = {
 	"image/png": "png",
 	"image/jpeg": "jpg",
 	"image/gif": "gif",
@@ -1119,10 +1121,10 @@ var le = {
 	"audio/mpeg": "mp3",
 	"video/mp4": "mp4"
 };
-function V(e) {
+function H(e) {
 	return e.replace(/\\s+/g, "").replace(/(.{76})/g, "$1\\n").replace(/\\n$/, "");
 }
-function ue(e, t = !0) {
+function le(e, t = !0) {
 	let n = String(e ?? "").trim(), i = "application/octet-stream", a = !1;
 	if (t && /^data:/i.test(n)) {
 		let e = n.indexOf(",");
@@ -1163,58 +1165,58 @@ function ue(e, t = !0) {
 		throw Error(r("Input is not valid Base64.", "输入不是有效的 Base64。"));
 	}
 }
-function H(n) {
-	let i = t("[data-b64-mode]", n), d = t("[data-b64-direction]", n), f = e("[data-b64-direction-group]", n), p = e("[data-b64-text-panel]", n), h = e("[data-b64-file-panel]", n), _ = e("[data-b64-input]", n), v = e("[data-b64-output]", n), y = e("[data-b64-input-title]", n), b = e("[data-b64-output-title]", n), x = e("[data-b64-input-meta]", n), S = e("[data-b64-output-meta]", n), ee = e("[data-b64-alert]", n), C = e("[data-b64-alert-text]", n), w = e("[data-b64-status]", n), te = e("[data-b64-status-text]", n), T = e("[data-b64-stats]", n), E = e("[data-b64-urlsafe]", n), D = e("[data-b64-wrap]", n), ne = e("[data-b64-swap]", n), re = e("[data-b64-copy]", n), O = e("[data-b64-download]", n), k = e("[data-b64-paste]", n), A = e("[data-b64-clear]", n), ie = e("[data-b64-drop]", n), j = e("[data-b64-file]", n), ae = e("[data-b64-file-result]", n), oe = e("[data-b64-file-empty]", n), M = e("[data-b64-file-output]", n), N = e("[data-b64-file-name]", n), P = e("[data-b64-file-type]", n), F = e("[data-b64-thumb]", n), I = e("[data-b64-copy-file]", n), L = e("[data-b64-copy-uri]", n), se = e("[data-b64-download-file]", n), ce = e("[data-b64-decode-input]", n), R = e("[data-b64-decode-file]", n), z = e("[data-b64-decode-result]", n), B = "text", H = "encode", U = null, W = (e, t) => {
+function U(n) {
+	let i = t("[data-b64-mode]", n), d = t("[data-b64-direction]", n), f = e("[data-b64-direction-group]", n), p = e("[data-b64-text-panel]", n), h = e("[data-b64-file-panel]", n), _ = e("[data-b64-input]", n), v = e("[data-b64-output]", n), y = e("[data-b64-input-title]", n), b = e("[data-b64-output-title]", n), x = e("[data-b64-input-meta]", n), S = e("[data-b64-output-meta]", n), ee = e("[data-b64-alert]", n), C = e("[data-b64-alert-text]", n), w = e("[data-b64-status]", n), te = e("[data-b64-status-text]", n), T = e("[data-b64-stats]", n), E = e("[data-b64-urlsafe]", n), D = e("[data-b64-wrap]", n), O = e("[data-b64-swap]", n), ne = e("[data-b64-copy]", n), k = e("[data-b64-download]", n), A = e("[data-b64-paste]", n), j = e("[data-b64-clear]", n), re = e("[data-b64-drop]", n), ie = e("[data-b64-file]", n), ae = e("[data-b64-file-result]", n), oe = e("[data-b64-file-empty]", n), M = e("[data-b64-file-output]", n), N = e("[data-b64-file-name]", n), P = e("[data-b64-file-type]", n), F = e("[data-b64-thumb]", n), I = e("[data-b64-copy-file]", n), L = e("[data-b64-copy-uri]", n), se = e("[data-b64-download-file]", n), ce = e("[data-b64-decode-input]", n), R = e("[data-b64-decode-file]", n), z = e("[data-b64-decode-result]", n), B = "text", U = "encode", W = null, G = (e, t) => {
 		w.classList.toggle("is-ok", e === "ok"), w.classList.toggle("is-error", e === "error"), te.textContent = t;
-	}, G = (e) => {
+	}, K = (e) => {
 		if (!e) {
 			ee.hidden = !0, C.textContent = "";
 			return;
 		}
 		ee.hidden = !1, C.textContent = e;
-	}, K = () => {
+	}, q = () => {
 		i.forEach((e) => {
 			let t = e.dataset.b64Mode === B;
 			e.classList.toggle("is-active", t), e.setAttribute("aria-selected", t ? "true" : "false");
 		}), d.forEach((e) => {
-			let t = e.dataset.b64Direction === H;
+			let t = e.dataset.b64Direction === U;
 			e.classList.toggle("is-active", t), e.setAttribute("aria-pressed", t ? "true" : "false");
 		}), f.hidden = B === "file", p.hidden = B !== "text", h.hidden = B !== "file";
-		let e = B === "text" && H === "decode";
-		E.disabled = e, D.disabled = e, B === "text" && (y.textContent = H === "encode" ? r("Plain text", "原始文本") : r("Base64 input", "Base64 输入"), b.textContent = H === "encode" ? r("Base64 output", "Base64 输出") : r("Decoded text", "解码文本"), _.placeholder = H === "encode" ? r("Type or paste text — Chinese and emoji are supported.", "输入或粘贴文本，支持中文和 emoji。") : r("Paste Base64, Base64URL, or a data: URI with ;base64.", "粘贴 Base64、Base64URL 或带 ;base64 的 data: URI。"), v.placeholder = H === "encode" ? r("Base64 appears here", "Base64 会显示在这里") : r("Decoded text appears here", "解码文本会显示在这里"));
-	}, q = () => {
+		let e = B === "text" && U === "decode";
+		E.disabled = e, D.disabled = e, B === "text" && (y.textContent = U === "encode" ? r("Plain text", "原始文本") : r("Base64 input", "Base64 输入"), b.textContent = U === "encode" ? r("Base64 output", "Base64 输出") : r("Decoded text", "解码文本"), _.placeholder = U === "encode" ? r("Type or paste text — Chinese and emoji are supported.", "输入或粘贴文本，支持中文和 emoji。") : r("Paste Base64, Base64URL, or a data: URI with ;base64.", "粘贴 Base64、Base64URL 或带 ;base64 的 data: URI。"), v.placeholder = U === "encode" ? r("Base64 appears here", "Base64 会显示在这里") : r("Decoded text appears here", "解码文本会显示在这里"));
+	}, J = () => {
 		let e = _.value;
-		if (G(""), !e.trim()) {
-			v.value = "", x.textContent = "", S.textContent = "", T.textContent = "", W("idle", H === "encode" ? r("Waiting for text", "等待输入文本") : r("Waiting for Base64", "等待输入 Base64"));
+		if (K(""), !e.trim()) {
+			v.value = "", x.textContent = "", S.textContent = "", T.textContent = "", G("idle", U === "encode" ? r("Waiting for text", "等待输入文本") : r("Waiting for Base64", "等待输入 Base64"));
 			return;
 		}
 		try {
-			if (H === "encode") {
+			if (U === "encode") {
 				let t = new TextEncoder().encode(e), n = g(t);
-				E.checked && (n = n.replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/, "")), D.checked && (n = V(n)), v.value = n;
+				E.checked && (n = n.replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/, "")), D.checked && (n = H(n)), v.value = n;
 				let i = Array.from(e).length;
-				x.textContent = r(\`\${i} chars · \${a(t.length)}\`, \`\${i} 字符 · \${a(t.length)}\`), S.textContent = r(\`\${n.length} chars\`, \`\${n.length} 字符\`), T.textContent = r(\`\${a(t.length)} → \${n.length} Base64 chars\`, \`\${a(t.length)} → \${n.length} 个 Base64 字符\`), W("ok", t.length ? r("Encoded in your browser", "已在浏览器本地编码") : r("Waiting for text", "等待输入文本"));
+				x.textContent = r(\`\${i} chars · \${a(t.length)}\`, \`\${i} 字符 · \${a(t.length)}\`), S.textContent = r(\`\${n.length} chars\`, \`\${n.length} 字符\`), T.textContent = r(\`\${a(t.length)} → \${n.length} Base64 chars\`, \`\${a(t.length)} → \${n.length} 个 Base64 字符\`), G("ok", t.length ? r("Encoded in your browser", "已在浏览器本地编码") : r("Waiting for text", "等待输入文本"));
 			} else {
-				let t = ue(e, !0), n = "";
+				let t = le(e, !0), n = "";
 				if (t.bytes.length) try {
 					n = new TextDecoder("utf-8", { fatal: !0 }).decode(t.bytes);
 				} catch {
 					throw Error(r("Decoded bytes are not valid UTF-8 text. Switch to File mode and use “Decode Base64 to a file” for binary data.", "解码结果不是有效的 UTF-8 文本。二进制数据请切换到「文件」模式，使用「Base64 解码为文件」。"));
 				}
-				v.value = n, x.textContent = r(\`\${e.replace(/\\s+/g, "").length} Base64 chars\`, \`\${e.replace(/\\s+/g, "").length} 个 Base64 字符\`), S.textContent = r(\`\${Array.from(n).length} chars · \${a(t.bytes.length)}\`, \`\${Array.from(n).length} 字符 · \${a(t.bytes.length)}\`), T.textContent = r(\`\${a(t.bytes.length)} decoded text\`, \`解码出 \${a(t.bytes.length)} 文本\`), W("ok", r("Decoded in your browser", "已在浏览器本地解码"));
+				v.value = n, x.textContent = r(\`\${e.replace(/\\s+/g, "").length} Base64 chars\`, \`\${e.replace(/\\s+/g, "").length} 个 Base64 字符\`), S.textContent = r(\`\${Array.from(n).length} chars · \${a(t.bytes.length)}\`, \`\${Array.from(n).length} 字符 · \${a(t.bytes.length)}\`), T.textContent = r(\`\${a(t.bytes.length)} decoded text\`, \`解码出 \${a(t.bytes.length)} 文本\`), G("ok", r("Decoded in your browser", "已在浏览器本地解码"));
 			}
 		} catch (e) {
-			v.value = "", S.textContent = "", T.textContent = "", G(e?.message || String(e)), W("error", H === "encode" ? r("Encoding failed", "编码失败") : r("Invalid Base64", "Base64 无效"));
+			v.value = "", S.textContent = "", T.textContent = "", K(e?.message || String(e)), G("error", U === "encode" ? r("Encoding failed", "编码失败") : r("Invalid Base64", "Base64 无效"));
 		}
-	}, J = o(q, 70), Y = async (e) => {
-		if (G(""), z.textContent = "", e) {
+	}, Y = o(J, 70), X = async (e) => {
+		if (K(""), z.textContent = "", e) {
 			if (e.size > 20971520) {
-				G(r(\`File is too large (\${a(e.size)}). Limit is 20 MB.\`, \`文件过大（\${a(e.size)}），上限 20 MB。\`)), W("error", r("File too large", "文件过大"));
+				K(r(\`File is too large (\${a(e.size)}). Limit is 20 MB.\`, \`文件过大（\${a(e.size)}），上限 20 MB。\`)), G("error", r("File too large", "文件过大"));
 				return;
 			}
 			try {
 				let t = await e.arrayBuffer(), n = new Uint8Array(t), i = g(n), o = i;
-				if (E.checked && (o = o.replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/, "")), D.checked && (o = V(o)), U = {
+				if (E.checked && (o = o.replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/, "")), D.checked && (o = H(o)), W = {
 					file: e,
 					bytes: n,
 					standard: i,
@@ -1222,80 +1224,80 @@ function H(n) {
 					mime: e.type || "application/octet-stream"
 				}, M.value = o, N.textContent = e.name, P.textContent = \`\${e.type || r("unknown type", "未知类型")} · \${a(e.size)} · \${o.length} Base64 chars\`, F.innerHTML = "", (e.type || "").startsWith("image/")) {
 					let e = document.createElement("img");
-					e.alt = "", e.src = \`data:\${U.mime};base64,\${i}\`, F.appendChild(e);
+					e.alt = "", e.src = \`data:\${W.mime};base64,\${i}\`, F.appendChild(e);
 				} else {
 					let t = document.createElement("span");
 					t.className = "tw-file-glyph", t.textContent = (e.name.split(".").pop() || "FILE").slice(0, 4).toUpperCase(), F.appendChild(t);
 				}
-				ae.hidden = !1, oe.hidden = !0, T.textContent = r(\`\${a(e.size)} → \${o.length} Base64 chars\`, \`\${a(e.size)} → \${o.length} 个 Base64 字符\`), W("ok", r(\`\${e.name} encoded in your browser\`, \`已在浏览器本地编码 \${e.name}\`));
+				ae.hidden = !1, oe.hidden = !0, T.textContent = r(\`\${a(e.size)} → \${o.length} Base64 chars\`, \`\${a(e.size)} → \${o.length} 个 Base64 字符\`), G("ok", r(\`\${e.name} encoded in your browser\`, \`已在浏览器本地编码 \${e.name}\`));
 			} catch (e) {
-				G(e?.message || String(e)), W("error", r("Could not read file", "无法读取文件"));
+				K(e?.message || String(e)), G("error", r("Could not read file", "无法读取文件"));
 			}
 		}
 	};
 	i.forEach((e) => e.addEventListener("click", () => {
-		B = e.dataset.b64Mode, K(), B === "text" && q();
+		B = e.dataset.b64Mode, q(), B === "text" && J();
 	})), d.forEach((e) => e.addEventListener("click", () => {
-		H = e.dataset.b64Direction, G(""), K(), q();
-	})), _.addEventListener("input", J), E.addEventListener("change", () => {
-		B === "text" && q(), U && Y(U.file);
+		U = e.dataset.b64Direction, K(""), q(), J();
+	})), _.addEventListener("input", Y), E.addEventListener("change", () => {
+		B === "text" && J(), W && X(W.file);
 	}), D.addEventListener("change", () => {
-		B === "text" && q(), U && Y(U.file);
-	}), ne.addEventListener("click", () => {
-		B === "text" && (v.value && (_.value = v.value), H = H === "encode" ? "decode" : "encode", G(""), K(), q());
-	}), re.addEventListener("click", async () => {
+		B === "text" && J(), W && X(W.file);
+	}), O.addEventListener("click", () => {
+		B === "text" && (v.value && (_.value = v.value), U = U === "encode" ? "decode" : "encode", K(""), q(), J());
+	}), ne.addEventListener("click", async () => {
 		if (!v.value) return;
 		let e = await s(v.value);
-		e && u(re, r("Copied", "已复制")), W(e ? "ok" : "error", e ? r("Result copied", "已复制结果") : r("Copy failed", "复制失败"));
-	}), O.addEventListener("click", () => {
-		v.value && (c(H === "encode" ? "encoded.txt" : "decoded.txt", v.value, "text/plain;charset=utf-8"), W("ok", r("Download started", "已开始下载")));
-	}), k.addEventListener("click", async () => {
+		e && u(ne, r("Copied", "已复制")), G(e ? "ok" : "error", e ? r("Result copied", "已复制结果") : r("Copy failed", "复制失败"));
+	}), k.addEventListener("click", () => {
+		v.value && (c(U === "encode" ? "encoded.txt" : "decoded.txt", v.value, "text/plain;charset=utf-8"), G("ok", r("Download started", "已开始下载")));
+	}), A.addEventListener("click", async () => {
 		try {
-			if (H === "encode" && navigator.clipboard?.readText) {
+			if (U === "encode" && navigator.clipboard?.readText) {
 				let e = await navigator.clipboard.readText();
 				if (e) {
-					_.value = e, q();
+					_.value = e, J();
 					return;
 				}
 			}
-			_.focus(), W("idle", r("Press Cmd/Ctrl+V in the input", "请在输入框按 Cmd/Ctrl+V"));
+			_.focus(), G("idle", r("Press Cmd/Ctrl+V in the input", "请在输入框按 Cmd/Ctrl+V"));
 		} catch {
-			_.focus(), W("idle", r("Clipboard blocked — press Cmd/Ctrl+V instead", "剪贴板权限受限，请直接按 Cmd/Ctrl+V"));
+			_.focus(), G("idle", r("Clipboard blocked — press Cmd/Ctrl+V instead", "剪贴板权限受限，请直接按 Cmd/Ctrl+V"));
 		}
-	}), A.addEventListener("click", () => {
-		B === "text" ? (_.value = "", v.value = "", G(""), q(), _.focus()) : (U = null, M.value = "", ae.hidden = !0, oe.hidden = !1, ce.value = "", z.textContent = "", G(""), T.textContent = "", W("idle", r("Waiting for a file", "等待选择文件")), j.value = "");
-	}), ie.addEventListener("click", () => j.click()), ie.addEventListener("keydown", (e) => {
-		(e.key === "Enter" || e.key === " ") && (e.preventDefault(), j.click());
-	}), j.addEventListener("change", async () => {
-		let e = j.files?.[0];
-		e && await Y(e), j.value = "";
+	}), j.addEventListener("click", () => {
+		B === "text" ? (_.value = "", v.value = "", K(""), J(), _.focus()) : (W = null, M.value = "", ae.hidden = !0, oe.hidden = !1, ce.value = "", z.textContent = "", K(""), T.textContent = "", G("idle", r("Waiting for a file", "等待选择文件")), ie.value = "");
+	}), re.addEventListener("click", () => ie.click()), re.addEventListener("keydown", (e) => {
+		(e.key === "Enter" || e.key === " ") && (e.preventDefault(), ie.click());
+	}), ie.addEventListener("change", async () => {
+		let e = ie.files?.[0];
+		e && await X(e), ie.value = "";
 	}), m(n, async (e) => {
-		e && (B = "file", K(), await Y(e));
+		e && (B = "file", q(), await X(e));
 	}), I.addEventListener("click", async () => {
-		if (!U) return;
-		let e = await s(U.encoded);
-		W(e ? "ok" : "error", e ? r("Base64 copied", "已复制 Base64") : r("Copy failed", "复制失败"));
+		if (!W) return;
+		let e = await s(W.encoded);
+		G(e ? "ok" : "error", e ? r("Base64 copied", "已复制 Base64") : r("Copy failed", "复制失败"));
 	}), L.addEventListener("click", async () => {
-		if (!U) return;
-		let e = await s(\`data:\${U.mime};base64,\${U.standard}\`);
-		W(e ? "ok" : "error", e ? r("Data URI copied", "已复制 Data URI") : r("Copy failed", "复制失败"));
+		if (!W) return;
+		let e = await s(\`data:\${W.mime};base64,\${W.standard}\`);
+		G(e ? "ok" : "error", e ? r("Data URI copied", "已复制 Data URI") : r("Copy failed", "复制失败"));
 	}), se.addEventListener("click", () => {
-		U && (c(\`\${U.file.name}.base64.txt\`, U.encoded, "text/plain;charset=utf-8"), W("ok", r("Download started", "已开始下载")));
+		W && (c(\`\${W.file.name}.base64.txt\`, W.encoded, "text/plain;charset=utf-8"), G("ok", r("Download started", "已开始下载")));
 	}), R.addEventListener("click", () => {
-		G(""), z.textContent = "";
+		K(""), z.textContent = "";
 		try {
-			let e = ue(ce.value, !0);
+			let e = le(ce.value, !0);
 			if (!e.bytes.length) throw Error(r("Paste Base64 or a data URI first.", "请先粘贴 Base64 或 data URI。"));
-			let t = (e.mime, e.mime), n = le[t] || "bin";
-			l(\`\${e.isDataUri ? "decoded-from-data-uri" : "decoded"}.\${n}\`, new Blob([e.bytes], { type: t })), z.textContent = r(\`Downloaded \${a(e.bytes.length)} as \${n.toUpperCase()}\`, \`已下载 \${a(e.bytes.length)}，格式 \${n.toUpperCase()}\`), T.textContent = r(\`\${a(e.bytes.length)} decoded → file\`, \`\${a(e.bytes.length)} 已解码为文件\`), W("ok", r("File decoded in your browser", "已在浏览器本地解码为文件"));
+			let t = (e.mime, e.mime), n = V[t] || "bin";
+			l(\`\${e.isDataUri ? "decoded-from-data-uri" : "decoded"}.\${n}\`, new Blob([e.bytes], { type: t })), z.textContent = r(\`Downloaded \${a(e.bytes.length)} as \${n.toUpperCase()}\`, \`已下载 \${a(e.bytes.length)}，格式 \${n.toUpperCase()}\`), T.textContent = r(\`\${a(e.bytes.length)} decoded → file\`, \`\${a(e.bytes.length)} 已解码为文件\`), G("ok", r("File decoded in your browser", "已在浏览器本地解码为文件"));
 		} catch (e) {
-			G(e?.message || String(e)), W("error", r("Could not decode file", "无法解码文件"));
+			K(e?.message || String(e)), G("error", r("Could not decode file", "无法解码文件"));
 		}
-	}), K(), q();
+	}), q(), J();
 }
 //#endregion
 //#region src/ui/tools/diff.js
-function U(e, t) {
+function W(e, t) {
 	let n = e.length, r = t.length;
 	if (!n) return t.map((e, t) => ({
 		type: "insert",
@@ -1364,7 +1366,7 @@ function U(e, t) {
 	}
 	return u.reverse();
 }
-function W(e, t) {
+function G(e, t) {
 	let n = e.length, r = t.length, i = 0;
 	for (; i < n && i < r && e[i] === t[i];) i += 1;
 	let a = n, o = r;
@@ -1375,7 +1377,7 @@ function W(e, t) {
 		a: e,
 		b: e
 	});
-	for (let n of U(e.slice(i, a), t.slice(i, o))) n.type === "equal" ? s.push({
+	for (let n of W(e.slice(i, a), t.slice(i, o))) n.type === "equal" ? s.push({
 		type: "equal",
 		a: i + n.a,
 		b: i + n.b
@@ -1393,13 +1395,13 @@ function W(e, t) {
 	});
 	return s;
 }
-function G(e) {
+function K(e) {
 	return e.match(/\\s+|[A-Za-z0-9_]+|[^\\sA-Za-z0-9_]/gu) || [];
 }
-function K(e, t) {
+function q(e, t) {
 	return t ? e.toLowerCase() : e;
 }
-function q(e, t, n) {
+function J(e, t, n) {
 	let r = e.length, i = t.length;
 	if (!r) return t.map((e, t) => ({
 		type: "insert",
@@ -1422,9 +1424,9 @@ function q(e, t, n) {
 		return e;
 	}
 	let a = i + 1, o = new Uint16Array((r + 1) * a);
-	for (let s = r - 1; s >= 0; --s) for (let r = i - 1; r >= 0; --r) K(e[s], n) === K(t[r], n) ? o[s * a + r] = o[(s + 1) * a + r + 1] + 1 : o[s * a + r] = Math.max(o[(s + 1) * a + r], o[s * a + r + 1]);
+	for (let s = r - 1; s >= 0; --s) for (let r = i - 1; r >= 0; --r) q(e[s], n) === q(t[r], n) ? o[s * a + r] = o[(s + 1) * a + r + 1] + 1 : o[s * a + r] = Math.max(o[(s + 1) * a + r], o[s * a + r + 1]);
 	let s = [], c = 0, l = 0;
-	for (; c < r && l < i;) K(e[c], n) === K(t[l], n) ? (s.push({
+	for (; c < r && l < i;) q(e[c], n) === q(t[l], n) ? (s.push({
 		type: "equal",
 		a: c,
 		b: l
@@ -1445,8 +1447,8 @@ function q(e, t, n) {
 	}), l += 1;
 	return s;
 }
-function J(e, t, n) {
-	let r = G(e), a = G(t), o = q(r, a, n), s = "", c = "";
+function Y(e, t, n) {
+	let r = K(e), a = K(t), o = J(r, a, n), s = "", c = "";
 	for (let e of o) if (e.type === "equal") {
 		let t = i(r[e.a]);
 		s += t, c += t;
@@ -1456,12 +1458,12 @@ function J(e, t, n) {
 		newHtml: c
 	};
 }
-function Y(e, t, n) {
+function X(e, t, n) {
 	let r = e;
 	return t && (r = r.replace(/[ \\t]+/g, " ").trim()), n && (r = r.toLowerCase()), r;
 }
-function de(e, t, { ignoreWhitespace: n = !1, ignoreCase: r = !1 } = {}) {
-	let i = W(e.map((e) => Y(e, n, r)), t.map((e) => Y(e, n, r))), a = [], o = 0, s = 0, c = 0, l = 0;
+function ue(e, t, { ignoreWhitespace: n = !1, ignoreCase: r = !1 } = {}) {
+	let i = G(e.map((e) => X(e, n, r)), t.map((e) => X(e, n, r))), a = [], o = 0, s = 0, c = 0, l = 0;
 	for (; o < i.length;) {
 		let n = i[o];
 		if (n.type === "equal") {
@@ -1485,7 +1487,7 @@ function de(e, t, { ignoreWhitespace: n = !1, ignoreCase: r = !1 } = {}) {
 		for (let n = 0; n < f; n += 1) {
 			let i = n < u.length, o = n < d.length;
 			if (i && o) {
-				let i = e[u[n]], o = t[d[n]], l = J(i, o, r);
+				let i = e[u[n]], o = t[d[n]], l = Y(i, o, r);
 				a.push({
 					type: "change",
 					old: {
@@ -1524,7 +1526,7 @@ function de(e, t, { ignoreWhitespace: n = !1, ignoreCase: r = !1 } = {}) {
 		}
 	};
 }
-function fe(e) {
+function de(e) {
 	let t = [], n = 1, r = 1;
 	e.forEach((e) => {
 		e.type === "equal" ? (t.push({
@@ -1586,22 +1588,22 @@ function fe(e) {
 	}
 	return c.join("\\n");
 }
-function pe() {
+function fe() {
 	return {
 		a: "service: oh-my-share\\nversion: 1.5.0\\nregion: auto\\nfeatures:\\n  - paste-html\\n  - custom-slugs\\n  - gallery\\nlimits:\\n  anonymous_ttl_days: 7\\n  max_upload_mb: 2\\ntimeout_seconds: 30\\nretry: 2",
 		b: "service: oh-my-share\\nversion: 1.6.0\\nregion: auto\\nfeatures:\\n  - paste-html\\n  - custom-slugs\\n  - gallery\\n  - tools-workbench\\nlimits:\\n  anonymous_ttl_days: 7\\n  max_upload_mb: 2\\ntimeout_seconds: 45\\nretry: 3\\nrelease_channel: stable"
 	};
 }
-function X(e) {
+function Z(e) {
 	return e ? e.split("\\n").length : 0;
 }
-function me(e) {
+function pe(e) {
 	let t = "";
 	for (let n = 1; n <= e; n += 1) t += \`<span>\${n}</span>\`;
 	return t;
 }
-function he(n) {
-	let l = e("[data-dw-a]", n), d = e("[data-dw-b]", n), p = e("[data-dw-a-gutter]", n), h = e("[data-dw-b-gutter]", n), g = e("[data-dw-a-meta]", n), _ = e("[data-dw-b-meta]", n), v = e("[data-dw-result]", n), b = e("[data-dw-empty]", n), x = e("[data-dw-alert]", n), S = e("[data-dw-alert-text]", n), ee = e("[data-dw-status]", n), C = e("[data-dw-status-text]", n), w = e("[data-dw-stats]", n), te = e("[data-dw-ignore-ws]", n), T = e("[data-dw-ignore-case]", n), E = e("[data-dw-copy]", n), D = e("[data-dw-download]", n), ne = e("[data-dw-swap]", n), re = e("[data-dw-sample]", n), O = e("[data-dw-clear]", n), k = e("[data-dw-file-a]", n), A = e("[data-dw-file-b]", n), ie = e("[data-dw-upload-a]", n), j = e("[data-dw-upload-b]", n), ae = e("[data-dw-pane=\\"a\\"]", n), oe = e("[data-dw-pane=\\"b\\"]", n), M = window.matchMedia("(max-width: 700px)").matches ? "unified" : "split", N = [], P = "", F = {
+function me(n) {
+	let l = e("[data-dw-a]", n), d = e("[data-dw-b]", n), p = e("[data-dw-a-gutter]", n), h = e("[data-dw-b-gutter]", n), g = e("[data-dw-a-meta]", n), _ = e("[data-dw-b-meta]", n), v = e("[data-dw-result]", n), b = e("[data-dw-empty]", n), x = e("[data-dw-alert]", n), S = e("[data-dw-alert-text]", n), ee = e("[data-dw-status]", n), C = e("[data-dw-status-text]", n), w = e("[data-dw-stats]", n), te = e("[data-dw-ignore-ws]", n), T = e("[data-dw-ignore-case]", n), E = e("[data-dw-copy]", n), D = e("[data-dw-download]", n), O = e("[data-dw-swap]", n), ne = e("[data-dw-sample]", n), k = e("[data-dw-clear]", n), A = e("[data-dw-file-a]", n), j = e("[data-dw-file-b]", n), re = e("[data-dw-upload-a]", n), ie = e("[data-dw-upload-b]", n), ae = e("[data-dw-pane=\\"a\\"]", n), oe = e("[data-dw-pane=\\"b\\"]", n), M = window.matchMedia("(max-width: 700px)").matches ? "unified" : "split", N = [], P = "", F = {
 		additions: 0,
 		deletions: 0,
 		blocks: 0,
@@ -1611,7 +1613,7 @@ function he(n) {
 	}, L = (e, t) => {
 		t.style.transform = \`translateY(-\${e.scrollTop}px)\`;
 	}, se = () => {
-		p.innerHTML = me(X(l.value)), h.innerHTML = me(X(d.value)), g.textContent = r(\`\${X(l.value)} lines · \${a(new TextEncoder().encode(l.value).length)}\`, \`\${X(l.value)} 行 · \${a(new TextEncoder().encode(l.value).length)}\`), _.textContent = r(\`\${X(d.value)} lines · \${a(new TextEncoder().encode(d.value).length)}\`, \`\${X(d.value)} 行 · \${a(new TextEncoder().encode(d.value).length)}\`), L(l, p), L(d, h);
+		p.innerHTML = pe(Z(l.value)), h.innerHTML = pe(Z(d.value)), g.textContent = r(\`\${Z(l.value)} lines · \${a(new TextEncoder().encode(l.value).length)}\`, \`\${Z(l.value)} 行 · \${a(new TextEncoder().encode(l.value).length)}\`), _.textContent = r(\`\${Z(d.value)} lines · \${a(new TextEncoder().encode(d.value).length)}\`, \`\${Z(d.value)} 行 · \${a(new TextEncoder().encode(d.value).length)}\`), L(l, p), L(d, h);
 	}, ce = () => {
 		t("[data-dw-view]", n).forEach((e) => {
 			let t = e.dataset.dwView === M;
@@ -1636,7 +1638,7 @@ function he(n) {
 		let e = l.value, t = d.value;
 		se(), x.hidden = !0;
 		let n = new TextEncoder().encode(e).length, i = new TextEncoder().encode(t).length;
-		if (n > 2097152 || i > 2097152 || X(e) > 5e3 || X(t) > 5e3) {
+		if (n > 2097152 || i > 2097152 || Z(e) > 5e3 || Z(t) > 5e3) {
 			N = [], P = "", R(), x.hidden = !1, S.textContent = r("Each side is limited to 2 MB and 5,000 lines to keep live comparison responsive.", "为保证实时对比流畅，每侧限制 2 MB 和 5,000 行。"), w.textContent = "", I("error", r("Input too large", "输入过大"));
 			return;
 		}
@@ -1644,31 +1646,31 @@ function he(n) {
 			N = [], P = "", R(), w.textContent = "", I("idle", r("Waiting for two texts", "等待输入两段文本"));
 			return;
 		}
-		let a = performance.now(), o = de(e.split("\\n"), t.split("\\n"), {
+		let a = performance.now(), o = ue(e.split("\\n"), t.split("\\n"), {
 			ignoreWhitespace: te.checked,
 			ignoreCase: T.checked
 		});
-		N = o.rows, F = o.stats, P = fe(N);
+		N = o.rows, F = o.stats, P = de(N);
 		let s = Math.max(1, Math.round(performance.now() - a));
 		R(), w.textContent = r(\`+\${F.additions} -\${F.deletions} · \${F.blocks} blocks · \${s} ms\`, \`+\${F.additions} -\${F.deletions} · \${F.blocks} 处差异 · \${s} ms\`), !F.additions && !F.deletions ? I("ok", r("Identical — no differences", "内容完全一致")) : I("ok", r(\`\${F.additions + F.deletions} changed lines found\`, \`发现 \${F.additions + F.deletions} 行差异\`));
-	}, B = o(z, 140), le = () => {
-		let e = pe();
+	}, B = o(z, 140), V = () => {
+		let e = fe();
 		l.value = e.a, d.value = e.b, z(), I("ok", r("Sample loaded", "已载入示例"));
-	}, V = async (e, t) => {
+	}, H = async (e, t) => {
 		try {
 			let i = await f(t, 2097152);
 			e === "a" ? l.value = i : d.value = i, z(), y(n, "upload"), I("ok", r(\`Loaded \${t.name}\`, \`已载入 \${t.name}\`));
 		} catch (e) {
 			x.hidden = !1, S.textContent = e?.message || String(e), I("error", r("Could not load file", "无法载入文件"));
 		}
-	}, ue = async () => {
+	}, le = async () => {
 		if (!P) {
 			I("idle", r("No differences to copy", "没有差异可复制"));
 			return;
 		}
 		let e = await s(P);
 		e && u(E, r("Copied", "已复制")), I(e ? "ok" : "error", e ? r("Unified patch copied", "已复制统一补丁") : r("Copy failed", "复制失败"));
-	}, H = () => {
+	}, U = () => {
 		if (!P) {
 			I("idle", r("No differences to download", "没有差异可下载"));
 			return;
@@ -1680,25 +1682,25 @@ function he(n) {
 	}), d.addEventListener("input", () => {
 		se(), B();
 	}), l.addEventListener("scroll", () => L(l, p), { passive: !0 }), d.addEventListener("scroll", () => L(d, h), { passive: !0 }), n.addEventListener("keydown", (e) => {
-		(e.metaKey || e.ctrlKey) && e.key === "Enter" ? (e.preventDefault(), B.flush()) : (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s" && (e.preventDefault(), H());
+		(e.metaKey || e.ctrlKey) && e.key === "Enter" ? (e.preventDefault(), B.flush()) : (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s" && (e.preventDefault(), U());
 	}), t("[data-dw-view]", n).forEach((e) => e.addEventListener("click", () => {
 		M = e.dataset.dwView, ce(), R();
-	})), te.addEventListener("change", z), T.addEventListener("change", z), E.addEventListener("click", ue), D.addEventListener("click", H), ne.addEventListener("click", () => {
+	})), te.addEventListener("change", z), T.addEventListener("change", z), E.addEventListener("click", le), D.addEventListener("click", U), O.addEventListener("click", () => {
 		let e = l.value;
 		l.value = d.value, d.value = e, z();
-	}), re.addEventListener("click", le), O.addEventListener("click", () => {
+	}), ne.addEventListener("click", V), k.addEventListener("click", () => {
 		l.value = "", d.value = "", z(), l.focus();
-	}), ie.addEventListener("click", () => k.click()), j.addEventListener("click", () => A.click()), k.addEventListener("change", async () => {
-		let e = k.files?.[0];
-		e && await V("a", e), k.value = "";
-	}), A.addEventListener("change", async () => {
+	}), re.addEventListener("click", () => A.click()), ie.addEventListener("click", () => j.click()), A.addEventListener("change", async () => {
 		let e = A.files?.[0];
-		e && await V("b", e), A.value = "";
-	}), m(ae, (e) => V("a", e)), m(oe, (e) => V("b", e)), ce(), l.value === "" && d.value === "" ? le() : z();
+		e && await H("a", e), A.value = "";
+	}), j.addEventListener("change", async () => {
+		let e = j.files?.[0];
+		e && await H("b", e), j.value = "";
+	}), m(ae, (e) => H("a", e)), m(oe, (e) => H("b", e)), ce(), l.value === "" && d.value === "" ? V() : z();
 }
 //#endregion
 //#region src/ui/tools/cron.js
-var ge = {
+var he = {
 	"@yearly": "0 0 1 1 *",
 	"@annually": "0 0 1 1 *",
 	"@monthly": "0 0 1 * *",
@@ -1706,7 +1708,7 @@ var ge = {
 	"@daily": "0 0 * * *",
 	"@midnight": "0 0 * * *",
 	"@hourly": "0 * * * *"
-}, Z = [
+}, ge = [
 	{
 		key: "minute",
 		min: 0,
@@ -1868,14 +1870,14 @@ function Se(e, { zh: t = !1 } = {}) {
 			error: t ? "@reboot 不是时间表，无法计算下次运行时间。" : "@reboot is not a schedule and has no next run time.",
 			field: 0
 		};
-		let e = ge[n];
+		let e = he[n];
 		if (!e) return {
 			ok: !1,
 			error: t ? \`不支持的特殊表达式「\${n}」。\` : \`Unsupported special expression "\${n}".\`,
 			field: 0
 		};
 		let r = e.split(" "), i = {};
-		return Z.forEach((e, n) => {
+		return ge.forEach((e, n) => {
 			let a = xe(r[n], e, t);
 			if (a.error) throw Error(a.error);
 			i[e.key] = a;
@@ -1895,14 +1897,14 @@ function Se(e, { zh: t = !1 } = {}) {
 		field: -1
 	};
 	let i = {};
-	for (let e = 0; e < Z.length; e += 1) {
-		let n = xe(r[e], Z[e], t);
+	for (let e = 0; e < ge.length; e += 1) {
+		let n = xe(r[e], ge[e], t);
 		if (n.error) return {
 			ok: !1,
 			error: n.error,
 			field: e
 		};
-		i[Z[e].key] = n;
+		i[ge[e].key] = n;
 	}
 	return {
 		ok: !0,
@@ -2037,11 +2039,11 @@ function je(t) {
 		m.classList.toggle("is-ok", e === "ok"), m.classList.toggle("is-error", e === "error"), h.textContent = t;
 	}, D = (e, t = -1) => {
 		let a = e?.tokens || n.value.trim().toLowerCase().split(/\\s+/), o = (e?.alias, a);
-		r.innerHTML = Z.map((r, a) => {
+		r.innerHTML = ge.map((r, a) => {
 			let s = e ? o[a] : n.value.trim().split(/\\s+/)[a] || "";
 			return \`<button type="button" class="cw-field\${t === a ? " is-error" : ""}" data-cw-field="\${a}" title="\${i(C ? \`点击选中第 \${a + 1} 个字段\` : \`Click to select field \${a + 1}\`)}"><span class="cw-field-label">\${i(C ? r.labelZh : r.labelEn)}</span><code>\${i(s || "—")}</code><span class="cw-field-range">\${r.range}</span></button>\`;
 		}).join("");
-	}, ne = (e) => {
+	}, O = (e) => {
 		let t = n.value, r = t.trim().split(/\\s+/);
 		if (r.length !== 5 || r[0].startsWith("@")) {
 			n.focus();
@@ -2051,13 +2053,13 @@ function je(t) {
 		for (let n = 0; n < e; n += 1) for (i = t.indexOf(r[n], i) + r[n].length; i < t.length && /\\s/.test(t[i]);) i += 1;
 		let a = i, o = a + (r[e]?.length || 0);
 		n.focus(), n.setSelectionRange(a, o);
-	}, re = (e, t) => {
+	}, ne = (e, t) => {
 		let n = /* @__PURE__ */ new Date();
 		l.innerHTML = e.map((e, r) => {
 			let a = Ae(e, t, C);
 			return \`<li class="cw-run"><span class="cw-run-idx">\${String(r + 1).padStart(2, "0")}</span><time datetime="\${i(e.toISOString())}">\${i(a.iso)} <span class="cw-weekday">\${i(a.weekday)}</span></time><span class="cw-rel">\${i(ke(e, n, C))}</span></li>\`;
 		}).join(""), v.textContent = e.length ? C ? \`接下来 \${e.length} 次\` : \`Next \${e.length} runs\` : "";
-	}, O = () => {
+	}, k = () => {
 		let e = Se(n.value, { zh: C });
 		if (f.hidden = !0, c.textContent = "", !e.ok) {
 			T = null, D(null, e.field), f.hidden = !1, p.textContent = e.error, a.textContent = C ? "修正表达式后查看含义。" : "Fix the expression to see its meaning.", a.classList.add("is-muted"), c.textContent = "", l.innerHTML = "", d.hidden = !1, d.textContent = C ? "表达式有效后会列出接下来 8 次运行时间。" : "Next 8 run times appear when the expression is valid.", v.textContent = "", g.textContent = "", E("error", C ? "cron 表达式无效" : "Invalid cron expression");
@@ -2067,21 +2069,21 @@ function je(t) {
 		let t = b.value, r = t === "utc" ? "UTC" : w;
 		_.textContent = r;
 		let i = De(e, 8, t);
-		if (re(i, t), !i.length) {
+		if (ne(i, t), !i.length) {
 			d.hidden = !1, d.textContent = C ? "未来 5 年内没有匹配的运行时间。" : "No matching run time in the next 5 years.", g.textContent = "", E("ok", C ? "表达式有效，但未来 5 年没有运行" : "Valid, but no runs within 5 years");
 			return;
 		}
 		d.hidden = !0;
 		let o = ke(i[0], /* @__PURE__ */ new Date(), C);
 		g.textContent = \`\${e.normalized} · \${r}\`, E("ok", C ? \`下一次：\${o}\` : \`Next run: \${o}\`);
-	}, k = o(O, 110);
-	n.addEventListener("input", k), r.addEventListener("click", (e) => {
+	}, A = o(k, 110);
+	n.addEventListener("input", A), r.addEventListener("click", (e) => {
 		let t = e.target.closest("[data-cw-field]");
-		t && ne(Number(t.dataset.cwField));
+		t && O(Number(t.dataset.cwField));
 	}), y.addEventListener("change", () => {
-		y.value && (n.value = y.value, y.value = "", O(), n.focus());
-	}), b.addEventListener("change", O), t.addEventListener("keydown", (e) => {
-		(e.metaKey || e.ctrlKey) && e.key === "Enter" ? (e.preventDefault(), k.flush()) : (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s" && (e.preventDefault(), x.click());
+		y.value && (n.value = y.value, y.value = "", k(), n.focus());
+	}), b.addEventListener("change", k), t.addEventListener("keydown", (e) => {
+		(e.metaKey || e.ctrlKey) && e.key === "Enter" ? (e.preventDefault(), A.flush()) : (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s" && (e.preventDefault(), x.click());
 	}), x.addEventListener("click", async () => {
 		let e = await s(n.value.trim());
 		e && u(x, C ? "已复制" : "Copied"), E(e ? "ok" : "error", e ? C ? "已复制 cron 表达式" : "Cron expression copied" : C ? "复制失败" : "Copy failed");
@@ -2098,16 +2100,1003 @@ function je(t) {
 		}).join("\\n"));
 		E(n ? "ok" : "error", n ? C ? "已复制接下来 8 次时间" : "Next 8 runs copied" : C ? "复制失败" : "Copy failed");
 	}), ee.addEventListener("click", () => {
-		n.value = "", O(), n.focus();
-	}), O();
+		n.value = "", k(), n.focus();
+	}), k();
+}
+//#endregion
+//#region src/ui/tools/csv.js
+var Me = 5242880, Ne = 2e5, Pe = 100, Fe = 30, Ie = [
+	",",
+	";",
+	"	",
+	"|"
+], Le = {
+	",": "Comma (,)",
+	";": "Semicolon (;)",
+	"	": "Tab",
+	"|": "Pipe (|)"
+}, Re = /* @__PURE__ */ new Set([
+	"__proto__",
+	"prototype",
+	"constructor"
+]);
+function ze(e, t, n, r = {}) {
+	return {
+		code: e,
+		message: t,
+		messageZh: n,
+		...r
+	};
+}
+function Be(e) {
+	let t = String(e || "").slice(0, 65536), n = ",", r = 0;
+	for (let e of Ie) {
+		let i = !1, a = [0];
+		for (let n = 0; n < t.length && a.length <= 25; n += 1) {
+			let r = t[n];
+			r === "\\"" ? i && t[n + 1] === "\\"" ? n += 1 : i = !i : i || (r === e ? a[a.length - 1] += 1 : (r === "\\n" || r === "\\r") && (r === "\\r" && t[n + 1] === "\\n" && (n += 1), a.push(0)));
+		}
+		let o = a.filter((e, t) => t !== a.length - 1 || e !== 0);
+		if (!o.length || o[0] === 0) continue;
+		let s = o.filter((e) => e === o[0]).length / o.length, c = o[0] * s;
+		c > r && (r = c, n = e);
+	}
+	return n;
+}
+function Ve(e, { delimiter: t = "auto", trim: n = !1, maxRows: r = Ne } = {}) {
+	let i = String(e ?? "").replace(/^\\uFEFF/, ""), a = t === "auto" || !Ie.includes(t) ? Be(i) : t;
+	if (!i.trim()) return {
+		ok: !0,
+		rows: [],
+		delimiter: a,
+		warnings: [],
+		warningCount: 0
+	};
+	let o = [], s = [], c = "", l = !1, u = !1, d = !1, f = 1, p = 1, m = 1, h = 1, g = 0, _ = () => {
+		s.push(n ? c.trim() : c), c = "", l = !1;
+	}, v = () => o.length > r + 1;
+	for (; g < i.length;) {
+		let e = i[g];
+		if (u) {
+			e === "\\"" ? i[g + 1] === "\\"" ? (c += "\\"", g += 2, p += 2) : (u = !1, d = !0, g += 1, p += 1) : e === "\\r" || e === "\\n" ? (e === "\\r" && i[g + 1] === "\\n" ? g += 2 : g += 1, c += "\\n", f += 1, p = 1) : (c += e, g += 1, p += 1);
+			continue;
+		}
+		if (d) {
+			if (e === a || e === "\\n" || e === "\\r") d = !1;
+			else if (e === " " || e === "	") {
+				g += 1, p += 1;
+				continue;
+			} else return {
+				ok: !1,
+				delimiter: a,
+				error: ze("after-quote", \`Line \${f}, column \${p}: unexpected character "\${e}" after a closing quote.\`, \`第 \${f} 行第 \${p} 列：引号结束后出现意外字符「\${e}」。\`, {
+					line: f,
+					column: p
+				})
+			};
+		}
+		if (e === "\\"" && !l && (c === "" || n && c.trim() === "")) n && (c = ""), u = !0, l = !0, m = f, h = p, g += 1, p += 1;
+		else if (e === a) _(), g += 1, p += 1;
+		else if (e === "\\r" || e === "\\n") {
+			if (e === "\\r" && i[g + 1] === "\\n" ? g += 2 : g += 1, (s.length !== 0 || c !== "" || l) && (_(), o.push(s), s = [], v())) return {
+				ok: !1,
+				delimiter: a,
+				error: ze("too-many-rows", \`Too many rows. The limit is \${r.toLocaleString("en-US")} rows.\`, \`行数过多，上限为 \${r.toLocaleString("en-US")} 行。\`)
+			};
+			f += 1, p = 1;
+		} else c += e, g += 1, p += 1;
+	}
+	if (u) return {
+		ok: !1,
+		delimiter: a,
+		error: ze("unterminated-quote", \`Unterminated quoted field (started at line \${m}, column \${h}).\`, \`引号未闭合（从第 \${m} 行第 \${h} 列开始）。\`, {
+			line: m,
+			column: h
+		})
+	};
+	if ((s.length > 0 || c !== "" || l) && (_(), o.push(s), v())) return {
+		ok: !1,
+		delimiter: a,
+		error: ze("too-many-rows", \`Too many rows. The limit is \${r.toLocaleString("en-US")} rows.\`, \`行数过多，上限为 \${r.toLocaleString("en-US")} 行。\`)
+	};
+	let y = [], b = 0;
+	if (o.length) {
+		let e = o[0].length;
+		for (let t = 1; t < o.length; t += 1) o[t].length !== e && (b += 1, y.length < 20 && y.push({
+			row: t + 1,
+			expected: e,
+			fields: o[t].length
+		}));
+	}
+	return {
+		ok: !0,
+		rows: o,
+		delimiter: a,
+		warnings: y,
+		warningCount: b
+	};
+}
+function He(e) {
+	if (!/^-?(0|[1-9]\\d*)(\\.\\d+)?$/.test(e)) return null;
+	let t = Number(e);
+	return Number.isFinite(t) ? e.includes(".") ? e.replace(/[-.]/g, "").replace(/^0+/, "").length > 15 || Math.abs(t) > 0x38d7ea4c68000 ? null : t : Number.isSafeInteger(t) ? t : null : null;
+}
+function Ue(e) {
+	if (e.every((e) => /^[+-]?\\d+$/.test(e))) {
+		if (e.some((e) => /^[+-]?0\\d/.test(e))) return "leading-zero";
+		if (e.some((e) => e.replace(/^[+-]/, "").length > 15)) return "large-number";
+	}
+	return e.every((e) => /^[+-]?\\d+(\\.\\d+)?$/.test(e)) ? "precision" : "mixed";
+}
+function We(e, t = !1) {
+	if (t) return {
+		type: "string",
+		reason: "forced"
+	};
+	let n = e.filter((e) => e !== "");
+	return n.length ? n.every((e) => /^(true|false)$/i.test(e)) ? {
+		type: "boolean",
+		reason: "boolean"
+	} : n.every((e) => He(e) !== null) ? {
+		type: "number",
+		reason: "number"
+	} : {
+		type: "string",
+		reason: n.every((e) => /^[+-]?\\d+(\\.\\d+)?$/.test(e)) ? Ue(n) : "text"
+	} : {
+		type: "empty",
+		reason: "empty"
+	};
+}
+function Ge(e, t) {
+	let n = e, r = 2;
+	for (; t.has(n);) n = \`\${e}_\${r}\`, r += 1;
+	return t.add(n), n;
+}
+function Ke(e) {
+	let t = /* @__PURE__ */ new Set();
+	return e.map((e, n) => Ge(String(e ?? "").trim() || \`column_\${n + 1}\`, t));
+}
+function qe(e, t, n) {
+	let r = t.split(".").filter(Boolean);
+	if (r.length < 2 || r.some((e) => Re.has(e))) {
+		e[t] = n;
+		return;
+	}
+	let i = e;
+	for (let e = 0; e < r.length - 1; e += 1) {
+		let t = r[e];
+		(i[t] === null || typeof i[t] != "object" || Array.isArray(i[t])) && (i[t] = {}), i = i[t];
+	}
+	i[r[r.length - 1]] = n;
+}
+function Je(e, t = {}) {
+	let { delimiter: n = "auto", header: r = !0, trim: i = !1, inferTypes: a = !0, emptyAsNull: o = !1, nested: s = !1, lineDelimited: c = !1, stringColumns: l = [], maxRows: u = Ne } = t, d = Ve(e, {
+		delimiter: n,
+		trim: i,
+		maxRows: u
+	});
+	if (!d.ok) return d;
+	let f = d.rows;
+	if (!f.length) return {
+		ok: !0,
+		data: [],
+		json: c ? "" : "[]",
+		headers: [],
+		columns: [],
+		delimiter: d.delimiter,
+		rowCount: 0,
+		warnings: [],
+		warningCount: 0
+	};
+	let p = /* @__PURE__ */ new Set(), m = f[0], h = Ke(r ? m : m.map((e, t) => \`column_\${t + 1}\`));
+	h.forEach((e) => p.add(e));
+	let g = r ? f.slice(1) : f, _ = m.length;
+	for (let e of g) for (let t = h.length; t < e.length; t += 1) h.push(Ge(\`column_\${t + 1}\`, p));
+	let v = new Set(l), y = h.map((e, t) => {
+		let n = g.map((e) => e[t] ?? ""), r = a ? We(n) : {
+			type: "string",
+			reason: "text"
+		}, i = v.has(e);
+		return {
+			name: e,
+			...i ? {
+				type: "string",
+				reason: "forced"
+			} : r,
+			autoType: r.type,
+			autoReason: r.reason,
+			forced: i
+		};
+	}), b = g.map((e) => {
+		let t = {};
+		return h.forEach((n, r) => {
+			let i = e[r] ?? "", a = y[r], c;
+			c = i === "" ? o ? null : "" : a.type === "number" ? He(i) ?? i : a.type === "boolean" ? i.toLowerCase() === "true" : i, s ? qe(t, n, c) : t[n] = c;
+		}), t;
+	}), x = c ? b.map((e) => JSON.stringify(e)).join("\\n") : JSON.stringify(b, null, 2), S = d.warnings.map((e) => ({
+		...e,
+		expected: _
+	}));
+	return {
+		ok: !0,
+		data: b,
+		json: x,
+		headers: h,
+		columns: y,
+		delimiter: d.delimiter,
+		rowCount: g.length,
+		warnings: S,
+		warningCount: d.warningCount
+	};
+}
+function Ye(e, t = ",") {
+	let n = String(e ?? "");
+	return n.includes(t) || n.includes("\\"") || n.includes("\\n") || n.includes("\\r") ? \`"\${n.replace(/"/g, "\\"\\"")}"\` : n;
+}
+function Xe(e) {
+	return typeof e == "object" && !!e && !Array.isArray(e);
+}
+function Ze(e, t, n) {
+	if (!Xe(e)) {
+		n.set(t, e);
+		return;
+	}
+	let r = Object.keys(e);
+	if (!r.length && t) {
+		n.set(t, "");
+		return;
+	}
+	for (let i of r) {
+		let r = t ? \`\${t}.\${i}\` : i, a = e[i];
+		Xe(a) ? Ze(a, r, n) : n.set(r, a);
+	}
+}
+function Qe(e) {
+	let t = 0, n = e.length, r = () => ({
+		ok: !1,
+		position: Math.min(t, n)
+	}), i = () => {
+		for (; t < n && /\\s/.test(e[t]);) t += 1;
+	}, a = () => {
+		if (e[t] !== "\\"") return !1;
+		for (t += 1; t < n;) {
+			let n = e[t];
+			if (t += 1, n === "\\"") return !0;
+			if (n === "\\\\") {
+				let n = e[t];
+				if (n === void 0) return !1;
+				if (t += 1, n === "u") for (let n = 0; n < 4; n += 1) {
+					if (!/[0-9a-fA-F]/.test(e[t] ?? "")) return !1;
+					t += 1;
+				}
+				else if (!"\\"\\\\/bfnrt".includes(n)) return !1;
+			} else if (n < " ") return !1;
+		}
+		return !1;
+	}, o = () => {
+		let n = e.slice(t).match(/^-?(0|[1-9]\\d*)(\\.\\d+)?([eE][+-]?\\d+)?/);
+		return n ? (t += n[0].length, !0) : !1;
+	}, s = () => {
+		i();
+		let n = e[t];
+		if (n === "\\"") return a();
+		if (n === "{") {
+			if (t += 1, i(), e[t] === "}") return t += 1, !0;
+			for (;;) {
+				if (e[t] !== "\\"" || !a() || (i(), e[t] !== ":") || (t += 1, !s())) return !1;
+				if (i(), e[t] === "}") return t += 1, !0;
+				if (e[t] !== ",") return !1;
+				t += 1, i();
+			}
+		}
+		if (n === "[") {
+			if (t += 1, i(), e[t] === "]") return t += 1, !0;
+			for (;;) {
+				if (!s()) return !1;
+				if (i(), e[t] === "]") return t += 1, !0;
+				if (e[t] !== ",") return !1;
+				t += 1;
+			}
+		}
+		for (let n of [
+			"true",
+			"false",
+			"null"
+		]) if (e.startsWith(n, t)) return t += n.length, !0;
+		return n === "-" || n >= "0" && n <= "9" ? o() : !1;
+	};
+	return s() ? (i(), t === n ? { ok: !0 } : r()) : r();
+}
+function $e(e, t) {
+	let n = String(e?.message || e), r = Qe(t), i = r.ok ? null : r.position;
+	if (i === null) {
+		let e = n.match(/position (\\d+)/i);
+		e ? i = Number(e[1]) : /end of (json )?input/i.test(n) && (i = t.length);
+	}
+	let a = 1, o = 1;
+	if (i !== null) {
+		let e = t.slice(0, i).split("\\n");
+		a = e.length, o = e[e.length - 1].length + 1;
+	} else {
+		let e = n.match(/line (\\d+) column (\\d+)/i);
+		e && (a = Number(e[1]), o = Number(e[2]));
+	}
+	let s = (/is not valid JSON/i.test(n) ? n.split(/,\\s*"/)[0] : n.replace(/ in JSON at position \\d+.*$/i, "")).trim();
+	return ze("invalid-json", \`Invalid JSON at line \${a}, column \${o}: \${s}\`, \`JSON 语法错误（第 \${a} 行，第 \${o} 列）：\${s}\`, {
+		line: a,
+		column: o
+	});
+}
+function et(e) {
+	let t = String(e ?? "").replace(/^\\uFEFF/, "").trim();
+	if (!t) return {
+		ok: !0,
+		rows: []
+	};
+	let n;
+	try {
+		n = JSON.parse(t);
+	} catch (e) {
+		let n = t.split(/\\r?\\n/).filter((e) => e.trim());
+		if (n.length > 1) {
+			let e = [], t = !0;
+			for (let r of n) try {
+				let n = JSON.parse(r);
+				if (!Xe(n)) {
+					t = !1;
+					break;
+				}
+				e.push(n);
+			} catch {
+				t = !1;
+				break;
+			}
+			if (t) return {
+				ok: !0,
+				rows: e
+			};
+		}
+		return {
+			ok: !1,
+			error: $e(e, t)
+		};
+	}
+	if (Array.isArray(n)) {
+		for (let e = 0; e < n.length; e += 1) if (!Xe(n[e])) return {
+			ok: !1,
+			error: ze("invalid-shape", \`Item \${e + 1} is not an object. Every array item must be an object.\`, \`第 \${e + 1} 项不是对象；数组中的每一项都必须是对象。\`)
+		};
+		return {
+			ok: !0,
+			rows: n
+		};
+	}
+	return Xe(n) ? {
+		ok: !0,
+		rows: [n]
+	} : {
+		ok: !1,
+		error: ze("invalid-shape", "JSON must be an object or an array of objects.", "JSON 必须是对象，或由对象组成的数组。")
+	};
+}
+function tt(e, { delimiter: t = ",", nested: n = !0, maxRows: r = Ne } = {}) {
+	let i = Ie.includes(t) ? t : ",", a = et(e);
+	if (!a.ok) return a;
+	let o = a.rows;
+	if (o.length > r) return {
+		ok: !1,
+		error: ze("too-many-rows", \`Too many rows. The limit is \${r.toLocaleString("en-US")} rows.\`, \`行数过多，上限为 \${r.toLocaleString("en-US")} 行。\`)
+	};
+	if (!o.length) return {
+		ok: !0,
+		csv: "",
+		columns: [],
+		rowCount: 0,
+		delimiter: i
+	};
+	let s = [], c = [], l = /* @__PURE__ */ new Set();
+	for (let e of o) {
+		let t = /* @__PURE__ */ new Map();
+		if (n) Ze(e, "", t);
+		else for (let [n, r] of Object.entries(e)) t.set(n, r);
+		s.push(t);
+		for (let e of t.keys()) l.has(e) || (l.add(e), c.push(e));
+	}
+	if (!c.length) return {
+		ok: !0,
+		csv: "",
+		columns: [],
+		rowCount: o.length,
+		delimiter: i
+	};
+	let u = (e) => e == null ? "" : typeof e == "string" ? e : typeof e == "number" || typeof e == "boolean" ? String(e) : JSON.stringify(e), d = [c.map((e) => Ye(e, i)).join(i)];
+	for (let e of s) d.push(c.map((t) => Ye(u(e.get(t)), i)).join(i));
+	return {
+		ok: !0,
+		csv: \`\${d.join("\\r\\n")}\\r\\n\`,
+		columns: c,
+		rowCount: o.length,
+		delimiter: i
+	};
+}
+function nt(e, t) {
+	return (t ? {
+		number: "数字",
+		boolean: "布尔",
+		string: "文本",
+		empty: "空列"
+	} : {
+		number: "number",
+		boolean: "boolean",
+		string: "string",
+		empty: "empty"
+	})[e.type] || "string";
+}
+function rt(e, t) {
+	return e.reason === "forced" ? t ? "已强制为文本（点击切回自动）" : "Forced to text (click to return to auto)" : e.reason === "leading-zero" ? t ? "保留为文本：存在前导零（如邮编或编号）" : "Kept as text: leading zeros (ZIP codes / IDs)" : e.reason === "large-number" ? t ? "保留为文本：整数可能超出安全精度" : "Kept as text: integer may exceed safe precision" : e.reason === "precision" ? t ? "保留为文本：小数位数过多" : "Kept as text: too many decimal digits" : e.reason === "mixed" ? t ? "文本：该列同时包含数字和非数字内容" : "Text: column mixes numeric and non-numeric values" : e.reason === "empty" ? t ? "该列为空；空单元格可输出为空字符串或 null" : "Empty column; empty cells stay \\"\\" or null" : e.reason === "text" ? t ? "保留为文本（未强制转换）" : "Kept as text (auto)" : t ? "点击强制为文本" : "Click to force this column to text";
+}
+function it() {
+	return "id,zip,plan,seats,active,version,note,joined\\n1001,02134,Team,12,true,1.5.0,\\"Workspace \\"\\"North\\"\\", floor 2\\",2026-01-15\\n1002,10001,Free,1,false,2.0.0,\\"Line one\\nLine two\\",2026-02-02\\n1003,94107,Team,25,true,2.1.0,,2026-03-11";
+}
+function at() {
+	return "[\\n  {\\n    \\"id\\": 1001,\\n    \\"customer\\": { \\"name\\": \\"Ada\\", \\"plan\\": \\"Team\\" },\\n    \\"tags\\": [\\"vip\\", \\"beta\\"],\\n    \\"active\\": true\\n  },\\n  {\\n    \\"id\\": 1002,\\n    \\"customer\\": { \\"name\\": \\"Lin\\", \\"plan\\": \\"Free\\" },\\n    \\"tags\\": [],\\n    \\"active\\": false,\\n    \\"note\\": \\"line, with comma\\"\\n  }\\n]";
+}
+function ot(l) {
+	let d = e("[data-cv-input]", l), p = e("[data-cv-alert]", l), h = e("[data-cv-alert-text]", l), g = e("[data-cv-warnings]", l), _ = e("[data-cv-input-title]", l), v = e("[data-cv-input-meta]", l), b = e("[data-cv-output]", l), x = e("[data-cv-empty]", l), S = e("[data-cv-code-view]", l), ee = e("[data-cv-preview-view]", l), C = e("[data-cv-cols]", l), w = e("[data-cv-table-wrap]", l), te = e("[data-cv-table]", l), T = e("[data-cv-table-empty]", l), E = e("[data-cv-status]", l), D = e("[data-cv-status-text]", l), O = e("[data-cv-stats]", l), ne = e("[data-cv-file]", l), k = e("[data-cv-upload]", l), A = e("[data-cv-sample]", l), j = e("[data-cv-clear]", l), re = e("[data-cv-paste]", l), ie = e("[data-cv-run]", l), ae = e("[data-cv-copy]", l), oe = e("[data-cv-download]", l), M = e("[data-cv-delimiter]", l), N = e("[data-cv-header]", l), P = e("[data-cv-trim]", l), F = e("[data-cv-infer]", l), I = e("[data-cv-empty-null]", l), L = e("[data-cv-nested]", l), se = e("[data-cv-json-nested]", l), ce = e("[data-cv-csv-opts]", l), R = e("[data-cv-json-opts]", l), z = "csv2json", B = "code", V = "", H = it(), le = /* @__PURE__ */ new Set(), U = [], W = [], G = [], K = () => n(), q = (e, t) => {
+		E.classList.toggle("is-ok", e === "ok"), E.classList.toggle("is-error", e === "error"), D.textContent = t;
+	}, J = (e) => {
+		p.hidden = !e, h.textContent = e || "";
+	}, Y = () => M.value, X = (e) => new TextEncoder().encode(e).length, ue = (e) => {
+		B = e, t("[data-cv-view]", l).forEach((e) => {
+			let t = e.dataset.cvView === B;
+			e.classList.toggle("is-active", t), e.setAttribute("aria-selected", t ? "true" : "false");
+		}), S.hidden = B !== "code", ee.hidden = B !== "preview";
+	}, de = (e, n = !0) => {
+		z = e, t("[data-cv-dir]", l).forEach((e) => {
+			let t = e.dataset.cvDir === z;
+			e.classList.toggle("is-active", t), e.setAttribute("aria-pressed", t ? "true" : "false");
+		});
+		let i = z === "csv2json";
+		if (ce.hidden = !i, R.hidden = i, _.textContent = i ? r("CSV input", "CSV 输入") : r("JSON input", "JSON 输入"), d.placeholder = i ? r("Paste CSV or TSV here…", "在这里粘贴 CSV 或 TSV…") : r("Paste a JSON array, object or JSON Lines…", "粘贴 JSON 数组、对象或 JSON Lines…"), v.textContent = "", le = /* @__PURE__ */ new Set(), n) {
+			let e = i ? it() : at();
+			(!d.value || d.value === H) && (d.value = e), H = e;
+		}
+		ue("code"), me();
+	}, fe = () => {
+		if (!U.length || !W.length) {
+			te.innerHTML = "", T.hidden = !1, w.hidden = !1;
+			return;
+		}
+		T.hidden = !0;
+		let e = U.slice(0, Fe), t = W.slice(0, Pe), n = e.map((e, t) => {
+			let n = z === "csv2json" ? G[t] : null, r = n ? \`<small>\${i(nt(n, K()))}\${n.forced ? " · forced" : ""}</small>\` : "";
+			return \`<th scope="col">\${i(e)}\${r}</th>\`;
+		}).join(""), a = t.map((t) => \`<tr>\${e.map((e, n) => {
+			let r = t[n], a = z === "csv2json" ? G[n] : null;
+			if (r == null) return "<td><span class=\\"cv-null\\">null</span></td>";
+			let o = String(r);
+			return r === "" ? "<td><span class=\\"cv-null\\">—</span></td>" : \`<td><span class="\${a && a.type === "number" && typeof r == "number" ? "cv-num" : a && a.type === "boolean" ? "cv-bool" : ""}">\${i(o)}</span></td>\`;
+		}).join("")}</tr>\`).join("");
+		te.innerHTML = \`<thead><tr>\${n}</tr></thead><tbody>\${a}</tbody>\`;
+		let o = [];
+		W.length > Pe && o.push(r(\`first \${Pe} of \${W.length} rows\`, \`前 \${Pe} / \${W.length} 行\`)), U.length > Fe && o.push(r(\`\${Fe} of \${U.length} columns\`, \`前 \${Fe} / \${U.length} 列\`)), T.hidden = !0, w.title = o.join(" · ");
+	}, Z = () => {
+		if (!G.length) {
+			C.innerHTML = "";
+			return;
+		}
+		z === "csv2json" ? C.innerHTML = G.map((e, t) => {
+			let n = rt(e, K()), r = !F.checked || e.forced || e.autoType !== "string", a = \`<span>\${i(e.name)}</span><b>\${i(nt(e, K()))}\${e.forced ? " · forced" : ""}</b>\`;
+			return r ? \`<button type="button" class="cv-col-chip\${e.forced ? " is-forced" : ""}" data-cv-col-index="\${t}" title="\${i(n)}" aria-pressed="\${e.forced ? "true" : "false"}">\${a}</button>\` : \`<span class="cv-col-chip is-static" title="\${i(n)}">\${a}</span>\`;
+		}).join("") : C.innerHTML = G.map((e) => \`<span class="cv-col-chip is-static"><span>\${i(e)}</span></span>\`).join("");
+	}, pe = (e) => {
+		if (!e.ok) {
+			J(K() && e.error?.messageZh || e.error?.message), g.hidden = !0, V = "", b.textContent = "", x.hidden = !1, U = [], W = [], G = [], Z(), fe(), O.textContent = "", q("error", r("Could not convert input", "无法转换输入"));
+			return;
+		}
+		if (J(""), e.warningCount) {
+			let t = e.warnings.slice(0, 3).map((e) => r(\`Row \${e.row}: expected \${e.expected} fields, found \${e.fields}\`, \`第 \${e.row} 行：期望 \${e.expected} 列，实际 \${e.fields} 列\`)).join(" · ");
+			g.hidden = !1, g.textContent = \`\${t}\${e.warningCount > 3 ? r(\` · +\${e.warningCount - 3} more\`, \` · 还有 \${e.warningCount - 3} 条\`) : ""}\`;
+		} else g.hidden = !0;
+		if (z === "csv2json") V = e.json, G = e.columns, U = e.headers, W = e.data.map((t) => e.headers.map((e) => t[e])), O.textContent = r(\`\${e.rowCount} rows · \${e.headers.length} columns · delimiter \${Le[e.delimiter] || e.delimiter}\`, \`\${e.rowCount} 行 · \${e.headers.length} 列 · 分隔符 \${Le[e.delimiter] || e.delimiter}\`);
+		else {
+			V = e.csv, G = e.columns;
+			let t = Ve(e.csv, { delimiter: e.delimiter });
+			U = e.columns, W = t.ok ? t.rows.slice(1) : [], O.textContent = r(\`\${e.rowCount} rows · \${e.columns.length} columns · delimiter \${Le[e.delimiter] || e.delimiter}\`, \`\${e.rowCount} 行 · \${e.columns.length} 列 · 分隔符 \${Le[e.delimiter] || e.delimiter}\`);
+		}
+		b.textContent = V, x.hidden = !!V, Z(), fe(), B === "code" && q("ok", e.warningCount ? r("Converted with row warnings", "已转换，但有行警告") : r("Converted locally", "已在本地完成转换"));
+	}, me = () => {
+		let e = d.value, t = X(e);
+		if (v.textContent = r(\`\${e ? e.split(/\\r?\\n/).length : 0} lines · \${a(t)}\`, \`\${e ? e.split(/\\r?\\n/).length : 0} 行 · \${a(t)}\`), t > Me) {
+			pe({
+				ok: !1,
+				error: ze("too-large", \`Input is \${a(t)}. The limit is \${a(Me)}.\`, \`输入为 \${a(t)}，上限为 \${a(Me)}。\`)
+			});
+			return;
+		}
+		if (!e.trim()) {
+			V = "", b.textContent = "", x.hidden = !1, U = [], W = [], G = [], Z(), fe(), J(""), g.hidden = !0, O.textContent = r("0 rows", "0 行"), q("idle", r("Paste CSV or JSON to start", "粘贴 CSV 或 JSON 开始转换"));
+			return;
+		}
+		if (z === "csv2json") {
+			let t = Je(e, {
+				delimiter: Y(),
+				header: N.checked,
+				trim: P.checked,
+				inferTypes: F.checked,
+				emptyAsNull: I.checked,
+				nested: L.checked,
+				stringColumns: [...le]
+			});
+			pe(t);
+		} else {
+			let t = tt(e, {
+				delimiter: Y(),
+				nested: se.checked
+			});
+			pe(t);
+		}
+	}, he = o(me, 160), ge = () => {
+		d.value = z === "csv2json" ? it() : at(), H = d.value, le = /* @__PURE__ */ new Set(), me(), q("ok", r("Sample loaded", "已载入示例"));
+	}, _e = async (e) => {
+		try {
+			let t = await f(e, Me);
+			d.value = t, me(), y(l, "upload"), q("ok", r(\`Loaded \${e.name}\`, \`已载入 \${e.name}\`));
+		} catch (e) {
+			pe({
+				ok: !1,
+				error: ze("read-error", e?.message || String(e), e?.message || String(e))
+			});
+		}
+	}, ve = async () => {
+		if (!V) {
+			q("error", r("Nothing to copy yet", "还没有可复制的结果"));
+			return;
+		}
+		let e = await s(V);
+		e && u(ae, r("Copied", "已复制")), q(e ? "ok" : "error", e ? r("Output copied", "已复制结果") : r("Copy failed", "复制失败"));
+	}, ye = () => {
+		if (!V) {
+			q("error", r("Nothing to download yet", "还没有可下载的结果"));
+			return;
+		}
+		if (z === "csv2json") {
+			let t = e("[data-cv-format=\\"jsonl\\"]", l)?.classList.contains("is-active");
+			c(t ? "data.jsonl" : "data.json", V, t ? "application/x-ndjson;charset=utf-8" : "application/json;charset=utf-8");
+		} else c("data.csv", V, "text/csv;charset=utf-8");
+		q("ok", r("Download started", "已开始下载"));
+	};
+	t("[data-cv-dir]", l).forEach((e) => e.addEventListener("click", () => de(e.dataset.cvDir))), t("[data-cv-view]", l).forEach((e) => e.addEventListener("click", () => ue(e.dataset.cvView))), t("[data-cv-format]", l).forEach((e) => e.addEventListener("click", () => {
+		t("[data-cv-format]", l).forEach((t) => {
+			let n = t === e;
+			t.classList.toggle("is-active", n), t.setAttribute("aria-pressed", n ? "true" : "false");
+		}), me();
+	})), C.addEventListener("click", (e) => {
+		let t = e.target.closest("[data-cv-col-index]");
+		if (!t || z !== "csv2json") return;
+		let n = G[Number(t.dataset.cvColIndex)];
+		n && (le.has(n.name) ? le.delete(n.name) : le.add(n.name), me());
+	}), d.addEventListener("input", he), d.addEventListener("scroll", () => {}), d.addEventListener("keydown", (e) => {
+		(e.metaKey || e.ctrlKey) && e.key === "Enter" && (e.preventDefault(), he.flush());
+	}), l.addEventListener("keydown", (e) => {
+		(e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s" && (e.preventDefault(), ye());
+	}), M.addEventListener("change", me), N.addEventListener("change", me), P.addEventListener("change", me), F.addEventListener("change", me), I.addEventListener("change", me), L.addEventListener("change", me), se.addEventListener("change", me), ie.addEventListener("click", () => he.flush()), ae.addEventListener("click", ve), oe.addEventListener("click", ye), re.addEventListener("click", async () => {
+		try {
+			if (!navigator.clipboard?.readText) throw Error(r("Clipboard access is unavailable.", "无法访问剪贴板。"));
+			let e = await navigator.clipboard.readText();
+			d.value = e, me(), d.focus();
+		} catch (e) {
+			q("error", e?.message || r("Could not paste", "粘贴失败")), d.focus();
+		}
+	}), A.addEventListener("click", ge), j.addEventListener("click", () => {
+		d.value = "", le = /* @__PURE__ */ new Set(), me(), d.focus();
+	}), k.addEventListener("click", () => ne.click()), ne.addEventListener("change", async () => {
+		let e = ne.files?.[0];
+		e && await _e(e), ne.value = "";
+	}), m(l, _e), d.value = it(), H = d.value, de("csv2json", !1);
+}
+//#endregion
+//#region src/ui/tools/subnet.js
+function st(e, t, n) {
+	return {
+		ok: !1,
+		code: e,
+		error: t,
+		errorZh: n
+	};
+}
+function ct(e) {
+	let t = e.split(".");
+	if (t.length !== 4) return null;
+	let n = 0n;
+	for (let e of t) {
+		if (!/^(0|[1-9]\\d{0,2})$/.test(e)) return null;
+		let t = Number(e);
+		if (t > 255) return null;
+		n = n << 8n | BigInt(t);
+	}
+	return n;
+}
+function lt(e) {
+	let t = e.toLowerCase();
+	if (t.includes("%")) return null;
+	if (t.includes(".")) {
+		let e = t.lastIndexOf(":");
+		if (e < 0) return null;
+		let n = ct(t.slice(e + 1));
+		if (n === null) return null;
+		let r = Number(n >> 16n & 65535n).toString(16), i = Number(n & 65535n).toString(16);
+		t = \`\${t.slice(0, e + 1)}\${r}:\${i}\`;
+	}
+	let n = t.split("::");
+	if (n.length > 2) return null;
+	let r = (e) => e ? e.split(":").map((e) => /^[0-9a-f]{1,4}$/.test(e) ? parseInt(e, 16) : null) : [], i = r(n[0]), a = r(n[1] ?? "");
+	if (i.includes(null) || a.includes(null)) return null;
+	let o;
+	if (n.length === 2) {
+		if (i.length + a.length >= 8) return null;
+		o = [
+			...i,
+			...Array(8 - i.length - a.length).fill(0),
+			...a
+		];
+	} else {
+		if (i.length !== 8) return null;
+		o = i;
+	}
+	let s = 0n;
+	for (let e of o) s = s << 16n | BigInt(e);
+	return s;
+}
+function ut(e) {
+	let t = String(e ?? "").trim();
+	if (!t || /[\\s/]/.test(t)) return null;
+	if (t.includes(":")) {
+		let e = lt(t);
+		return e === null ? null : {
+			version: 6,
+			value: e
+		};
+	}
+	let n = ct(t);
+	return n === null ? null : {
+		version: 4,
+		value: n
+	};
+}
+function dt(e) {
+	return [
+		24n,
+		16n,
+		8n,
+		0n
+	].map((t) => Number(e >> t & 255n)).join(".");
+}
+function ft(e) {
+	let t = [];
+	for (let n = 7; n >= 0; --n) t.push(Number(e >> BigInt(n * 16) & 65535n).toString(16));
+	let n = -1, r = 0;
+	for (let e = 0; e < 8;) {
+		if (t[e] !== "0") {
+			e += 1;
+			continue;
+		}
+		let i = e;
+		for (; i < 8 && t[i] === "0";) i += 1;
+		i - e > r && (n = e, r = i - e), e = i;
+	}
+	return r < 2 ? t.join(":") : \`\${t.slice(0, n).join(":")}::\${t.slice(n + r).join(":")}\`;
+}
+function pt(e, t) {
+	return e === 4 ? dt(t) : ft(t);
+}
+function mt(e, t) {
+	if (e === 4) return dt(t);
+	let n = [];
+	for (let e = 7; e >= 0; --e) n.push(Number(t >> BigInt(e * 16) & 65535n).toString(16).padStart(4, "0"));
+	return n.join(":");
+}
+function ht(e) {
+	return String(e).replace(/\\B(?=(\\d{3})+(?!\\d))/g, ",");
+}
+function gt(e, t, n) {
+	let r = e === 4 ? 32 : 128, i = (1n << BigInt(r)) - 1n, a = n === 0 ? i : (1n << BigInt(r - n)) - 1n, o = i ^ a, s = t & o, c = s | a, l = 1n << BigInt(r - n), u, d, f;
+	e === 4 ? n === 32 ? (u = s, d = c, f = 1n) : n === 31 ? (u = s, d = c, f = 2n) : (u = s + 1n, d = c - 1n, f = l - 2n) : (u = s, d = c, f = l);
+	let p = pt(e, s), m = s ? Array.from({ length: r }, (e, t) => (s >> BigInt(r - 1 - t) & 1n).toString()).join("") : "0".repeat(r), h = e === 4 ? \`0x\${s.toString(16).padStart(8, "0")}\` : s.toString(16).padStart(32, "0").replace(/(.{4})(?=.)/g, "$1 ");
+	return {
+		ok: !0,
+		version: e,
+		bits: r,
+		prefix: n,
+		hostBits: r - n,
+		addressValue: t,
+		networkValue: s,
+		lastValue: c,
+		maskValue: o,
+		hostMaskValue: a,
+		address: pt(e, t),
+		cidr: \`\${p}/\${n}\`,
+		network: p,
+		last: pt(e, c),
+		broadcast: e === 4 ? pt(e, c) : null,
+		netmask: pt(e, o),
+		wildcard: pt(e, a),
+		firstHost: pt(e, u),
+		lastHost: pt(e, d),
+		totalAddresses: l,
+		usableHosts: f,
+		expanded: e === 4 ? dt(t) : mt(6, t),
+		binary: m,
+		hex: h
+	};
+}
+function _t(e) {
+	let t = String(e ?? "").trim();
+	if (!t) return st("empty", "Enter a CIDR block such as 192.168.1.0/24.", "请输入 CIDR 网段，例如 192.168.1.0/24。");
+	if (t.length > 200) return st("too-long", "Input is too long to be a valid CIDR block.", "输入过长，不是有效的 CIDR 网段。");
+	let n = t.split("/");
+	if (n.length > 2) return st("format", "Use one \\"/\\" between the address and prefix length.", "地址和前缀长度之间只能有一个「/」。");
+	let r = n[0].trim();
+	if (!r) return st("empty-address", "Enter an IPv4 or IPv6 address before the prefix.", "请在「/」前输入 IPv4 或 IPv6 地址。");
+	let i = r.includes(":") ? 6 : 4, a = i === 4 ? 32 : 128;
+	if (r.includes("%")) return st("zone", "Zone IDs (%eth0) are not supported. Remove the zone suffix.", "不支持区域 ID（%eth0），请去掉 % 后缀。");
+	if (i === 4 && r.split(".").some((e) => e.length > 1 && e.startsWith("0"))) return st("leading-zero", "IPv4 octets with leading zeros are ambiguous. Use 192.168.1.1, not 192.168.01.1.", "IPv4 每段不能有前导零，请写 192.168.1.1 而不是 192.168.01.1。");
+	let o = i === 4 ? ct(r) : lt(r);
+	if (o === null) return st("invalid-address", "Enter a valid IPv4 or IPv6 address.", "请输入有效的 IPv4 或 IPv6 地址。");
+	let s = a;
+	if (n.length === 2) {
+		let e = n[1].trim();
+		if (!/^\\d+$/.test(e)) return st("invalid-prefix", \`/ Prefix length must be an integer from 0 to \${a}.\`, \`/ 前缀长度必须是 0–\${a} 的整数。\`);
+		if (s = Number(e), s < 0 || s > a) return st("prefix-range", \`Prefix must be 0–\${a} for IPv\${i}.\`, \`IPv\${i} 的前缀长度必须在 0–\${a} 之间。\`);
+	}
+	return gt(i, o, s);
+}
+function vt(e, t) {
+	let n = typeof t == "string" ? _t(t) : t;
+	if (!n?.ok) return {
+		ok: !1,
+		error: n?.error || "Enter a valid CIDR block first.",
+		errorZh: n?.errorZh || "请先输入有效的 CIDR 网段。"
+	};
+	let r = String(e ?? "").trim();
+	if (!r) return {
+		ok: !1,
+		error: "Enter an IP address to check.",
+		errorZh: "请输入要检查的 IP 地址。"
+	};
+	if (r.includes("/")) return {
+		ok: !1,
+		error: "Enter a single IP address without a prefix.",
+		errorZh: "请输入单个 IP 地址，不要带前缀长度。"
+	};
+	let i = ut(r);
+	return i ? i.version === n.version ? {
+		ok: !0,
+		inside: (i.value & n.maskValue) === n.networkValue,
+		versionMismatch: !1,
+		version: i.version,
+		address: pt(i.version, i.value),
+		cidr: n.cidr
+	} : {
+		ok: !0,
+		inside: !1,
+		versionMismatch: !0,
+		version: i.version,
+		cidr: n.cidr,
+		message: "IPv4 and IPv6 addresses cannot be compared directly.",
+		messageZh: "IPv4 与 IPv6 地址不能直接比较。"
+	} : {
+		ok: !1,
+		error: "Enter a valid IPv4 or IPv6 address.",
+		errorZh: "请输入有效的 IPv4 或 IPv6 地址。"
+	};
+}
+function yt(e, t, n = 16) {
+	let r = typeof e == "string" ? _t(e) : e;
+	if (!r?.ok) return {
+		ok: !1,
+		error: r?.error || "Enter a valid CIDR block first.",
+		errorZh: r?.errorZh || "请先输入有效的 CIDR 网段。"
+	};
+	let i = Number(t);
+	if (!Number.isInteger(i)) return st("invalid-split-prefix", "New prefix must be an integer.", "新前缀长度必须是整数。");
+	if (i < r.prefix) return st("split-too-small", \`New prefix must be at least /\${r.prefix}.\`, \`新前缀不能小于 /\${r.prefix}。\`);
+	if (i > r.bits) return st("split-too-large", \`New prefix must be at most /\${r.bits}.\`, \`新前缀不能大于 /\${r.bits}。\`);
+	let a = 1n << BigInt(i - r.prefix), o = 1n << BigInt(r.bits - i), s = Math.max(1, Math.min(Number(n) || 16, 64)), c = [];
+	for (let e = 0n; e < a && c.length < s; e += 1n) c.push(gt(r.version, r.networkValue + e * o, i));
+	return {
+		ok: !0,
+		subnets: c,
+		total: a,
+		totalFormatted: ht(a),
+		newPrefix: i,
+		truncated: a > BigInt(c.length)
+	};
+}
+function bt(e) {
+	return e?.ok ? {
+		nginx: \`allow \${e.cidr};\`,
+		iptables: \`\${e.version === 4 ? "iptables" : "ip6tables"} -A INPUT -s \${e.cidr} -j ACCEPT\`,
+		cloud: \`Direction: Inbound\\nProtocol: TCP\\nPort: 443\\nSource: \${e.cidr}\`
+	} : {
+		nginx: "",
+		iptables: "",
+		cloud: ""
+	};
+}
+function xt(e) {
+	return e.version === 4 ? [
+		["Address family", "IPv4"],
+		["CIDR (network)", e.cidr],
+		["Network address", e.network],
+		["Broadcast address", e.broadcast],
+		["Netmask", e.netmask],
+		["Wildcard mask", e.wildcard],
+		["First usable host", e.firstHost],
+		["Last usable host", e.lastHost],
+		["Usable hosts", ht(e.usableHosts)],
+		["Total addresses", ht(e.totalAddresses)]
+	] : [
+		["Address family", "IPv6"],
+		["CIDR (network)", e.cidr],
+		["Network address", e.network],
+		["Last address (no broadcast)", e.last],
+		["Prefix mask", e.netmask],
+		["Host mask", e.wildcard],
+		["Prefix length", \`/\${e.prefix}\`],
+		["Host bits", String(e.hostBits)],
+		["Total addresses", ht(e.totalAddresses)],
+		["Broadcast", "Not used in IPv6"]
+	];
+}
+function St(e) {
+	return {
+		"Address family": "地址族",
+		"CIDR (network)": "CIDR（网络地址）",
+		"Network address": "网络地址",
+		"Broadcast address": "广播地址",
+		Netmask: "子网掩码",
+		"Wildcard mask": "通配符掩码",
+		"First usable host": "第一个可用主机",
+		"Last usable host": "最后一个可用主机",
+		"Usable hosts": "可用主机数",
+		"Total addresses": "地址总数",
+		"Last address (no broadcast)": "最后地址（无广播）",
+		"Prefix mask": "前缀掩码",
+		"Host mask": "主机掩码",
+		"Prefix length": "前缀长度",
+		"Host bits": "主机位数",
+		Broadcast: "广播地址"
+	}[e] || e;
+}
+function Ct(e) {
+	return e === "Not used in IPv6" ? "IPv6 不使用广播地址" : e === "IPv4" ? "IPv4" : e === "IPv6" ? "IPv6" : e;
+}
+function wt(r) {
+	let a = e("[data-sb-input]", r), c = e("[data-sb-alert]", r), l = e("[data-sb-alert-text]", r), d = e("[data-sb-summary]", r), f = e("[data-sb-summary-empty]", r), p = e("[data-sb-binary]", r), m = e("[data-sb-binary-empty]", r), h = e("[data-sb-split-prefix]", r), g = e("[data-sb-split-list]", r), _ = e("[data-sb-split-empty]", r), v = e("[data-sb-split-meta]", r), y = e("[data-sb-split-error]", r), b = e("[data-sb-split-copy]", r), x = e("[data-sb-check-ip]", r), S = e("[data-sb-check-result]", r), ee = e("[data-sb-status]", r), C = e("[data-sb-status-text]", r), w = e("[data-sb-stats]", r), te = e("[data-sb-preset]", r), T = e("[data-sb-copy-cidr]", r), E = e("[data-sb-clear]", r), D = () => n(), O = null, ne = {
+		nginx: "",
+		iptables: "",
+		cloud: ""
+	}, k = [], A = (e, t) => {
+		ee.classList.toggle("is-ok", e === "ok"), ee.classList.toggle("is-error", e === "error"), C.textContent = t;
+	}, j = (e) => {
+		c.hidden = !e, l.textContent = e || "";
+	}, re = () => {
+		if (!O) {
+			d.innerHTML = "", f.hidden = !1;
+			return;
+		}
+		f.hidden = !0, d.innerHTML = xt(O).map(([e, t]) => {
+			let n = D() ? St(e) : e, r = D() ? Ct(t) : t;
+			return \`<div class="sb-card"><span class="sb-card-label">\${i(n)}</span><strong class="sb-card-value">\${i(r)}</strong></div>\`;
+		}).join("");
+	}, ie = () => {
+		if (!O) {
+			p.innerHTML = "", m.hidden = !1;
+			return;
+		}
+		m.hidden = !0;
+		let e = O.binary.split("").map((e, t) => \`<span class="\${t < O.prefix ? "sb-bit-net" : "sb-bit-host"}">\${e}</span>\`).join(""), t = D() ? "网络位" : "network bits", n = D() ? "主机位" : "host bits";
+		p.innerHTML = \`<div class="sb-bit-row"><span class="sb-bit-label">\${D() ? "前缀 / 网络位" : "Prefix / network"} · /\${O.prefix}</span><div class="sb-bits" aria-label="\${i(\`\${t} \${O.prefix} \${n} \${O.hostBits}\`)}">\${e}</div></div>
+      <div class="sb-meta-row"><span><b>\${D() ? "网络位" : "Network bits"}</b> \${O.prefix}</span><span><b>\${D() ? "主机位" : "Host bits"}</b> \${O.hostBits}</span><span><b>Hex</b> <code>\${i(O.hex)}</code></span></div>
+      <div class="sb-expanded"><span class="sb-bit-label">\${O.version === 4 ? D() ? "点分十进制" : "Dotted decimal" : D() ? "完整展开" : "Expanded"}</span><code>\${i(O.expanded)}</code></div>\`;
+	}, ae = () => {
+		if (!O) {
+			g.innerHTML = "", _.hidden = !1, v.textContent = "", y.textContent = "", k = [];
+			return;
+		}
+		let e = Number(h.value), t = yt(O, e, 16);
+		if (!t.ok) {
+			k = [], g.innerHTML = "", _.hidden = !1, v.textContent = "", y.textContent = D() ? t.errorZh : t.error, b.disabled = !0;
+			return;
+		}
+		y.textContent = "", k = t.subnets, v.textContent = D() ? \`共 \${t.totalFormatted} 个子网\${t.truncated ? "，显示前 16 个" : ""}\` : \`\${t.totalFormatted} subnets\${t.truncated ? ", showing first 16" : ""}\`, _.hidden = k.length > 0, b.disabled = k.length === 0, g.innerHTML = k.map((e, t) => \`<li class="sb-split-item"><span class="sb-split-index">\${String(t + 1).padStart(2, "0")}</span><div class="sb-split-main"><code>\${i(e.cidr)}</code><span>\${i(e.version === 4 ? \`\${e.firstHost} – \${e.lastHost}\` : \`\${e.network} – \${e.last}\`)}</span></div><button type="button" class="tw-mini-btn" data-sb-copy-subnet="\${i(e.cidr)}" data-track="copy">\${D() ? "复制" : "Copy"}</button></li>\`).join("");
+	}, oe = () => {
+		let e = x.value.trim();
+		if (!e || !O) {
+			S.className = "sb-check-result is-muted", S.textContent = O ? D() ? "输入一个 IP 检查是否属于上面的网段。" : "Enter an IP to check membership in this CIDR." : "";
+			return;
+		}
+		let t = vt(e, O);
+		t.ok ? t.versionMismatch ? (S.className = "sb-check-result is-warn", S.textContent = D() ? t.messageZh : t.message) : t.inside ? (S.className = "sb-check-result is-ok", S.textContent = D() ? \`在范围内：\${t.address} 属于 \${t.cidr}\` : \`Inside: \${t.address} belongs to \${t.cidr}\`) : (S.className = "sb-check-result is-error", S.textContent = D() ? \`不在范围内：\${t.address} 不属于 \${t.cidr}\` : \`Outside: \${t.address} is not in \${t.cidr}\`) : (S.className = "sb-check-result is-error", S.textContent = D() ? t.errorZh : t.error);
+	}, M = () => {
+		t("[data-sb-snippet]", r).forEach((e) => {
+			e.textContent = ne[e.dataset.sbSnippet] || "";
+		}), t("[data-sb-copy-snippet]", r).forEach((e) => {
+			e.disabled = !ne[e.dataset.sbCopySnippet];
+		});
+	}, N = (e, { keepSplit: t = !1 } = {}) => {
+		if (O = e, !O) {
+			re(), ie(), ae(), oe(), ne = {
+				nginx: "",
+				iptables: "",
+				cloud: ""
+			}, M(), w.textContent = "";
+			return;
+		}
+		j(""), re(), ie(), ne = bt(O), M(), t || (h.min = String(O.prefix), h.max = String(O.bits), h.value = String(Math.min(O.prefix + 1, O.bits))), ae(), oe();
+		let n = O.version === 4 ? D() ? \`IPv4 · /\${O.prefix} · \${ht(O.usableHosts)} 个可用主机\` : \`IPv4 · /\${O.prefix} · \${ht(O.usableHosts)} usable hosts\` : D() ? \`IPv6 · /\${O.prefix} · \${ht(O.totalAddresses)} 个地址（无广播）\` : \`IPv6 · /\${O.prefix} · \${ht(O.totalAddresses)} addresses (no broadcast)\`;
+		w.textContent = D() ? \`网络位 \${O.prefix} · 主机位 \${O.hostBits}\` : \`Network bits \${O.prefix} · Host bits \${O.hostBits}\`, A("ok", n);
+	}, P = ({ keepSplit: e = !1 } = {}) => {
+		let t = a.value.trim();
+		if (!t) {
+			O = null, j(""), N(null), A("idle", D() ? "输入 CIDR 开始计算" : "Enter a CIDR block to calculate");
+			return;
+		}
+		let n = _t(t);
+		if (!n.ok) {
+			j(D() ? n.errorZh : n.error), N(null), A("error", D() ? "CIDR 无效" : "Invalid CIDR");
+			return;
+		}
+		N(n, { keepSplit: e });
+	}, F = o(() => P(), 120), I = async () => {
+		if (!O) {
+			A("error", D() ? "请先修正 CIDR" : "Fix the CIDR block first");
+			return;
+		}
+		let e = await s(O.cidr);
+		e && u(T, D() ? "已复制" : "Copied"), A(e ? "ok" : "error", e ? D() ? \`已复制 \${O.cidr}\` : \`Copied \${O.cidr}\` : D() ? "复制失败" : "Copy failed");
+	};
+	a.addEventListener("input", F), a.addEventListener("keydown", (e) => {
+		e.key === "Enter" && (e.preventDefault(), F.flush());
+	}), r.addEventListener("keydown", (e) => {
+		(e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s" && (e.preventDefault(), I());
+	}), te.addEventListener("change", () => {
+		te.value && (a.value = te.value, te.value = "", P(), a.focus());
+	}), T.addEventListener("click", I), E.addEventListener("click", () => {
+		a.value = "", x.value = "", P(), a.focus();
+	}), h.addEventListener("input", () => {
+		O && ae();
+	}), b.addEventListener("click", async () => {
+		if (!k.length) return;
+		let e = await s(k.map((e) => e.cidr).join("\\n"));
+		e && u(b, D() ? "已复制" : "Copied"), A(e ? "ok" : "error", e ? D() ? "已复制子网列表" : "Subnet list copied" : D() ? "复制失败" : "Copy failed");
+	}), r.addEventListener("click", async (e) => {
+		let t = e.target.closest("[data-sb-copy-snippet]");
+		if (t) {
+			let e = t.dataset.sbCopySnippet, n = ne[e];
+			if (!n) return;
+			let r = await s(n);
+			r && u(t, D() ? "已复制" : "Copied"), A(r ? "ok" : "error", r ? D() ? "已复制配置片段" : "Snippet copied" : D() ? "复制失败" : "Copy failed");
+			return;
+		}
+		let n = e.target.closest("[data-sb-copy-subnet]");
+		if (n) {
+			let e = await s(n.dataset.sbCopySubnet);
+			e && (n.textContent = D() ? "已复制" : "Copied", window.setTimeout(() => {
+				n.isConnected && (n.textContent = D() ? "复制" : "Copy");
+			}, 1300)), A(e ? "ok" : "error", e ? D() ? \`已复制 \${n.dataset.sbCopySubnet}\` : \`Copied \${n.dataset.sbCopySubnet}\` : D() ? "复制失败" : "Copy failed");
+		}
+	}), x.addEventListener("input", o(oe, 100)), a.value = "192.168.1.0/24", P();
 }
 //#endregion
 //#region src/ui/tools-app.js
-function Me() {
+function Tt() {
 	document.querySelectorAll("[data-tool-root]").forEach((e) => {
 		let t = e.dataset.tool;
 		try {
-			if (t === "json" ? E(e) : t === "regex" ? k(e) : t === "jwt" ? B(e) : t === "base64" ? H(e) : t === "diff" ? he(e) : t === "cron" && je(e), e.dataset.tool) {
+			if (t === "json" ? E(e) : t === "regex" ? A(e) : t === "jwt" ? B(e) : t === "base64" ? U(e) : t === "diff" ? me(e) : t === "cron" ? je(e) : t === "csv" ? ot(e) : t === "subnet" && wt(e), e.dataset.tool) {
 				let t = !1, n = () => {
 					t || (t = !0, y(e, "use"));
 				};
@@ -2130,6 +3119,6 @@ function Me() {
 		}
 	});
 }
-document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", Me, { once: !0 }) : Me();
+document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", Tt, { once: !0 }) : Tt();
 //#endregion
 `;
